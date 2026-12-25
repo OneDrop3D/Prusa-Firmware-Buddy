@@ -79,34 +79,46 @@ namespace stylo_page {
     /// Pas d'onglets : le pied, plus haut (mains prises), et sous lui le bandeau « Plateau, Stylo, Réglage, Tracé »
     inline constexpr Rect16 area = Rect16::fromLTRB(0, style::page_area.Top(), style::screen_w, style::screen_h);
     inline constexpr Rect16 low = Rect16::fromLTRB(style::page.Left(), layout::footer.Top(), int16_t(style::page.Left() + style::page.Width()), style::screen_h - style::margin);
-    inline constexpr Rect16 foot_row = layout::top(low, style::h_button_l);
     inline constexpr Rect16 path = layout::bottom(low, style::h_chip);
-    static_assert(foot_row.Bottom() < path.Top());
-
-    inline constexpr Rect16 body = move::body; ///< au-dessus du pied
-    inline constexpr Rect16 pic = layout::share(body, { 4, 5 }, 0);
-    inline constexpr Rect16 side = layout::share(body, { 4, 5 }, 1);
+    /// Hors d'un travail, pas de bandeau : le pied descend à sa place, le schéma et le texte grandissent d'autant
+    constexpr Rect16 foot_row(const M &m) {
+        return m.stage == M::Stage::none ? layout::bottom(low, style::h_button_l) : layout::top(low, style::h_button_l);
+    }
+    /// Au-dessus du pied : le schéma (0) et le texte (1)
+    constexpr Rect16 body(const M &m) {
+        return Rect16::fromLTRB(low.Left(), style::page.Top(), int16_t(low.Left() + low.Width()), int16_t(foot_row(m).Top() - style::gap));
+    }
+    static_assert(body(M { .stage = M::Stage::bed }) == move::body && layout::top(low, style::h_button_l).Bottom() < path.Top());
+    constexpr Rect16 half(const M &m, uint8_t i) {
+        return layout::share(body(m), { 4, 5 }, i);
+    }
     /// Calages à la main : la croix de « Déplacer » (ou la poche), sa colonne Z, puis le texte, la force et les pas
     inline constexpr Rect16 square = move::cross;
+    constexpr Rect16 pic(const M &m) {
+        return m.layout == M::Layout::depth ? square : half(m, 0);
+    }
     inline constexpr Rect16 hand_side = layout::after(move::columns, move::column(0).Width());
     inline constexpr Rect16 steps_row = layout::bottom(hand_side, style::h_button_s);
     inline constexpr Rect16 hand_force = layout::bottom(layout::above(hand_side, style::h_button_s), style::h_button);
-    /// E6 : le mode de calage, puis la rangée « - Seuil 30 g + » (calage à la main : le mode seul, en bas)
-    inline constexpr Rect16 threshold_row = layout::bottom(side, style::h_button_s);
+    /// E6 : le mode de calage, puis la rangée « - Seuil 30 g + » (calage à la main : le mode seul, en bas) ; toujours dans un travail
+    inline constexpr Rect16 settings = layout::share(move::body, { 4, 5 }, 1);
+    inline constexpr Rect16 threshold_row = layout::bottom(settings, style::h_button_s);
     constexpr Rect16 mode(const M &m) {
-        return m.sensor ? layout::bottom(layout::above(side, style::h_button_s, style::gap_s), style::h_button_s) : threshold_row;
+        return m.sensor ? layout::bottom(layout::above(settings, style::h_button_s, style::gap_s), style::h_button_s) : threshold_row;
     }
     inline constexpr Rect16 less = layout::left(threshold_row, style::h_button_s);
     inline constexpr Rect16 more = layout::right(threshold_row, style::h_button_s);
     inline constexpr Rect16 threshold = layout::after(layout::before(threshold_row, style::h_button_s), style::h_button_s);
 
+    /// Les trois pas ; « 0.1 mm » un peu plus large
     constexpr Rect16 step(uint8_t i) {
-        return layout::column(steps_row, 3, i, style::gap_s);
+        return layout::share(steps_row, { 5, 5, 6 }, i, style::gap_s);
     }
+    static_assert(step(2).Width() - 2 * style::pad_s >= text::width("0.1 mm") && step(0).Width() - 2 * style::pad_s >= text::width("5 mm"));
 
     /// La colonne du texte, et ce qui est sous lui
     constexpr Rect16 column(const M &m) {
-        return m.layout != M::Layout::guide ? hand_side : m.pic == M::Pic::none ? body : side;
+        return m.layout != M::Layout::guide ? hand_side : m.pic == M::Pic::none ? body(m) : half(m, 1);
     }
     constexpr int16_t under_text(const M &m) {
         return m.layout != M::Layout::guide ? style::h_button_s + style::gap + style::h_button
@@ -118,15 +130,18 @@ namespace stylo_page {
     constexpr Rect16 text_zone(const M &m) {
         return under_text(m) ? layout::above(column(m), under_text(m)) : column(m);
     }
-    /// Le marqueur : une icône sur la première ligne du titre
-    constexpr Rect16 marker(const M &m) {
-        const Rect16 t = text_zone(m);
-        return Rect16(t.Left(), t.Top(), style::icon, style::line_h(style::font_title));
-    }
-    /// Titre et consigne, à droite du marqueur s'il y en a un
+    /// Où vont le titre et la consigne, à droite du marqueur s'il y en a un
     constexpr Rect16 lines_zone(const M &m) {
-        return m.marker == M::Marker::none ? text_zone(m) : layout::after(text_zone(m), style::icon, style::gap_s);
+        return m.marker == M::Marker::none ? text_zone(m) : layout::after(text_zone(m), style::icon, style::pad_s);
     }
+    /// Le titre (title_lines au plus), puis la consigne : le haut du bloc et la hauteur du titre. Guide : au milieu de la hauteur,
+    /// à côté du schéma ; calages à la main : en haut
+    struct Words {
+        int16_t top, title_h;
+    };
+    Words words(const M &m);
+    /// Le marqueur : une icône sur la première ligne du titre
+    Rect16 marker(const M &m);
     /// La carte « Force » (guide : sous le texte)
     constexpr Rect16 force(const M &m) {
         return m.layout != M::Layout::guide ? hand_force : layout::bottom(column(m), style::h_button);
@@ -137,9 +152,9 @@ namespace stylo_page {
     constexpr Rect16 foot(const M &m, uint8_t i) {
         const bool wide = m.buttons[1].label.empty();
         if (m.buttons[2].label.empty() && i < 2) {
-            return layout::column(foot_row, wide ? 1 : 2, wide ? 0 : i);
+            return layout::column(foot_row(m), wide ? 1 : 2, wide ? 0 : i);
         }
-        return wide && i == 0 ? layout::join(layout::column(foot_row, 3, 0), layout::column(foot_row, 3, 1)) : layout::column(foot_row, 3, i);
+        return wide && i == 0 ? layout::join(layout::column(foot_row(m), 3, 0), layout::column(foot_row(m), 3, 1)) : layout::column(foot_row(m), 3, i);
     }
 
     /// Corps de la cible tag

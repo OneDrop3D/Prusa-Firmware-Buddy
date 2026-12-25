@@ -44,7 +44,7 @@ struct ChangeSpoolModel {
     spool::Look picture {}; ///< la bobine qui sort (1) ou la bobine neuve (2)
     uint8_t slot = 0; ///< la case « MMU n » (0 à 4)
     std::array<char, 40> title {};
-    std::array<char, 112> text {}; ///< deux lignes au plus, coupées par l'écran ('\n')
+    std::array<char, 112> text {}; ///< deux lignes au plus
     // Étape 3
     std::array<ui::Text, materials> material {};
     std::array<spool::Look, paints> paint {};
@@ -85,7 +85,7 @@ namespace change_spool {
     inline constexpr Rect16 text = layout::bottom(body, 2 * style::line_h(style::font_body));
     inline constexpr Rect16 title = layout::bottom(layout::above(body, text.Height(), style::gap_s), style::line_h(style::font_title));
     inline constexpr Rect16 picture = layout::above(layout::above(body, text.Height(), style::gap_s), title.Height());
-    /// Largeur d'une ligne du texte (l'écran y coupe ses phrases)
+    /// Largeur d'une ligne du texte
     inline constexpr int16_t text_w = text.Width() - 2 * style::pad;
     // Étape 3 : une rangée de matières, une de couleurs, une de poids
     inline constexpr Rect16 materials_row = layout::top(body, style::h_button_s);
@@ -99,15 +99,15 @@ namespace change_spool {
     constexpr Rect16 target(uint8_t tag, bool partial = true) {
         using M = ChangeSpoolModel;
         if (tag < M::tag_paint0) {
-            // « Autre », la 7e, plus large : un filament personnel a 7 lettres (audit du 22/12, n° 87)
-            return layout::share(materials_row, { 5, 5, 5, 5, 5, 5, 6 }, tag - M::tag_material0);
+            // « Autre », la 7e, plus large : elle montre aussi le nom d'un filament personnel, 7 lettres (audit du 22/12, n° 87)
+            return layout::share(materials_row, { 2, 2, 2, 2, 2, 2, 3 }, tag - M::tag_material0, style::gap_s);
         }
         if (tag < M::tag_weight0) {
             const Rect16 cell = layout::column(paints_row, M::paints, tag - M::tag_paint0);
             return layout::centered(cell, style::h_button, style::h_button); // un bouton rond
         }
         if (tag < M::tag_primary) {
-            return layout::column(weights_row, M::weights, tag - M::tag_weight0);
+            return layout::column(weights_row, M::weights, tag - M::tag_weight0, style::gap_s);
         }
         if (partial) {
             return layout::share(layout::footer, { 5, 2, 2 }, tag - M::tag_primary);
@@ -115,8 +115,9 @@ namespace change_spool {
         return layout::share(layout::footer, { 3, 1 }, tag == M::tag_primary ? 0 : 1);
     }
 
-    static_assert(target(ChangeSpoolModel::tag_material0 + kept_material).Width() - 2 * style::ring >= 7 * style::char_w(style::font_body), "7 lettres dans « Autre »");
-    static_assert(target(ChangeSpoolModel::tag_material0).Width() - 2 * style::ring >= text::width("PETG"), "PETG, FLEX dans les autres");
+    static_assert(target(ChangeSpoolModel::tag_material0 + kept_material).Width() - 2 * style::pad_s >= text::width("PETG-CF"), "7 lettres dans « Autre »");
+    static_assert(target(ChangeSpoolModel::tag_material0).Width() - 2 * style::pad_s >= text::width("PETG"), "PETG, FLEX dans les autres");
+    static_assert(target(ChangeSpoolModel::tag_weight0).Width() - 2 * style::pad_s >= text::width("Andere"), "« Autre » en allemand");
 
 } // namespace change_spool
 
@@ -135,7 +136,7 @@ struct SpoolUsageModel {
     bool low = false; ///< sous le seuil d'alerte : reste « à faire », « Bientôt vide »
     std::array<std::array<char, 16>, 3> values {}; ///< poids net, reste, alerte
     std::array<bool, tag_count> enabled {};
-    std::array<char, 112> note {}; ///< trois lignes au plus, coupées par l'écran ('\n')
+    std::array<char, 112> note {}; ///< trois lignes au plus
 };
 
 namespace spool_usage_page {
@@ -144,10 +145,10 @@ namespace spool_usage_page {
     inline constexpr Rect16 card = layout::share(style::page, { 1, 2 }, 0);
     inline constexpr Rect16 side = layout::share(style::page, { 1, 2 }, 1);
     inline constexpr Rect16 full = layout::bottom(side, style::h_button);
-    inline constexpr Rect16 note = layout::bottom(layout::above(side, style::h_button), 3 * style::line_h(style::font_body));
-    inline constexpr Rect16 rows = layout::above(layout::above(side, style::h_button), note.Height(), style::gap_s);
-    /// Largeur d'une ligne de la note
-    inline constexpr int16_t note_w = note.Width() - 2 * style::pad;
+    inline constexpr int16_t note_h = 3 * style::line_h(style::font_body);
+    inline constexpr Rect16 rows = layout::above(layout::above(side, style::h_button), note_h, style::gap_s);
+    /// La note, des lignes au bouton, à pad des bords
+    inline constexpr Rect16 note = Rect16::fromLTRB(int16_t(side.Left() + style::pad), int16_t(rows.Top() + rows.Height()), int16_t(side.Left() + side.Width() - style::pad), full.Top());
     static_assert(rows.Height() >= 3 * style::h_row_min, "les lignes, la note, puis « Bobine pleine »");
 
     constexpr Rect16 target(uint8_t tag) {

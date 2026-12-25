@@ -3,7 +3,6 @@
 #include "confirm_od3d.hpp"
 #include "menu_od3d.hpp"
 #include "atelier_od3d.hpp" // try_gcode
-#include "page_mmu_speed_od3d.hpp" // measure::note_w
 
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
@@ -181,7 +180,7 @@ void ScreenMmuUsb::show_steps() {
         model.steps[i].mark = mark;
     }
     if (changed) {
-        mark(mmu_usb_page::steps);
+        mark(mmu_usb_page::body);
         mark(style::with_ring(mmu_usb_page::button(Tag::tag_action, front)));
     }
 }
@@ -195,7 +194,7 @@ void ScreenMmuUsb::front_state(Text &text, bool busy) {
     if (show_bar != model.bar || st.percent != model.percent) {
         model.bar = show_bar;
         model.percent = st.percent;
-        mark(mmu_usb_page::bar);
+        mark(note_slot(MmuUsbModel::note_lines));
     }
 
     const bool retry = st.phase == Phase::failed;
@@ -297,15 +296,14 @@ void ScreenMmuUsb::update() {
     if (front && !(on && pending == Pending::none)) {
         if (model.bar) {
             model.bar = false;
-            mark(mmu_usb_page::bar);
+            mark(note_slot(MmuUsbModel::note_lines));
         }
         enable(Tag::tag_install, false, ui::why::busy);
     }
-    text::wrap(text.data(), measure::note_w);
     if (text != model.state || tone != model.tone || !shown) { // le texte ne change que quelques fois : pas de dessin à chaque tour
         model.state = text;
         model.tone = tone;
-        mark(layout::note(MmuUsbModel::note_lines));
+        mark(note_slot(MmuUsbModel::note_lines));
     }
 
     if (waiting != model.waiting || !shown) {

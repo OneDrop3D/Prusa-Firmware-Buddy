@@ -244,7 +244,7 @@ MI_FLOW_TEMP_BOOST::MI_FLOW_TEMP_BOOST()
 ScreenMpcCalibration::ScreenMpcCalibration()
     : ui::PageScreen(true, ui::paint<MpcModel, draw_mpc>, &model, &model.chrome, style::page_area)
     , header(this, _("MPC calibration"), true)
-    , action(this, foot_button(0), tag_foot)
+    , action(this, foot_button(0, 0b001), tag_foot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la calibration
     model.foot.lines = mpc_lines;

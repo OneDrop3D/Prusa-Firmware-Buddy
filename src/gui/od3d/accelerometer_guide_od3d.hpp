@@ -68,7 +68,7 @@ bool may_start_measure(float max_nozzle_c = std::numeric_limits<float>::infinity
 /// Une mesure tourne, la nôtre ou une autre (série de l'assistant comprise) : « Démarrer » s'éteint partout (n° 111)
 bool measure_running();
 
-/// La note : text copié dans buffer et coupé en lignes (pendant la mesure, une de moins : la barre), avec son ton ;
+/// La note : text copié dans buffer (la page le coupe en lignes), avec son ton ;
 /// marque la note
 void show_note(ui::Targets &screen, MeasureFoot &foot, std::span<char> buffer, const string_view_utf8 &text, style::Tone tone = style::Tone::neutral,
     bool busy = false, int8_t percent = -1);

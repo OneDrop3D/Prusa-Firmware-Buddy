@@ -18,7 +18,7 @@ namespace {
                 if (f.next && (f.enabled & (1u << f.next)) && (i == f.next || spec.look == ui::Look::primary)) {
                     spec.look = i == f.next ? ui::Look::primary : ui::Look::raised;
                 }
-                ui::button(c, foot_button(i), spec, ui::state(focus, uint8_t(tag_foot + i), f.enabled & (1u << i)));
+                ui::button(c, foot_button(f, i), spec, ui::state(focus, uint8_t(tag_foot + i), f.enabled & (1u << i)));
             }
         }
     }
@@ -38,39 +38,100 @@ namespace {
         }
     }
 
-    /// Un puits encore vide : à quoi sert la mesure
-    void purpose(ui::Canvas &c, Rect16 r, const char *msgid) {
-        const Rect16 room = layout::centered(r, r.Width(), std::min<int16_t>(int16_t(r.Height()), 4 * lh));
-        ui::paragraph(c, room, ui::tr(msgid), style::font_body, style::text_soft, UINT8_MAX, Align_t::Center());
+    /// La 2e ligne d'un tampon (après le premier '\n'), vide sans elle
+    const char *second_line(const char *s) {
+        while (*s && *s++ != '\n') {
+        }
+        return s;
     }
 
-    /// Les lignes de texte sous une valeur dans un panneau (corps r, valeur haute de used px)
-    Rect16 line_under(Rect16 r, int16_t used, uint8_t i) {
-        return Rect16(r.Left() + style::pad, int16_t(r.Top() + used + lh * i), uint16_t(r.Width() - 2 * style::pad), lh);
+    /// r sans pad à gauche ni à droite : où sont les textes d'une carte
+    Rect16 sides(Rect16 r) {
+        return layout::before(layout::after(r, style::pad, 0), style::pad, 0);
+    }
+
+    /// Un puits encore vide : à quoi sert la mesure
+    void purpose(ui::Canvas &c, Rect16 r, const char *msgid) {
+        centred_text(c, r, ui::tr(msgid), style::text_soft, Align_t::Center());
+    }
+
+    /// Une carte de valeur de deux lignes : ce qui la précise (sub) est à droite de la valeur, ou de l'étiquette s'il ne tient pas
+    /// à côté d'elle
+    [[gnu::noinline]] void value_card(ui::Canvas &c, Rect16 r, const ui::ValueSpec &spec, const ui::Text &sub, ui::State st = {}) {
+        if (!c.touches(r)) {
+            return;
+        }
+        const ui::Skin s = ui::skin(ui::Look::card, st, c.ground());
+        ui::body(c, r, s);
+        constexpr style::FontRole big = style::font_value;
+        const int16_t value_top = int16_t(r.Top() + ui::value_lines(c, r, spec, s, true) - style::line_h(big));
+        const int16_t value_w = ui::width(c.frame().chars(spec.value), big);
+        Rect16 room = layout::after(sides(r), value_w);
+        int16_t y = int16_t(value_top + style::ink_bottom(big) - style::ink_bottom(style::font_body)); // sur la même ligne d'écriture
+        if (ui::width(c.frame().chars(sub)) > room.Width()) {
+            room = layout::after(sides(r), int16_t(ui::width(c.frame().chars(spec.label)) + style::pad)); // son carré de légende
+            y = int16_t(value_top + style::line_w - lh);
+        }
+        ui::label(c, Rect16(room.Left(), y, room.Width(), lh), sub, style::font_body, st.disabled ? style::text_faint : style::text_soft, Align_t::RightCenter());
     }
 
 } // namespace
 
-/// Un puits : corps, plage calée à droite, titre (« ... » s'il touche la plage), puis les légendes entre le titre et la
-/// plage ; sans place, une légende s'efface plutôt que d'écrire sur le titre
 void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range, std::span<const ui::Legend> legend) {
     ui::panel(c, r, { .title = title, .note = range, .look = ui::Look::well });
-    const Rect16 head = ui::panel_head(r);
-    if (legend.empty() || !c.touches(head)) {
-        return;
-    }
-    const int16_t range_w = range.empty() ? 0 : ui::width(c.frame().chars(range));
-    // DESIGN-14 : « · » entre les légendes et la plage (8 px, moins qu'un caractère : « Y 5-150 Hz » se lisait d'un bloc)
-    const int16_t dot_w = range_w ? int16_t(3 * style::char_w(style::font_body)) : 0;
-    if (range_w) {
-        ui::label(c, Rect16(int16_t(head.Left() + head.Width() - range_w - dot_w), head.Top(), uint16_t(dot_w), head.Height()), ui::raw("\xC2\xB7"), style::font_body,
-            style::text_muted, Align_t::Center());
-    }
-    const int16_t title_w = title.empty() ? 0 : ui::width(c.frame().chars(title));
-    ui::legend(c, layout::before(layout::after(head, title_w, title_w ? style::gap : 0), int16_t(range_w + dot_w), 0), legend);
+    ui::legend(c, title.empty() && range.empty() ? ui::panel_head(r) : second_head(r), legend);
 }
 
 // ---- Commun ----
+
+void centred_text(ui::Canvas &c, Rect16 r, const ui::Text &t, Color fg, Align_t align, std::optional<Color> soft) {
+    if (!c.touches(r)) {
+        return;
+    }
+    const std::span<const char> s = c.frame().chars(t);
+    const uint8_t n = ui::line_count({ s.data(), s.size() }, r.Width());
+    ui::paragraph(c, layout::lines(r, std::min(n, uint8_t(r.Height() / lh))), t, style::font_body, fg, UINT8_MAX, align, soft);
+}
+
+ui::Skin unmeasured(ui::Canvas &c) {
+    ui::Skin s = ui::skin(ui::Look::card, ui::State { .disabled = true }, c.ground());
+    s.fg_soft = style::text_muted;
+    return s;
+}
+
+uint8_t foot_has(const MeasureFoot &f) {
+    uint8_t has = f.busy;
+    for (uint8_t k = 0; k < f.buttons.size(); ++k) {
+        has |= uint8_t(!f.buttons[k].label.empty() << k);
+    }
+    return has;
+}
+Rect16 foot_button(const MeasureFoot &f, uint8_t i) {
+    return foot_button(i, foot_has(f));
+}
+
+Rect16 note_rect(const char *text, uint8_t lines, bool bar) {
+    return layout::lines(note_slot(lines), std::clamp<uint8_t>(uint8_t((text ? ui::line_count(text, note_w) : 0) + bar), 1, lines));
+}
+
+void draw_note(ui::Canvas &c, const char *text, uint8_t lines, style::Tone tone, bool busy, int8_t percent, uint8_t spin) {
+    if (!c.touches(note_slot(lines))) {
+        return;
+    }
+    const Rect16 r = note_rect(text, lines, busy && percent >= 0);
+    if (busy) {
+        ui::progress_note(c, r, ui::raw(text), percent, spin, uint8_t(r.Height() / lh));
+        return;
+    }
+    ui::note(c, r, {}, tone); // l'icône
+    ui::paragraph(c, layout::before(layout::after(r, layout::text_indent, 0), style::pad, 0), ui::raw(text), style::font_body,
+        tone == style::Tone::neutral ? style::text_soft : style::tone_text(tone), UINT8_MAX, Align_t::LeftCenter(), style::text_soft);
+}
+
+Rect16 note_ring(const MeasureFoot &f) {
+    const Rect16 n = note_rect(f.note.chars, f.lines, f.busy && f.percent >= 0);
+    return Rect16(n.Left() + style::pad, n.Top(), style::icon_tile, style::icon);
+}
 
 ui::ButtonSpec action_button(bool busy, const char *msgid, const img::Resource *icon) {
     return busy ? ui::ButtonSpec { .label = ui::tr(N_("Cancel")), .icon = &img::cancel_16x16, .look = ui::Look::outline }
@@ -78,17 +139,7 @@ ui::ButtonSpec action_button(bool busy, const char *msgid, const img::Resource *
 }
 
 void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome) {
-    const Rect16 r = layout::note(f.lines);
-    if (!f.busy) {
-        ui::note(c, r, {}, f.tone, f.lines); // l'icône
-        const bool toned = f.tone != style::Tone::neutral;
-        const std::optional<Color> soft = toned ? std::optional<Color>(style::text_soft) : std::nullopt;
-        const Rect16 words(int16_t(r.Left() + layout::text_indent), r.Top(), uint16_t(note_w), r.Height());
-        ui::paragraph(c, words, f.note, style::font_body,
-            toned ? style::tone_text(f.tone) : style::text_soft, f.lines, Align_t::LeftTop(), soft);
-    } else {
-        ui::progress_note(c, r, f.note, f.percent, chrome.spin, std::max<uint8_t>(f.lines, 2));
-    }
+    draw_note(c, f.note.chars, f.lines, f.tone, f.busy, f.percent, chrome.spin);
     foot_buttons(c, f, chrome.focus);
 }
 
@@ -96,11 +147,9 @@ void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome) {
 
 void draw_fan(ui::Canvas &c, const FanModel &m) {
     c.background(ui::Ground::page);
-    const Rect16 values = fan_values();
-    // DESIGN-13 : les deux cartes ont les mêmes lignes (étiquette, grande valeur, ligne du dessous), alignées ; le régime à
-    // 100 % est celui de la montée mesurée, sous elle
-    ui::value(c, layout::column(values, 2, 0), { .label = ui::tr(N_("Rise time")), .value = m.rise, .sub = m.rpm, .big = true }, {});
-    ui::value(c, layout::column(values, 2, 1), { .label = ui::tr(N_("Fan lead")), .value = m.lead, .sub = ui::raw(""), .big = true }, {});
+    // Le régime à 100 % est celui de la montée mesurée, à côté d'elle
+    value_card(c, layout::row(fan_values(), 2, 0), { .label = ui::tr(N_("Rise time")), .value = m.rise, .big = true }, m.rpm, ui::State { .disabled = c.frame().chars(m.rpm).empty() }); // éteinte : pas mesurée
+    value_card(c, layout::row(fan_values(), 2, 1), { .label = ui::tr(N_("Fan lead")), .value = m.lead, .big = true }, {});
     const ui::Legend threshold[] = { { style::warning, ui::tr(N_("90% reached")) } };
     well(c, fan_well(), ui::tr(N_("Print fan speed")), m.range, threshold);
     if (!m.curve) {
@@ -113,14 +162,13 @@ void draw_fan(ui::Canvas &c, const FanModel &m) {
 
 void draw_damping(ui::Canvas &c, const DampingModel &m) {
     c.background(ui::Ground::page);
-    const Rect16 values = damping_values();
     for (uint8_t i = 0; i < m.axes.size(); ++i) {
         ui::ValueSpec axis = m.axes[i];
-        axis.mark = i ? style::curve_green : style::curve_blue; // la couleur de sa courbe (DESIGN-2 : fixe, jamais l'accent)
-        ui::value(c, layout::column(values, 2, i), axis, ui::State { .disabled = !m.measured[i] });
+        axis.mark = i ? style::curve_green : style::curve_blue; // la couleur de sa courbe, sa légende (DESIGN-2 : fixe, jamais l'accent)
+        axis.sub = {};
+        value_card(c, layout::row(damping_values(), 2, i), axis, m.axes[i].sub, ui::State { .disabled = !m.measured[i] });
     }
-    const ui::Legend legend[] = { { style::curve_blue, ui::raw("X") }, { style::curve_green, ui::raw("Y") } };
-    well(c, damping_well(), ui::tr(N_("Vibrations")), m.range, legend);
+    well(c, damping_well(), ui::tr(N_("Vibrations")), m.range);
     if (!m.curve) {
         purpose(c, damping_curves(), N_("For sharper corners, with fewer ripples."));
     }
@@ -135,13 +183,19 @@ void draw_expansion(ui::Canvas &c, const ExpansionModel &m) {
     if (c.touches(left)) {
         const ui::Skin s = ui::skin(ui::Look::card, {}, c.ground());
         ui::body(c, left, s);
-        const int16_t used = ui::value_lines(c, left, m.slope, s);
-        ui::label(c, line_under(left, used, 0), m.at_250, style::font_body, style::text);
-        ui::label(c, line_under(left, used, 1), m.spread, style::font_body, style::text_muted);
+        // La pente ; dessous, sous un trait, ce qu'elle change et sa précision
+        const uint8_t n = uint8_t(!c.frame().chars(m.at_250).empty() + !c.frame().chars(m.spread).empty());
+        const int16_t used = ui::value_lines(c, left, m.slope, s, n == 0);
+        if (n) {
+            const Rect16 rest = sides(layout::below(left, used, style::gap_s)), lines = layout::lines(rest, n);
+            c.fill(layout::top(rest, style::line_w), style::line);
+            ui::label(c, layout::top(lines, lh), m.at_250, style::font_body, style::text);
+            ui::label(c, layout::below(lines, lh, 0), m.spread, style::font_body, style::text_muted);
+        }
     }
     if (!m.curve) {
         ui::panel(c, expansion_well(), { .look = ui::Look::well });
-        purpose(c, layout::inset(expansion_well(), style::pad), N_("Keeps the first layer at the right height when the nozzle is hot."));
+        purpose(c, sides(expansion_well()), N_("Keeps the first layer at the right height when the nozzle is hot."));
         draw_foot(c, m.foot, m.chrome);
         return;
     }
@@ -171,7 +225,11 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m) {
         ui::body(c, left, s);
         const ui::Skin off = ui::skin(ui::Look::card, ui::State { .disabled = true }, c.ground()); // pas mesuré : les valeurs de Prusa
         for (uint8_t i = 0; i < m.values.size(); ++i) {
-            ui::value_lines(c, layout::row(left, 3, i, 0), m.values[i], m.measured ? s : off);
+            const Rect16 row = layout::row(layout::above(layout::below(left, style::ring, 0), style::ring, 0), 3, i, 0);
+            ui::value_lines(c, row, m.values[i], m.measured ? s : off);
+            if (i) {
+                c.fill(sides(layout::top(row, style::line_w)), style::line);
+            }
         }
     }
     well(c, e_jump_well(), ui::tr(N_("Jump steps")), m.range);
@@ -192,14 +250,18 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m) {
 
 void draw_speed(ui::Canvas &c, const SpeedModel &m) {
     c.background(ui::Ground::page);
-    for (uint8_t a = 0; a < m.axes.size(); ++a) {
-        const SpeedModel::Axis &axis = m.axes[a];
-        const Rect16 r = speed_well(a);
-        ui::panel(c, r, { .title = axis.title, .note = axis.note, .note_tone = axis.note_tone, .look = ui::Look::well });
-        bars(c, chart_area(r), std::span(axis.bars.data(), std::min<size_t>(m.bar_count, axis.bars.size())), style::text_faint);
-    }
     if (!m.curve) {
-        purpose(c, chart_area(speed_well(0)), N_("Finds the speeds that make the printer vibrate."));
+        const Rect16 both = measure_body(speed_lines);
+        ui::panel(c, both, { .note = m.axes[0].note, .look = ui::Look::well });
+        purpose(c, sides(both), N_("Finds the speeds that make the printer vibrate."));
+    }
+    for (uint8_t a = 0; m.curve && a < m.axes.size(); ++a) {
+        const SpeedModel::Axis &axis = m.axes[a];
+        const Rect16 r = speed_well(a), chart = low_chart_area(r), note = second_head(r);
+        ui::panel(c, r, { .title = axis.title, .look = ui::Look::well });
+        // Le verdict ; cinq vitesses à éviter prennent une 2e ligne, sur le haut des barres
+        bars(c, chart, std::span(axis.bars.data(), std::min<size_t>(m.bar_count, axis.bars.size())), style::text_faint);
+        ui::paragraph(c, layout::join(note, chart), axis.note, style::font_body, axis.note_tone == style::Tone::neutral ? style::text_muted : style::tone_text(axis.note_tone), 2);
     }
     draw_foot(c, m.foot, m.chrome);
 }
@@ -209,7 +271,9 @@ void draw_speed(ui::Canvas &c, const SpeedModel &m) {
 void draw_mpc(ui::Canvas &c, const MpcModel &m) {
     c.background(ui::Ground::page);
     const Rect16 inner = ui::panel(c, mpc_panel(), { .title = ui::tr(N_("Thermal model")), .note = m.temp });
-    ui::steps(c, inner, m.steps);
+    for (uint8_t i = 0; i < m.steps.size(); ++i) { // réparties sur la hauteur du panneau
+        ui::steps(c, layout::lines(layout::row(inner, uint8_t(m.steps.size()), i, 0), 1), std::span(&m.steps[i], 1));
+    }
     draw_foot(c, m.foot, m.chrome);
 }
 
@@ -237,9 +301,10 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
     if (c.touches(left)) {
         const ui::Skin s = ui::skin(ui::Look::card, {}, c.ground());
         ui::body(c, left, s);
-        const int16_t used = ui::value_lines(c, left, m.value, m.measured ? s : ui::skin(ui::Look::card, ui::State { .disabled = true }, c.ground()));
-        ui::label(c, line_under(left, used, 0), m.spool, style::font_body, style::text_muted);
-        ui::label(c, line_under(left, used, 1), m.alert, style::font_body, style::warning);
+        // Tout au milieu ensemble : la valeur sans la ligne de l'alerte, puis l'alerte juste dessous
+        const Rect16 upper = layout::above(left, c.frame().chars(m.alert).empty() ? 0 : lh, 0);
+        const int16_t used = ui::value_lines(c, upper, m.value, m.lit ? s : unmeasured(c), true);
+        ui::label(c, layout::top(layout::below(sides(left), used, 0), lh), m.alert, style::font_body, style::warning);
     }
     ui::panel(c, pa_well(), { .look = ui::Look::well });
     if (m.curve) {
@@ -252,7 +317,7 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
         ui::legend(c, ui::panel_head(pa_well()), best);
         ui::legend(c, second_head(pa_well()), others);
     } else {
-        purpose(c, layout::inset(pa_well(), style::pad), N_("For clean corners: the filament stops and starts at the right moment."));
+        purpose(c, sides(pa_well()), N_("For clean corners: the filament stops and starts at the right moment."));
     }
     for (uint8_t i = 0; i < m.toggles.size(); ++i) {
         ui::button(c, pa_toggle(i), m.toggles[i], ui::state(m.chrome.focus, uint8_t(PaModel::tag_wins + i), m.toggles_enabled & (1u << i)));
@@ -261,26 +326,33 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
 }
 
 void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m) {
+    constexpr int16_t number_h = style::line_h(style::font_title);
+    constexpr int16_t dy = style::middle(pa_line(0), number_h + lh, style::font_title, style::font_body) - pa_line(0).Top();
     c.background(ui::Ground::page);
     ui::note(c, layout::top(style::page, pa_help_lines * lh), m.help, style::Tone::neutral, pa_help_lines);
     for (uint8_t i = 0; i < std::min<uint8_t>(m.count, PaLinesModel::max_lines); ++i) {
-        ui::button(c, pa_line(i), { .label = m.lines[i], .look = i == m.saved ? ui::Look::selected : ui::Look::card }, ui::state(m.chrome.focus, uint8_t(tag_body + i)));
+        // Le numéro compté sur la plaque, en gras ; son K dessous
+        const Rect16 r = pa_line(i);
+        const ui::Look look = i == m.saved ? ui::Look::selected : ui::Look::card;
+        const ui::State st = ui::state(m.chrome.focus, uint8_t(tag_body + i));
+        ui::button(c, r, { .look = look }, st);
+        ui::label(c, Rect16(r.Left(), int16_t(r.Top() + dy), r.Width(), number_h), m.lines[i], style::font_title, style::text_strong, Align_t::Center());
+        ui::label(c, Rect16(r.Left(), int16_t(r.Top() + dy + number_h), r.Width(), lh), ui::raw(second_line(m.lines[i].chars)), style::font_body, ui::skin(look, st, c.ground()).fg_soft, Align_t::Center());
     }
 }
 
 // ---- Assistant ----
 
 namespace {
-    void assistant_mark(ui::Canvas &c, Rect16 r, AssistantModel::Mark mark, ui::State st) {
+    /// Le repère d'une case, au bord droit de in
+    void assistant_mark(ui::Canvas &c, Rect16 in, AssistantModel::Mark mark, ui::State st) {
         using Mark = AssistantModel::Mark;
         static_assert(uint8_t(Mark::running) == uint8_t(ui::StepSpec::Mark::current) && uint8_t(Mark::skipped) == uint8_t(ui::StepSpec::Mark::skipped));
-        if (mark == Mark::failed) { // une icône, pas le disque de ui::steps : la couleur seule le distinguait de « en cours »
-            ui::tone_icon(c, r.TopLeft(), style::Tone::danger);
-        } else if (mark == Mark::manual) {
-            ui::accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - ui::accessory_w(ui::Accessory::chevron)), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, st);
-        } else if (mark != Mark::none) {
+        if (mark == Mark::manual) {
+            ui::accessory(c, point_i16_t { int16_t(in.Left() + in.Width() - ui::accessory_w(ui::Accessory::chevron)), int16_t(in.Top() + in.Height() / 2) }, ui::Accessory::chevron, st);
+        } else if (mark != Mark::none) { // haut d'une ligne de texte : ui::steps ne dessine rien dans moins
             const ui::StepSpec spec { .mark = ui::StepSpec::Mark(mark) };
-            ui::steps(c, r, std::span(&spec, 1));
+            ui::steps(c, layout::centered(layout::right(in, style::icon), style::icon, lh), std::span(&spec, 1));
         }
     }
 
@@ -310,16 +382,35 @@ namespace {
                                                                                                                         : ui::Look::card,
             st, c.ground());
         ui::body(c, r, skin);
-        const Rect16 inner(int16_t(r.Left() + style::pad_s), r.Top(), uint16_t(r.Width() - 2 * style::pad_s), r.Height());
-        assistant_mark(c, layout::centered(layout::right(inner, style::icon), style::icon, style::icon), t.mark, st);
-        const bool two = assistant_two_lines(r) && !t.sub.empty();
-        const Rect16 text = layout::centered(layout::before(inner, style::icon, style::gap_s), assistant_name_w, int16_t(two ? 2 * lh : lh));
+        assistant_mark(c, sides(r), t.mark, st);
+        const Rect16 text = layout::lines(assistant_text(r), 2);
         ui::label(c, layout::top(text, lh), t.name, style::font_body, skin.fg);
-        if (two) {
-            ui::label(c, layout::bottom(text, lh), t.sub, style::font_body, t.checked && !st.disabled ? style::text_soft : skin.fg_soft);
+        ui::label(c, layout::bottom(text, lh), t.sub, style::font_body, t.checked && !st.disabled ? style::text_soft : skin.fg_soft);
+    }
+
+    /// La série en cours, à la place du premier bouton : ses deux lignes sur son avancement, qui se remplit de gauche à droite
+    void assistant_status(ui::Canvas &c, Rect16 r, const MeasureFoot &f) {
+        if (!c.touches(r)) {
+            return;
         }
+        ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
+        c.within(layout::left(r, int16_t(r.Width() * std::max<int>(f.percent, 0) / 100))).round(r, style::radius_for(r.Height()), style::secondary);
+        centred_text(c, r, f.note, style::text, Align_t::Center());
     }
 } // namespace
+
+Rect16 assistant_button(const AssistantModel &m, uint8_t i) {
+    constexpr int16_t turn_w = img::arrow_right_10x16.w + text::width("1/3") + 3 * style::pad_s;
+    if (i == assistant_turn) {
+        return layout::right(layout::footer, turn_w);
+    }
+    const uint8_t has = foot_has(m.foot);
+    if (m.pages == 1 || m.wide) {
+        return foot_button(i, has);
+    }
+    constexpr Rect16 room = layout::before(layout::footer, turn_w);
+    return has == all_buttons ? layout::share(room, { 15, 15, 13 }, i) : foot_button(i, has, room); // « Tout démarrer », « Sauter ce test » : une ligne
+}
 
 void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
     c.background(ui::Ground::page);
@@ -334,19 +425,25 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
         ui::paragraph(c, layout::top(text, title_h), m.title, style::font_title, m.tone == style::Tone::neutral ? style::text_strong : style::tone_text(m.tone), m.title_lines);
         assistant_steps(c, text.Left(), int16_t(text.Top() + title_h + style::gap), m.info, true);
     } else {
-        // Toute la largeur : 51 caractères par ligne
-        ui::paragraph(c, layout::top(style::page, int16_t(m.info_lines * lh)), m.info, style::font_body, style::text_strong, m.info_lines, Align_t::LeftCenter(), style::text_soft);
+        centred_text(c, layout::top(style::page, int16_t(assistant_info_lines(m.pages) * lh)), m.info, style::text_strong, Align_t::LeftCenter(), style::text_soft);
+        for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::cells); ++i) {
+            assistant_case(c, assistant_tile(i, m.tile_count, m.pages), m.tiles[i], ui::state(m.chrome.focus, uint8_t(tag_body + i), m.tiles[i].mark != AssistantModel::Mark::none));
+        }
         if (m.pages > 1) {
             static constexpr const char *turn[] = { "1/3", "2/3", "3/3" }; // le nombre de pages : static_assert de l'écran
-            ui::button(c, assistant_tile(assistant_turn, m.info_lines, m.rows),
-                { .label = ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), .icon = m.page + 1 == m.pages ? &img::arrow_left_16x16 : &img::arrow_right_10x16, .look = ui::Look::raised },
-                ui::state(m.chrome.focus, tag_body + assistant_turn));
-        }
-        for (uint8_t i = 0; i < std::min<uint8_t>(m.tile_count, AssistantModel::cells); ++i) {
-            assistant_case(c, assistant_tile(i, m.info_lines, m.rows), m.tiles[i], ui::state(m.chrome.focus, uint8_t(tag_body + i), m.tiles[i].mark != AssistantModel::Mark::none));
+            ui::button(c, assistant_button(m, assistant_turn),
+                { .label = ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), .icon = m.page + 1 == m.pages ? &img::arrow_left_10x16 : &img::arrow_right_10x16, .look = ui::Look::raised },
+                ui::state(m.chrome.focus, tag_body + AssistantModel::cells));
         }
     }
-    foot_buttons(c, m.foot, m.chrome.focus);
+    if (m.foot.busy) {
+        assistant_status(c, assistant_button(m, 0), m.foot);
+    }
+    for (uint8_t i = 0; i < m.foot.buttons.size(); ++i) {
+        if (!m.foot.buttons[i].label.empty()) {
+            ui::button(c, assistant_button(m, i), m.foot.buttons[i], ui::state(m.chrome.focus, uint8_t(tag_foot + i), m.foot.enabled & (1u << i)));
+        }
+    }
 }
 
 } // namespace od3d

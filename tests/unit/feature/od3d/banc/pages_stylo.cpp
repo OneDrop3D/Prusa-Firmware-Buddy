@@ -397,7 +397,7 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         Example g({ .etape = Etape::monter });
         const uint8_t tags[] = { M::tag_mode, M::tag_less, M::tag_more, M::tag_foot0, M::tag_foot0 + 1, M::tag_foot0 + 2 };
         for (const uint8_t a : tags) {
-            CHECK_FALSE(style::with_ring(stylo_page::target(g.m, a)).HasIntersection(style::with_ring(stylo_page::pic)));
+            CHECK_FALSE(style::with_ring(stylo_page::target(g.m, a)).HasIntersection(style::with_ring(stylo_page::pic(g.m))));
             for (const uint8_t b : tags) {
                 if (a < b) {
                     CHECK_FALSE(style::with_ring(stylo_page::target(g.m, a)).HasIntersection(style::with_ring(stylo_page::target(g.m, b))));

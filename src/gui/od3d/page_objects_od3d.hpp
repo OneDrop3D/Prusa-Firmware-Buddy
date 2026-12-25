@@ -78,8 +78,7 @@ namespace objects {
     static_assert(map(250, 220).Height() <= style::page.Height() && column(map(250, 220)).Width() >= 20 * style::char_w(style::font_body));
     static_assert(map(301, 275).Height() <= style::page.Height() && column(map(301, 275)).Width() >= 20 * style::char_w(style::font_body));
     static_assert(map(250, 205.5f).Height() <= style::page.Height() && column(map(250, 205.5f)).Width() >= 20 * style::char_w(style::font_body));
-    static_assert(info(map(250, 220)).Height() >= style::line_h(style::font_title) + style::gap_s + 6 * style::line_h(style::font_body),
-        "nom, état, place, consigne et les 3 lignes de la légende");
+    static_assert(info(map(250, 220)).Height() >= style::line_h(style::font_title) + style::gap + 5 * (style::line_h(style::font_body) + style::ring), "nom, les 3 états, place, consigne");
 } // namespace objects
 
 /// Le contenu : le fond de la page, le puits du plan, la colonne de droite (l'en-tête et les onglets sont des fenêtres

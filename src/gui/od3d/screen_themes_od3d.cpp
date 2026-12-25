@@ -323,14 +323,14 @@ namespace {
         return od3d_store().od3d_theme_leds.get() ? ui::Accessory::toggle_on : ui::Accessory::toggle_off;
     }
 
-    /// Le plus long mot d'un nom tel qu'il est montré (traduit)
-    int16_t shown_word_w(const ui::Text &t) {
+    /// La place d'un nom tel qu'il est montré (traduit)
+    int16_t shown_word_w(const ui::Text &t, bool whole) {
         if (t.kind != ui::Text::Kind::msgid) {
-            return themes_word_w(t.chars ? t.chars : "");
+            return themes_word_w(t.chars ? t.chars : "", whole);
         }
         std::array<char, 64> text;
         _(t.chars).copyToRAM(text.data(), text.size());
-        return themes_word_w(text.data());
+        return themes_word_w(text.data(), whole);
     }
 
     /// Les tuiles de la page : outils, catégories (list : false) ou thèmes (list : true). Les textes pointent dans plan
@@ -338,7 +338,7 @@ namespace {
         using TileKind = ThemesModel::Tile::Kind;
         ThemesModel m;
         m.count = uint8_t(std::min(plan.n, plan.tiles.size()));
-        m.word_w = list ? 0 : ThemesModel::count_w;
+        const bool whole = !list && themes_grid(m.count).cols == 2;
         for (size_t i = 0; i < m.count; ++i) {
             ThemeTileInfo &info = plan.tiles[i];
             ThemesModel::Tile &t = m.tiles[i];
@@ -349,8 +349,8 @@ namespace {
             }
             if (info.kind == Kind::leds) {
                 t = { .kind = TileKind::tool, .title = ui::tr(N_("Theme LEDs")), .accessory = leds_toggle() };
-                if (themes_place(themes_tile(uint8_t(i), m.count)) == ThemesPlace::row) {
-                    t.subtitle = ui::tr(N_("The bar below the screen takes its colors")); // la place n'existe que sur toute la largeur
+                if (themes_tile(uint8_t(i), m.count).Width() == style::page.Width()) { // la place de l'explication
+                    t.title = ui::tr(N_("Theme LEDs\nThe bar below the screen takes its colors"));
                 }
                 continue;
             }
@@ -360,10 +360,8 @@ namespace {
             t.accent = info.accent;
             t.current = info.current;
             t.dimmed = info.kind == Kind::file && info.error != tp::Error::ok;
-            m.word_w = std::max(m.word_w, shown_word_w(t.title));
-            m.word_w = std::max(m.word_w, shown_word_w(t.subtitle)); // le nom du thème en place sous une catégorie
+            m.word_w = std::max({ m.word_w, shown_word_w(t.title, whole), shown_word_w(t.subtitle, whole) }); // sous une catégorie, le thème en place
         }
-        m.word_w = m.word_w ? m.word_w : ThemesModel::max_word_w;
         return m;
     }
 

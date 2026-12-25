@@ -10590,10 +10590,6 @@ msgid "Not measured"
 msgstr "Niezmierzone"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "PA to measure"
-msgstr "PA do pomiaru"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "No force curve yet"
 msgstr "Brak krzywej siły"
 
@@ -11507,7 +11503,7 @@ msgstr "Czas narastania"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan speed"
-msgstr "Obroty went. wydruku"
+msgstr "Obroty"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
@@ -13549,7 +13545,7 @@ msgstr "Cykle %d/%d, błędy %d, ponowienia %d"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing heard: %d"
-msgstr "Słyszane tarcie: %d"
+msgstr "Tarcia: %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -13557,7 +13553,7 @@ msgid ""
 "Rubbing heard: %d\n"
 "Mostly: %s"
 msgstr ""
-"Słyszane tarcie: %d\n"
+"Tarcia: %d\n"
 "Głównie: %s"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -16445,14 +16441,6 @@ msgid "best value"
 msgstr "najlepsze"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Longer tests"
-msgstr "Długi test"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Shorter tests"
-msgstr "Krótki test"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Pick a line"
 msgstr "Wybierz linię"
 
@@ -17707,10 +17695,6 @@ msgstr "Usuń motyw"
 msgid "Keep the theme"
 msgstr "Zostaw motyw"
 
-#: src/gui/od3d/screen_themes_od3d.cpp
-msgid "The bar below the screen takes its colors"
-msgstr "Pasek pod ekranem przyjmuje jego kolory"
-
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
 "Start the measurement?\n"
@@ -17980,3 +17964,28 @@ msgid ""
 msgstr ""
 "Brak szpuli\n"
 "w dyszy"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Long test"
+msgstr "Długi test"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Short test"
+msgstr "Krótki test"
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+#, c-format
+msgid "Slot %d · Min. temp"
+msgstr "Slot %d · Min. temp."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid ""
+"Theme LEDs\n"
+"The bar below the screen takes its colors"
+msgstr ""
+"LED motywu\n"
+"Pasek pod ekranem przyjmuje jego kolory"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "To measure"
+msgstr "Do pomiaru"

@@ -170,11 +170,15 @@ namespace {
         { "liste-6-lignes", "Climat de la chambre", "38 points par ligne : à 42, une liste de 6 lignes défilerait pour une seule" },
         { "liste-6-lignes", "Recettes par matière", "la même ligne" },
         { "prechauffage", ", 39}", "39 points par ligne : à 42, une liste de 7 lignes défilerait pour une seule" },
+        { "themes-", "surface de 20 × 20", "la coche du thème en place, sur le coin de son image" },
+        { "themes-", "\t«  »\tcentre", "la même coche" },
+        { "stylo-", "surface de 103 × 145", "la feuille A5 est à l'échelle du plateau : elle s'arrête presque à son bord" },
+        { "stylo-r5-", "surface de 105 × 150", "la même feuille sur le grand schéma" },
     };
 
     /// Les familles de pages pas encore reprises au rythme commun : leurs défauts sont listés, sans échec. Qui reprend une
     /// famille l'enlève d'ici ; rien ne s'y ajoute
-    constexpr std::string_view to_redo[] = { "assistant-", "avant-", "calib-", "debit-", "deplacer", "feuille-", "impression", "imprimer-", "patientez", "question-", "stylo-", "themes-", "vitesse-" };
+    constexpr std::string_view to_redo[] = { "avant-", "deplacer", "feuille-", "impression", "imprimer-", "patientez", "question-", "stylo-e7-calage", "stylo-placer-rond" };
 
     /// La maquette du 11/12 (page_demo_od3d) et les essais : pas des écrans de l'imprimante
     bool is_mockup(std::string_view page) {

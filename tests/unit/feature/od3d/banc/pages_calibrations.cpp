@@ -38,7 +38,7 @@ ui::Chrome chrome_of(const char *title, uint8_t tab = 3) {
 }
 
 /// Les textes d'exemple vivent ici le temps du banc (ui::raw garde l'adresse)
-const char *keep(std::string s, uint8_t lines = 3, int max = note_w) {
+const char *keep(std::string s, uint8_t lines = UINT8_MAX, int max = INT16_MAX) {
     static std::vector<std::unique_ptr<std::string>> kept;
     kept.push_back(std::make_unique<std::string>(std::move(s)));
     std::string &t = *kept.back();
@@ -52,19 +52,19 @@ const char *say(const char *msgid, Args... args) {
     char format[256], out[256];
     ui::translate(msgid).copyToRAM(format, sizeof(format));
     if constexpr (sizeof...(Args) == 0) {
-        return keep(format, 255);
+        return keep(format);
     } else {
         snprintf(out, sizeof(out), format, args...);
-        return keep(out, 255);
+        return keep(out);
     }
 }
 
 MeasureFoot foot(const char *text, uint8_t lines, Tone tone = Tone::neutral) {
-    return MeasureFoot { .note = ui::raw(keep(text, lines)), .tone = tone, .lines = lines };
+    return MeasureFoot { .note = ui::raw(keep(text)), .tone = tone, .lines = lines };
 }
 
 MeasureFoot busy(const char *text, uint8_t lines, int8_t percent) {
-    return MeasureFoot { .note = ui::raw(keep(text, lines > 1 ? lines - 1 : 1)), .busy = true, .percent = percent, .lines = lines };
+    return MeasureFoot { .note = ui::raw(keep(text)), .busy = true, .percent = percent, .lines = lines };
 }
 
 /// Une courbe d'exemple dans un puits : un pic, comme la fenêtre directe de l'imprimante
@@ -143,10 +143,11 @@ MeasureFoot with_prusa(MeasureFoot f, bool active) {
 }
 
 void fans() {
-    show("calib-ventilateur", fan("--", "0.4 s", "", with_start(foot(say(N_("Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead.")), fan_lines)), 0));
-    show("calib-ventilateur-mesure", fan("--", "0.4 s", "", with_start(busy(say(N_("Measuring the print fan... %d%%"), 45), fan_lines, 45)), 0.45f));
+    const char *not_measured = say(N_("Not measured"));
+    show("calib-ventilateur", fan(not_measured, "0.4 s", "", with_start(foot(say(N_("Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead.")), fan_lines)), 0));
+    show("calib-ventilateur-mesure", fan(not_measured, "0.4 s", "", with_start(busy(say(N_("Measuring the print fan... %d%%"), 45), fan_lines, 45)), 0.45f));
     show("calib-ventilateur-fini", fan("0.42 s", "0.7 s", "6850 RPM", with_start(foot(say(N_("Good: already applied.\nFan lead: from %s to %s."), "0.4 s", "0.7 s"), fan_lines, Tone::ok)), 1));
-    show("calib-ventilateur-echec", fan("--", "0.4 s", "", with_start(foot(say(N_("No fan speed read: fan lead unchanged.\nCheck that the fan turns, then start again.")), fan_lines, Tone::danger)), 0));
+    show("calib-ventilateur-echec", fan(not_measured, "0.4 s", "", with_start(foot(say(N_("No fan speed read: fan lead unchanged.\nCheck that the fan turns, then start again.")), fan_lines, Tone::danger)), 0));
 }
 
 // ---- Amortissement ----
@@ -155,10 +156,10 @@ using DampingPage = Page<DampingModel, draw_damping>;
 
 DampingPage damping(bool measured, MeasureFoot f, bool y = true) {
     DampingPage p { .m = { .chrome = chrome_of(N_("Axis damping")), .range = ui::raw("5-150 Hz"), .curve = measured, .foot = f } };
-    const char *good = say(N_("passes"));
+    const char *good = say(N_("passes")), *none = say(N_("Not measured"));
     p.m.axes = { {
-        { .label = ui::raw(measured ? keep(std::string(say(N_("X axis"))) + " \xC2\xB7 48.0 Hz") : say(N_("X axis"))), .value = ui::raw(measured ? "0.082" : "--"), .sub = ui::raw(measured ? good : ""), .big = true },
-        { .label = ui::raw(measured && y ? keep(std::string(say(N_("Y axis"))) + " \xC2\xB7 41.0 Hz") : say(N_("Y axis"))), .value = ui::raw(measured && y ? "0.095" : "--"), .sub = ui::raw(measured && y ? good : ""), .big = true },
+        { .label = ui::raw(measured ? keep(std::string(say(N_("X axis"))) + " \xC2\xB7 48.0 Hz") : say(N_("X axis"))), .value = ui::raw(measured ? "0.082" : none), .sub = ui::raw(measured ? good : ""), .big = true },
+        { .label = ui::raw(measured && y ? keep(std::string(say(N_("Y axis"))) + " \xC2\xB7 41.0 Hz") : say(N_("Y axis"))), .value = ui::raw(measured && y ? "0.095" : none), .sub = ui::raw(measured && y ? good : ""), .big = true },
     } };
     p.m.measured = { measured, measured && y };
     if (measured) {
@@ -209,9 +210,9 @@ void shapers() {
     p.m.foot = foot(say(N_("Good: already applied.\nVibrations vs before (estimated):\nX %+d%%, Y %+d%%"), -77, -84), damping_lines, Tone::ok);
     p.m.foot.buttons = buttons;
     p.m.axes[0].value = ui::raw("MZV 59.6 Hz");
-    p.m.axes[0].sub = ui::raw(keep(std::string(say(N_("before"))) + " MZV 62.2 Hz"));
+    p.m.axes[0].sub = ui::raw(keep(std::string(say(N_("before"))) + " 62.2 Hz"));
     p.m.axes[1].value = ui::raw("MZV 47.0 Hz");
-    p.m.axes[1].sub = ui::raw(keep(std::string(say(N_("before"))) + " MZV 46.8 Hz"));
+    p.m.axes[1].sub = ui::raw(keep(std::string(say(N_("before"))) + " EI 46.8")) /* un autre filtre avant */;
     show("calib-input-shaper-fini", p);
 }
 
@@ -222,8 +223,8 @@ using ExpansionPage = Page<ExpansionModel, draw_expansion>;
 /// La vraie courbe : une droite qui monte et ses paliers ; ici la droite seule
 ExpansionPage expansion(const char *title, const char *slope, Tone tone, const char *spread, bool curve, MeasureFoot f) {
     ExpansionPage p { .m = { .chrome = chrome_of(N_("Nozzle expansion")), .curve = curve, .foot = f } };
-    p.m.slope = { .label = ui::raw(title), .value = ui::raw(slope), .sub = ui::raw("Prusa 0.120 um/\xC2\xB0" "C"), .tone = tone, .big = true };
-    p.m.at_250 = ui::raw(say(N_("250\xC2\xB0""C: %+.1f um"), curve ? 0.9 : 0.0));
+    p.m.slope = { .label = ui::raw(title), .value = ui::raw(slope), .sub = ui::raw(curve ? "Prusa 0.120 um/\xC2\xB0" "C" : ""), .tone = tone, .big = true };
+    p.m.at_250 = ui::raw(curve ? say(N_("250\xC2\xB0""C: %+.1f um"), 0.9) : ""); // celle de Prusa en service : la pente seule
     p.m.spread = ui::raw(spread);
     if (curve) {
         p.curves.push_back({ expansion_chart(), &style::text_strong, 0.5f, 2.f, 0.5f });
@@ -360,17 +361,16 @@ using PaPage = Page<PaModel, draw_pa>;
 
 PaPage pa(const char *k, const char *sub, const char *alert, bool curve, bool sure, MeasureFoot f) {
     PaPage p { .m = { .chrome = chrome_of(say(N_("Slot %d \xC2\xB7 PA value"), 2), 2), .foot = f } };
-    const bool has = k[0] != '-';
-    p.m.measured = has;
-    p.m.value = { .label = ui::tr(N_("Press. adv.")), .value = ui::raw(k), .sub = ui::raw(sub), .big = true };
-    p.m.spool = ui::raw("PLA Prusament");
+    const bool has = *k;
+    p.m.lit = true;
+    p.m.value = { .label = ui::raw("PLA Prusament"), .value = has ? ui::raw(k) : ui::tr(N_("To measure")), .sub = ui::raw(sub), .tone = has ? Tone::neutral : Tone::warning, .big = true };
     p.m.alert = ui::tr(alert);
     p.m.curve = curve;
     p.m.k = { ui::raw("0.0200"), ui::raw(keep(std::string("K 0.0350 ") + say(N_("best value")))), ui::raw("0.0500") };
     p.m.waves = 0b111;
     p.m.toggles = { {
         { .label = ui::tr(N_("Printer PA")), .accessory = ui::Accessory::toggle_on },
-        { .label = ui::tr(N_("Shorter tests")) },
+        { .label = ui::tr(N_("Short test")) },
         { .label = ui::tr(N_("Pick a line")), .look = curve && !sure ? ui::Look::warning : ui::Look::raised },
     } };
     p.m.toggles_enabled = f.busy ? 0b001 : curve ? 0b111 : 0b011;
@@ -385,20 +385,19 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, bool su
 }
 
 void pas() {
-    const char *none = say(N_("Not measured"));
-    show("calib-pa", pa("--", none, N_("PA to measure"), false, false, foot(say(N_("Prints one test line per K at the bed front.")), pa_lines)));
-    show("calib-pa-mesure", pa("--", none, N_("PA to measure"), false, false, busy(say(N_("Line %d/%d: K = %s"), 3, 8, "0.0300"), pa_lines, 37)));
+    show("calib-pa", pa("", "", "", false, false, foot(say(N_("Prints one test line per K at the bed front.")), pa_lines)));
+    show("calib-pa-mesure", pa("", "", "", false, false, busy(say(N_("Line %d/%d: K = %s"), 3, 8, "0.0300"), pa_lines, 37)));
     show("calib-pa-fini", pa("0.0350", say(N_("Reliable: %d%%"), 87), "", true, true, foot(say(N_("%s\nK = %s. Curves on the USB drive."), say(N_("Good: used for the next prints.")), "0.0350"), pa_lines, Tone::ok)));
     show("calib-pa-inutilise", pa("0.0350", say(N_("Reliable: %d%%"), 87), "", true, true, foot(say(N_("%s\nK = %s. Curves on the USB drive."), say(N_("Good, but not used: Printer PA is off.")), "0.0350"), pa_lines, Tone::warning)));
     show("calib-pa-peu-sur", pa("0.0350", say(N_("Unsure: %d%%"), 41), N_("Slicer PA used"), true, false, foot(say(N_("%s\nK = %s. Curves on the USB drive."), say(N_("Unsure: not used. Pick a line.")), "0.0350"), pa_lines, Tone::warning)));
-    show("calib-pa-echec", pa("--", none, N_("PA to measure"), true, false, foot(say(N_("Unsure result (K = %s).\nPick the best line by eye."), "0.0610"), pa_lines, Tone::warning)));
-    show("calib-pa-perime", pa("--", say(N_("Other nozzle/type")), N_("PA to measure"), false, false, foot(say(N_("Nozzle or filament changed: measure again.")), pa_lines, Tone::warning)));
+    show("calib-pa-echec", pa("", "", "", true, false, foot(say(N_("Unsure result (K = %s).\nPick the best line by eye."), "0.0610"), pa_lines, Tone::warning)));
+    show("calib-pa-perime", pa("", say(N_("Other nozzle/type")), "", false, false, foot(say(N_("Nozzle or filament changed: measure again.")), pa_lines, Tone::warning)));
 
     PaLinesModel l { .chrome = chrome_of(say(N_("Slot %d \xC2\xB7 Best line"), 2), 2), .count = 15, .saved = 6 };
     l.help = ui::raw(keep(say(N_("Line 1 is at the front; count the ticks right of each line (long tick = 5). Pick the line with the most even width.")), pa_help_lines));
     static std::array<std::array<char, 20>, 15> texts;
     for (uint8_t i = 0; i < l.count; ++i) {
-        snprintf(texts[i].data(), texts[i].size(), "%u: K %.4f", unsigned(i + 1), 0.005 * (i + 1));
+        snprintf(texts[i].data(), texts[i].size(), "%u\nK %.4f", unsigned(i + 1), 0.005 * (i + 1));
         l.lines[i] = ui::raw(texts[i].data());
     }
     l.chrome.focus = tag_body + 6;
@@ -421,7 +420,7 @@ std::string said(const char *msgid, Args... args) {
 /// Les tests de l'écran, dans son ordre ; quick : la calibration rapide (les cinq essentielles). marks : une lettre par test
 /// (- sans objet, o à faire, O coché, r en cours, k fait, K fait et coché, x échoué, s sauté, m à la main) ; result : la 2e ligne
 /// dit où il en est
-AssistantModel assistant(bool quick, const char *marks, std::string info, bool series = false, bool result = false, uint8_t page = 0) {
+AssistantModel assistant(bool quick, const char *marks, std::string info, bool result = false, uint8_t page = 0) {
     struct T {
         const char *name, *sub;
         bool essential;
@@ -441,16 +440,18 @@ AssistantModel assistant(bool quick, const char *marks, std::string info, bool s
         }
         const char k = marks[all.size()];
         const Mark mark = k == 'o' || k == 'O' ? Mark::todo : k == 'r' ? Mark::running : k == 'k' || k == 'K' ? Mark::done : k == 'x' ? Mark::failed : k == 's' ? Mark::skipped : k == 'm' ? Mark::manual : Mark::none;
-        const char *const state = k == 'o' ? N_("Coming next") : k == 'r' ? N_("In progress") : k == 'k' ? N_("Passed") : k == 'x' ? N_("Failed: see why") : k == 's' ? N_("Skipped") : t.sub;
-        all.push_back({ ui::tr(t.name), ui::tr(k == '-' ? N_("Not needed here") : result ? state : t.sub), mark, k == 'O' || k == 'K' });
+        const char *const state = k == 'o' ? N_("Coming next") : k == 'r' ? keep(said(N_("In progress")) + " \xC2\xB7 54 %") : k == 'k' ? N_("Passed") : k == 'x' ? N_("Failed: see why") : k == 's' ? N_("Skipped") : t.sub;
+        const char *const sub = k == '-' ? N_("Not needed here") : result ? state : t.sub;
+        for (const char *words : { t.name, t.sub, state }) {
+            CHECK(text::width(said(words)) <= assistant_text(assistant_tile(0, AssistantModel::cells, 1)).Width());
+        }
+        all.push_back({ ui::tr(t.name), k == 'r' ? ui::raw(sub) : ui::tr(sub), mark, k == 'O' || k == 'K' });
     }
-    m.rows = assistant_rows(all.size());
-    m.info_lines = assistant_info_lines(m.rows, series);
-    m.info = ui::raw(keep(info, m.info_lines, style::page.Width()));
     m.page = page;
     m.pages = assistant_pages(all.size());
-    const size_t first = page * assistant_per_page(all.size());
-    m.tile_count = uint8_t(std::min<size_t>(all.size() - first, assistant_per_page(all.size())));
+    m.info = ui::raw(keep(info, assistant_info_lines(m.pages), style::page.Width()));
+    const size_t first = page * AssistantModel::cells;
+    m.tile_count = uint8_t(std::min<size_t>(all.size() - first, AssistantModel::cells));
     std::copy_n(all.begin() + first, m.tile_count, m.tiles.begin());
     return m;
 }
@@ -485,6 +486,13 @@ void foot(AssistantModel &m, const char *a, const char *b, const char *c, ui::Lo
     }
 }
 
+/// La série en cours, dans le pied
+void status(AssistantModel &m, int step, int count, int8_t percent, int minutes) {
+    m.foot.note = ui::raw(keep(said(N_("Test %d of %d"), step, count) + "\n" + said(N_("~%d min left"), minutes)));
+    m.foot.busy = true;
+    m.foot.percent = percent;
+}
+
 void assistants() {
     const auto draw = show<AssistantModel, draw_assistant>;
     const std::string dot = " \xC2\xB7 ";
@@ -499,24 +507,26 @@ void assistants() {
     foot(m, N_("Start"), nullptr, N_("Close"));
     m.foot.enabled = 0b110;
     draw("calib-assistant-tout-fait", m);
-    m = assistant(true, "kkroo", said(N_("Test %d of %d"), 3, 5) + dot + "54 %" + dot + said(N_("~%d min left"), 18) + "\n" + said(N_("Axis %c: sweep around the resonance"), 'X') + "\n" + said(N_("Stay close: the accelerometer comes off after this.")), true, true);
+    m = assistant(true, "kkroo", said(N_("Axis %c: sweep around the resonance"), 'X') + "\n" + said(N_("Stay close: the accelerometer comes off after this.")), true);
     foot(m, nullptr, N_("Skip this test"), N_("Stop everything"));
+    status(m, 3, 5, 51, 18);
     m.chrome.focus = tag_foot + 2;
     draw("calib-assistant-serie", m);
-    m = assistant(true, "kkkxs", said(N_("Finished.")) + " " + said(N_("Passed: %d"), 3) + dot + said(N_("Failed: %d"), 1) + dot + said(N_("Skipped: %d"), 1) + "\n" + said(N_("Touch a test to see its numbers.")), false, true);
+    m = assistant(true, "kkkxs", said(N_("Finished.")) + " " + said(N_("Passed: %d"), 3) + dot + said(N_("Failed: %d"), 1) + dot + said(N_("Skipped: %d"), 1) + "\n" + said(N_("Touch a test to see its numbers.")), true);
     foot(m, N_("Redo the failed ones"), N_("See the summary"), N_("Close"));
     m.chrome.focus = tag_foot + 2;
     draw("calib-assistant-bilan", m);
     // Toutes les calibrations, par série
     for (uint8_t page = 0; page < 3; ++page) {
-        m = assistant(false, "kkkOOkOkkOOKmkm-", said(N_("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min"), 3, 7, 3, 40), false, false, page);
+        m = assistant(false, "kkkOOkOkkOOKmkm-", said(N_("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min"), 3, 7, 3, 40), false, page);
         foot(m, N_("Start all"), N_("Run cold tests"), N_("Run hot tests"), ui::Look::raised);
-        m.chrome.focus = page ? tag_body + assistant_turn : tag_foot;
+        m.chrome.focus = page ? tag_body + AssistantModel::cells : tag_foot;
         const std::string name = "calib-assistant-page-" + std::to_string(page + 1);
         draw(name.c_str(), m);
     }
-    m = assistant(false, "kkkrook--------m", said(N_("Test %d of %d"), 4, 7) + dot + "54 %" + dot + said(N_("~%d min left"), 8) + "\n" + said(N_("Axis %c: short moves with its filter"), 'X'), true, true);
+    m = assistant(false, "kkkrook--------m", said(N_("Axis %c: short moves with its filter"), 'X'), true);
     foot(m, nullptr, N_("Skip this test"), N_("Stop everything"));
+    status(m, 4, 7, 50, 8);
     m.chrome.focus = tag_body + 3;
     draw("calib-assistant-serie-toutes", m);
     // Les consignes, dans l'ordre des gestes
@@ -549,19 +559,18 @@ void assistants() {
 
 TEST_CASE("od3d calibrations: assistant pages") {
     CHECK(assistant_pages(0) == 1);
-    CHECK(assistant_pages(8) == 1); // une page pleine : toutes ses cases sont des tests
-    CHECK(assistant_per_page(8) == 8);
-    CHECK(assistant_pages(9) == 2);
-    CHECK(assistant_per_page(9) == 7); // la dernière case tourne la page
+    CHECK(assistant_pages(6) == 1);
+    CHECK(assistant_pages(7) == 2);
     CHECK(assistant_pages(16) == 3);
-    CHECK(assistant_rows(6) == 3);
-    CHECK(assistant_rows(7) == 4);
-    // Au doigt : 5 mm au moins, et la dernière case au-dessus du pied
-    CHECK(assistant_tile(0).Height() >= 36);
-    CHECK(assistant_tile(assistant_turn, assistant_info_lines(4, true), 4).Bottom() < foot_button(0).Top());
-    CHECK(assistant_tile(5, assistant_info_lines(3, true), 3).Bottom() < foot_button(0).Top());
-    CHECK(assistant_two_lines(assistant_tile(0, assistant_info_lines(4, false), 4)));
-    CHECK(assistant_two_lines(assistant_tile(0, assistant_info_lines(3, true), 3)));
+    // Toutes les cases, de 1 à 6 tests, au-dessus du pied et assez hautes pour le doigt et deux lignes ; la dernière finit la rangée
+    for (uint8_t count = 1; count <= AssistantModel::cells; ++count) {
+        for (const uint8_t pages : { 1, 3 }) {
+            const Rect16 last = assistant_tile(count - 1, count, pages);
+            CHECK(last.Height() >= 42);
+            CHECK(last.Bottom() < foot_button(0).Top());
+            CHECK(last.Right() == style::page.Right());
+        }
+    }
 }
 
 TEST_CASE("od3d calibrations: minutes left") {

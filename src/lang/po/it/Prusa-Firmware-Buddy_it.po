@@ -10699,10 +10699,6 @@ msgid "Not measured"
 msgstr "Non misurato"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "PA to measure"
-msgstr "PA da misur."
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "No force curve yet"
 msgstr "Ancora nessuna curva"
 
@@ -11618,7 +11614,7 @@ msgstr "Tempo di salita"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan speed"
-msgstr "Velocità ventola"
+msgstr "Velocità"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
@@ -13686,7 +13682,7 @@ msgstr "Cicli %d/%d, errori %d, tentativi %d"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing heard: %d"
-msgstr "Sfregamento sentito: %d"
+msgstr "Sfregamenti: %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -13694,7 +13690,7 @@ msgid ""
 "Rubbing heard: %d\n"
 "Mostly: %s"
 msgstr ""
-"Sfregamento sentito: %d\n"
+"Sfregamenti: %d\n"
 "Soprattutto: %s"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -16586,14 +16582,6 @@ msgid "best value"
 msgstr "migliore"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Longer tests"
-msgstr "Prova lunga"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Shorter tests"
-msgstr "Prova breve"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Pick a line"
 msgstr "Scegli la linea"
 
@@ -17847,10 +17835,6 @@ msgstr "Elimina il tema"
 msgid "Keep the theme"
 msgstr "Tieni il tema"
 
-#: src/gui/od3d/screen_themes_od3d.cpp
-msgid "The bar below the screen takes its colors"
-msgstr "La barra sotto lo schermo ne prende i colori"
-
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
 "Start the measurement?\n"
@@ -18120,3 +18104,28 @@ msgid ""
 msgstr ""
 "Nessuna bobina\n"
 "nell'ugello"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Long test"
+msgstr "Prova lunga"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Short test"
+msgstr "Prova breve"
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+#, c-format
+msgid "Slot %d · Min. temp"
+msgstr "Slot %d · T. minima"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid ""
+"Theme LEDs\n"
+"The bar below the screen takes its colors"
+msgstr ""
+"LED del tema\n"
+"La barra sotto lo schermo ne prende i colori"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "To measure"
+msgstr "Da misurare"

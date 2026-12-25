@@ -10708,10 +10708,6 @@ msgid "Not measured"
 msgstr "Sin medir"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "PA to measure"
-msgstr "PA por medir"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "No force curve yet"
 msgstr "Sin curva de fuerza"
 
@@ -11628,7 +11624,7 @@ msgstr "Tiempo de subida"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan speed"
-msgstr "Veloc. ventilador"
+msgstr "Velocidad"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
@@ -12912,7 +12908,7 @@ msgstr "Pilotos F1"
 
 #: src/gui/od3d/theme_table_od3d.inc
 msgid "Team France"
-msgstr "Selección Francia"
+msgstr "Equipo de Francia"
 
 #: src/gui/od3d/theme_table_od3d.inc
 msgid "Football"
@@ -13692,7 +13688,7 @@ msgstr "Ciclos %d/%d, errores %d, reintentos %d"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing heard: %d"
-msgstr "Roce oído: %d"
+msgstr "Roces: %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -13700,7 +13696,7 @@ msgid ""
 "Rubbing heard: %d\n"
 "Mostly: %s"
 msgstr ""
-"Roce oído: %d\n"
+"Roces: %d\n"
 "Sobre todo: %s"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -16592,14 +16588,6 @@ msgid "best value"
 msgstr "mejor"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Longer tests"
-msgstr "Test largo"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Shorter tests"
-msgstr "Test corto"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Pick a line"
 msgstr "Elegir la línea"
 
@@ -17855,10 +17843,6 @@ msgstr "Borrar el tema"
 msgid "Keep the theme"
 msgstr "Mantener el tema"
 
-#: src/gui/od3d/screen_themes_od3d.cpp
-msgid "The bar below the screen takes its colors"
-msgstr "La barra bajo la pantalla toma sus colores"
-
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
 "Start the measurement?\n"
@@ -18128,3 +18112,28 @@ msgid ""
 msgstr ""
 "No hay bobina\n"
 "en la boquilla"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Long test"
+msgstr "Test largo"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Short test"
+msgstr "Test corto"
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+#, c-format
+msgid "Slot %d · Min. temp"
+msgstr "Ran. %d · T. mínima"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid ""
+"Theme LEDs\n"
+"The bar below the screen takes its colors"
+msgstr ""
+"LED del tema\n"
+"La barra bajo la pantalla toma sus colores"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "To measure"
+msgstr "Por medir"

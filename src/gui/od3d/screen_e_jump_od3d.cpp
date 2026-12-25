@@ -46,8 +46,8 @@ ScreenEJump::ScreenEJump(uint8_t slot)
     : ui::PageScreen(true, ui::paint<EJumpModel, draw_e_jump>, &model, &model.chrome, style::page_area)
     , slot(slot)
     , header(this, _("Slot %d · Accel.").formatted(title_params, slot + 1), true)
-    , action(this, foot_button(0), tag_foot)
-    , clear(this, foot_button(2), tag_foot + 2)
+    , action(this, foot_button(0, 0b101), tag_foot)
+    , clear(this, foot_button(2, 0b101), tag_foot + 2)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = e_jump_lines;
@@ -102,7 +102,7 @@ void ScreenEJump::show_values() {
     }
     model.stepped = done > 0;
     model.saved = has ? int8_t(percent(rec.jump())) : int8_t(-1); // saut gardé (marge comprise) : trait blanc
-    mark(layout::body(e_jump_lines));
+    mark(measure_body(e_jump_lines));
 }
 
 void ScreenEJump::show_note() {

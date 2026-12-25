@@ -48,7 +48,7 @@ namespace {
 ScreenSpeedMap::ScreenSpeedMap()
     : ui::PageScreen(true, ui::paint<SpeedModel, draw_speed>, &model, &model.chrome, style::page_area)
     , header(this, _("Critical speeds"), true)
-    , action(this, foot_button(0), tag_foot)
+    , action(this, foot_button(0, 0b001), tag_foot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = speed_lines;

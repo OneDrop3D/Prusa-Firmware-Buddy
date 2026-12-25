@@ -178,8 +178,8 @@ void ExpansionChart::unconditionalDraw() {
 ScreenNozzleExpansion::ScreenNozzleExpansion()
     : ui::PageScreen(true, ui::paint<ExpansionModel, draw_expansion>, &model, &model.chrome, style::page_area)
     , header(this, _("Nozzle expansion"), true)
-    , action(this, foot_button(0), tag_foot)
-    , prusa_button(this, foot_button(2), tag_foot + 2)
+    , action(this, foot_button(0, 0b101), tag_foot)
+    , prusa_button(this, foot_button(2, 0b101), tag_foot + 2)
     , chart(this, expansion_chart())
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
@@ -206,12 +206,15 @@ void ScreenNozzleExpansion::show_values() {
     (measured ? _("Measured") : (prusa_in_use ? _("Prusa value") : _("Saved"))).copyToRAM(title_buf.data(), title_buf.size());
     snprintf(slope_buf.data(), slope_buf.size(), "%.3f um/\xC2\xB0""C", static_cast<double>(slope * 1000.f));
     model.slope.tone = rejected(s) && m.done == ne::stages ? style::Tone::warning : style::Tone::neutral;
-    snprintf(prusa_buf.data(), prusa_buf.size(), "Prusa %.3f um/\xC2\xB0""C", static_cast<double>(comp::prusa_slope_mm_per_c * 1000.f));
-
+    // La valeur de Prusa seule en service : ni elle une 2e fois, ni son écart avec elle-même
     char format[32];
-    // CALIB-22 : 17 caractères dans le panneau
-    _("250\xC2\xB0""C: %+.1f um").copyToRAM(format, sizeof(format));
-    snprintf(at_250_buf.data(), at_250_buf.size(), format, static_cast<double>(delta_um(slope)));
+    prusa_buf[0] = at_250_buf[0] = '\0';
+    if (!prusa_in_use) {
+        snprintf(prusa_buf.data(), prusa_buf.size(), "Prusa %.3f um/\xC2\xB0""C", static_cast<double>(comp::prusa_slope_mm_per_c * 1000.f));
+        // CALIB-22 : 17 caractères dans le panneau
+        _("250\xC2\xB0""C: %+.1f um").copyToRAM(format, sizeof(format));
+        snprintf(at_250_buf.data(), at_250_buf.size(), format, static_cast<double>(delta_um(slope)));
+    }
 
     spread_buf[0] = '\0';
     if (p.n == ne::stages && std::isfinite(m.outcome.hysteresis_mm)) {

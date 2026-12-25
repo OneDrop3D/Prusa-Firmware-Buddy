@@ -10635,10 +10635,6 @@ msgid "Not measured"
 msgstr "Non mesuré"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "PA to measure"
-msgstr "Avance à mesurer"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "No force curve yet"
 msgstr "Pas encore de courbe"
 
@@ -11428,7 +11424,7 @@ msgstr "Temps de montée"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan speed"
-msgstr "Régime du ventilateur"
+msgstr "Régime"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
@@ -12564,7 +12560,7 @@ msgstr "Pilotes F1"
 
 #: src/gui/od3d/theme_table_od3d.inc
 msgid "Team France"
-msgstr "Équipes de France"
+msgstr "Équipe de France"
 
 #: src/gui/od3d/theme_table_od3d.inc
 msgid "Football"
@@ -13340,7 +13336,7 @@ msgstr "Cycles %d/%d, erreurs %d, réessais %d"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing heard: %d"
-msgstr "Frottement entendu : %d"
+msgstr "Frottements : %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -13348,7 +13344,7 @@ msgid ""
 "Rubbing heard: %d\n"
 "Mostly: %s"
 msgstr ""
-"Frottement entendu : %d\n"
+"Frottements : %d\n"
 "Surtout : %s"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15463,7 +15459,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The MMU stays powered, but the printer no longer talks to it."
-msgstr "Le MMU reste alimenté, mais l'imprimante ne lui parle plus."
+msgstr "Le MMU reste alimenté, l'imprimante ne lui parle plus."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Remove the USB drive from the printer"
@@ -16212,14 +16208,6 @@ msgstr "Peu sûre : %d %%"
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "best value"
 msgstr "meilleur"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Longer tests"
-msgstr "Essai long"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Shorter tests"
-msgstr "Essai court"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Pick a line"
@@ -17477,10 +17465,6 @@ msgstr "Supprimer le thème"
 msgid "Keep the theme"
 msgstr "Garder le thème"
 
-#: src/gui/od3d/screen_themes_od3d.cpp
-msgid "The bar below the screen takes its colors"
-msgstr "La barre sous l'écran prend ses couleurs"
-
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid ""
 "Start the measurement?\n"
@@ -17751,3 +17735,28 @@ msgid ""
 msgstr ""
 "Pas de bobine\n"
 "dans la buse"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Long test"
+msgstr "Essai long"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Short test"
+msgstr "Essai court"
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+#, c-format
+msgid "Slot %d · Min. temp"
+msgstr "Empl. %d · Temp. mini"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid ""
+"Theme LEDs\n"
+"The bar below the screen takes its colors"
+msgstr ""
+"LED du thème\n"
+"La barre sous l'écran prend ses couleurs"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "To measure"
+msgstr "À mesurer"

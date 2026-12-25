@@ -8,12 +8,19 @@ void draw_mmu_usb(ui::Canvas &c, const MmuUsbModel &m) {
     using T = MmuUsbModel::Tag;
     c.background(ui::Ground::page);
 
-    ui::paragraph(c, p::info, m.info, style::font_body, style::text_soft, 2);
-    ui::steps(c, p::steps, std::span(m.steps).first(m.step_count));
-    if (m.bar) {
-        ui::bar(c, p::bar, m.percent);
+    // Une carte : ce qui se passe, puis les gestes, au milieu de la hauteur
+    if (c.touches(p::body)) {
+        ui::panel(c, p::body, {});
+        const Rect16 in = ui::panel_inner(p::body, false);
+        const std::span<const char> words = c.frame().chars(m.info);
+        const int16_t info_h = int16_t(std::min<int>(ui::line_count({ words.data(), words.size() }, in.Width()), 2) * style::line_h(style::font_body));
+        const int16_t h = int16_t(info_h + style::gap_s + p::steps_h(m.step_count));
+        const Rect16 block(in.Left(), style::middle(p::body, h, style::font_body, style::font_body), in.Width(), uint16_t(h));
+        ui::paragraph(c, layout::top(block, info_h), m.info, style::font_body, style::text_soft);
+        ui::steps(c, layout::below(block, info_h, style::gap_s), std::span(m.steps).first(m.step_count));
     }
-    ui::note(c, layout::note(MmuUsbModel::note_lines), ui::raw(m.state.data()), m.tone, MmuUsbModel::note_lines);
+    // L'état ; pendant l'écriture, comme une mesure : l'anneau et la barre
+    draw_note(c, m.state.data(), MmuUsbModel::note_lines, m.tone, m.bar, int8_t(m.percent));
 
     if (m.install) {
         ui::button(c, p::button(T::tag_install, true), { .label = m.retry ? ui::tr(N_("Retry")) : ui::tr(N_("Install")), .look = ui::Look::primary },

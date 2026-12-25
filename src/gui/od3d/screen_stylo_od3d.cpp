@@ -107,7 +107,7 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
         mark(stylo_page::text_zone(model)); // seules les valeurs ont changé (températures)
         if (c.pic != model.pic) { // test du capteur : ne pas toucher, pousser, lâcher
             model.pic = c.pic;
-            mark(stylo_page::pic);
+            mark(stylo_page::pic(model));
         }
         return;
     }

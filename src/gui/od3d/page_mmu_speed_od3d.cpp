@@ -5,13 +5,6 @@ namespace od3d {
 
 namespace {
 
-    /// La ligne sous le titre d'un panneau, haute d'une police f
-    Rect16 line_below_head(Rect16 panel, style::FontRole f, int16_t lines_before = 0) {
-        const Rect16 head = ui::panel_head(panel);
-        const int16_t y = int16_t(head.Top() + head.Height() + style::gap_s + lines_before);
-        return Rect16(head.Left(), y, head.Width(), style::line_h(f));
-    }
-
     Color cycle_color(MmuSpeedModel::Cycle k) {
         using K = MmuSpeedModel::Cycle;
         return k == K::passed ? style::text_strong : k == K::failed ? style::text_danger
@@ -25,16 +18,23 @@ void draw_mmu_speed(ui::Canvas &c, const MmuSpeedModel &m) {
     namespace p = mmu_speed_page;
     c.background(ui::Ground::page);
 
-    // La vitesse : celle de Prusa dans le titre, la vitesse gardée en grand, le gain mesuré à droite
-    ui::panel(c, p::speed, { .title = ui::tr(N_("Filament speed inside the MMU")), .note = ui::raw(m.prusa.data()) });
-    const Rect16 value = line_below_head(p::speed, style::font_value);
+    constexpr int16_t lh = style::line_h(style::font_body);
+    constexpr auto line = [](Rect16 r, int16_t top, style::FontRole f) { return Rect16(int16_t(r.Left() + style::pad), top, uint16_t(r.Width() - 2 * style::pad), style::line_h(f)); };
+
+    // La vitesse : celle de Prusa sur la ligne de l'étiquette, la vitesse gardée en grand, le gain mesuré à droite
+    constexpr Rect16 label = line(p::speed, style::middle(p::speed, lh + style::line_h(style::font_value), style::font_body, style::font_value), style::font_body);
+    constexpr Rect16 value = line(p::speed, int16_t(label.Top() + lh), style::font_value), gain = layout::bottom(value, lh);
+    ui::panel(c, p::speed, {});
+    ui::label(c, label, ui::tr(N_("Filament speed inside the MMU")), style::font_body, style::text_muted);
+    ui::label(c, label, ui::raw(m.prusa.data()), style::font_body, style::text_muted, Align_t::RightCenter());
     ui::label(c, value, ui::raw(m.speed.data()), style::font_value, m.faster ? style::accent : style::text_strong);
-    ui::label(c, layout::bottom(value, style::line_h(style::font_body)), ui::raw(m.gain.data()), style::font_body, style::text_soft, Align_t::RightCenter());
+    ui::label(c, gain, ui::raw(m.gain.data()), style::font_body, style::text_soft, Align_t::RightCenter());
 
     // Les paliers : une colonne par cycle, sa vitesse (la vérification en accent) et sa durée
-    ui::panel(c, p::levels, { .title = ui::tr(N_("Tests (mm/s), time (s), then a check")) });
-    const Rect16 speeds = line_below_head(p::levels, style::font_body);
-    const Rect16 times = line_below_head(p::levels, style::font_title, style::line_h(style::font_body));
+    constexpr Rect16 title = line(p::levels, style::middle(p::levels, 2 * lh + style::line_h(style::font_title), style::font_body, style::font_title), style::font_body);
+    constexpr Rect16 speeds = line(p::levels, int16_t(title.Top() + lh), style::font_body), times = line(p::levels, int16_t(speeds.Top() + lh), style::font_title);
+    ui::panel(c, p::levels, {});
+    ui::label(c, title, ui::tr(N_("Tests (mm/s), time (s), then a check")), style::font_body, style::text_muted);
     for (uint8_t i = 0; i < m.cycles && i < MmuSpeedModel::max_cycles; ++i) {
         const bool check = i + 1 == m.cycles;
         Rect16 level = layout::column(speeds, m.cycles, i, 0);
@@ -46,7 +46,7 @@ void draw_mmu_speed(ui::Canvas &c, const MmuSpeedModel &m) {
         ui::label(c, layout::column(times, m.cycles, i, 0), ui::raw(m.time[i].data()), style::font_title, cycle_color(m.cycle[i]), Align_t::Center());
     }
 
-    ui::note(c, layout::note(MmuSpeedModel::note_lines), ui::raw(m.note.data()), m.tone, MmuSpeedModel::note_lines);
+    draw_note(c, m.note.data(), MmuSpeedModel::note_lines, m.tone);
 
     using T = MmuSpeedModel::Tag;
     const ui::ButtonSpec action = m.busy ? ui::ButtonSpec { .label = ui::tr(N_("Cancel")), .icon = &img::cancel_16x16, .look = ui::Look::outline }

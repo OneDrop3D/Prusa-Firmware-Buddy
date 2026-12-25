@@ -12,11 +12,6 @@ namespace {
     using M = StyloModel;
     namespace p = stylo_page;
 
-    /// Le rectangle du schéma
-    constexpr Rect16 pic_rect(const M &m) {
-        return m.layout == M::Layout::depth ? p::square : p::pic;
-    }
-
     /// La couleur de ce que le schéma montre en évidence : l'accent, ou le ton d'un refus
     Color highlight(const M &m) {
         return m.tone == style::Tone::neutral ? style::accent : style::tone_color(m.tone);
@@ -62,7 +57,7 @@ namespace {
     constexpr int16_t travel = 3 * style::gap_s; ///< phases 0 à 3
 
     std::optional<Shaft> shaft(const M &m) {
-        const Rect16 in = layout::inset(pic_rect(m), style::pad);
+        const Rect16 in = layout::inset(p::pic(m), style::pad);
         switch (m.pic) {
         case M::Pic::bed_out: { // STY-05 : la base et la feuille sortent par l'avant
             const Plan pl = plan(in);
@@ -163,7 +158,7 @@ namespace {
         c.fill(Rect16(x, int16_t(tip - 1), uint16_t(at_x(r, 650) - x), style::line_w), line);
         c.fill(Rect16(int16_t(x - 1), nozzle, style::border_w, uint16_t(tip - nozzle)), line);
         const int16_t lh = style::line_h(style::font_body);
-        ui::label(c, Rect16(r.Left(), int16_t((nozzle + tip - lh) / 2), uint16_t(x - r.Left() - style::gap_s), lh), ui::raw("15-25 mm"), style::font_body, line, Align_t::RightCenter());
+        ui::label(c, Rect16(r.Left(), int16_t((nozzle + tip - lh) / 2), uint16_t(x - r.Left() - style::gap), lh), ui::raw("15-25 mm"), style::font_body, line, Align_t::RightCenter());
     }
 
     /// Calage par gravité : la buse à 20 mm de la tôle, au-dessus de la poche ; le stylo glissé dans la bague touche la tôle,
@@ -183,7 +178,7 @@ namespace {
         c.fill(Rect16(at_x(r, 290), nozzle, uint16_t(x - at_x(r, 290)), style::line_w), style::text_muted);
         c.fill(Rect16(int16_t(x - 1), nozzle, style::border_w, uint16_t(floor - nozzle)), style::text_muted);
         const int16_t lh = style::line_h(style::font_body);
-        ui::label(c, Rect16(r.Left(), int16_t((nozzle + floor - lh) / 2), uint16_t(x - r.Left() - style::gap_s), lh), ui::raw("20 mm"), style::font_body, style::text_muted, Align_t::RightCenter());
+        ui::label(c, Rect16(r.Left(), int16_t((nozzle + floor - lh) / 2), uint16_t(x - r.Left() - style::gap), lh), ui::raw("20 mm"), style::font_body, style::text_muted, Align_t::RightCenter());
     }
 
     /// E8 : la pointe au-dessus de la poche, vue de côté ; la plaque (tôle nue) entre les murs
@@ -231,7 +226,7 @@ namespace {
     // style-fin
 
     void picture(ui::Canvas &c, const M &m) {
-        const Rect16 r = pic_rect(m);
+        const Rect16 r = p::pic(m);
         if (m.pic == M::Pic::none || !c.touches(r)) {
             return;
         }
@@ -290,6 +285,20 @@ namespace {
             c.round(icon, style::pill(icon.Height()), m.pen);
             c.border(icon, style::pill(icon.Height()), style::text_muted, style::line_w); // un stylo noir se voit sur le fond sombre
             break;
+        }
+    }
+
+    /// « − » et « + », tracés : au milieu de leur rond, où la police ne les pose pas
+    void sign(ui::Canvas &c, Rect16 r, bool plus, ui::State st) {
+        if (!c.touches(r)) {
+            return;
+        }
+        ui::button(c, r, { .disc = true }, st);
+        const Color fg = ui::skin(ui::Look::raised, st, c.ground()).fg;
+        constexpr int16_t long_side = style::icon - style::ring;
+        c.fill(layout::centered(r, long_side, style::border_w), fg);
+        if (plus) {
+            c.fill(layout::centered(r, style::border_w, long_side), fg);
         }
     }
 
@@ -354,6 +363,25 @@ void stylo_page::picto(ui::Canvas &c, Rect16 r, std::optional<Color> colour) {
     }
 }
 
+stylo_page::Words stylo_page::words(const M &m) {
+    const Rect16 zone = lines_zone(m);
+    const auto height = [&](std::string_view s, style::FontRole f, int most) {
+        int n = 0;
+        for (size_t at = 0; at < s.size() && n < most; ++n) {
+            at = text::next_line(s, at, zone.Width(), f).next;
+        }
+        return n * style::line_h(f);
+    };
+    const int title_h = height(m.title, style::font_title, title_lines), text_h = height(m.text, style::font_body, UINT8_MAX);
+    const int h = title_h + (text_h ? style::gap_s + text_h : 0);
+    const int down = m.layout == M::Layout::guide ? std::max(0, (zone.Height() - h) / 2) : 0;
+    return { int16_t(zone.Top() + down), int16_t(title_h) };
+}
+
+Rect16 stylo_page::marker(const M &m) {
+    return Rect16(text_zone(m).Left(), words(m).top, style::icon, style::line_h(style::font_title));
+}
+
 Rect16 stylo_page::arrow(const M &m) {
     const std::optional<Shaft> a = shaft(m);
     if (!a) {
@@ -386,19 +414,22 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
     } else if (m.settings) {
         ui::button(c, p::mode(m), { .label = m.mode }, st(M::tag_mode));
         if (m.sensor) {
-            ui::button(c, p::less, { .label = ui::raw("-"), .disc = true, .font = style::font_value }, st(M::tag_less));
+            sign(c, p::less, false, st(M::tag_less));
             ui::label(c, p::threshold, m.threshold, style::font_body, style::text, Align_t::Center());
-            ui::button(c, p::more, { .label = ui::raw("+"), .disc = true, .font = style::font_value }, st(M::tag_more));
+            sign(c, p::more, true, st(M::tag_more));
         }
     }
     if (!m.force.empty()) {
         ui::value(c, p::force(m), { .label = ui::tr(N_("Pressure")), .value = m.force }, {});
     }
 
-    marker(c, m);
-    const Rect16 zone = p::lines_zone(m);
-    const uint8_t used = ui::paragraph(c, zone, ui::raw(m.title), style::font_title, style::text_strong, p::title_lines);
-    ui::paragraph(c, layout::below(zone, int16_t(used * style::line_h(style::font_title)), style::gap_s), ui::raw(m.text), style::font_body, style::text);
+    if (const Rect16 all = p::text_zone(m); c.touches(all)) {
+        marker(c, m);
+        const p::Words words = p::words(m);
+        const Rect16 lines = layout::below(p::lines_zone(m), int16_t(words.top - all.Top()), 0);
+        ui::paragraph(c, layout::top(lines, words.title_h), ui::raw(m.title), style::font_title, style::text_strong);
+        ui::paragraph(c, layout::below(lines, words.title_h, style::gap_s), ui::raw(m.text), style::font_body, style::text);
+    }
 
     path_band(c, m);
     for (uint8_t i = 0; i < m.buttons.size(); ++i) {

@@ -1,5 +1,6 @@
 /// @file
 #include "page_spool_od3d.hpp"
+#include "page_calibrations_od3d.hpp" // centred_text
 
 #include <algorithm>
 #include <iterator>
@@ -7,14 +8,6 @@
 namespace od3d {
 
 namespace {
-
-    /// La 2e ligne d'un texte coupé par l'écran (après le premier '\n'), vide sans elle
-    const char *second_line(const char *s) {
-        while (*s && *s != '\n') {
-            ++s;
-        }
-        return *s ? s + 1 : s;
-    }
 
     /// Étapes 1 et 2 : la bobine, trois flèches vers le MMU (1) ou depuis lui (2), la case « MMU n »
     void picture(ui::Canvas &c, const ChangeSpoolModel &m) {
@@ -34,11 +27,12 @@ namespace {
         }
 
         static constexpr const char *numbers[] = { "1", "2", "3", "4", "5", "6", "7", "8" };
-        const int16_t lh = style::line_h(style::font_body), vh = style::line_h(style::font_value);
-        const Rect16 box = layout::centered(layout::column(group, 3, 2), layout::column(group, 3, 2).Width(), lh + vh + 2 * style::gap_s);
+        constexpr int16_t lh = style::line_h(style::font_body), vh = style::line_h(style::font_value);
+        const Rect16 place = layout::column(group, 3, 2), box = layout::centered(place, place.Width(), lh + vh + style::gap);
+        const Rect16 words(box.Left(), style::middle(box, lh + vh, style::font_body, style::font_value), box.Width(), lh + vh);
         c.border(box, style::radius_small, style::handle, style::border_w);
-        ui::label(c, layout::top(layout::inset(box, style::gap_s), lh), ui::raw("MMU"), style::font_body, style::text_muted, Align_t::Center());
-        ui::label(c, layout::bottom(layout::inset(box, style::gap_s), vh), ui::raw(numbers[m.slot % std::size(numbers)]), style::font_value, style::text, Align_t::Center());
+        ui::label(c, layout::top(words, lh), ui::raw("MMU"), style::font_body, style::text_muted, Align_t::Center());
+        ui::label(c, layout::bottom(words, vh), ui::raw(numbers[m.slot % std::size(numbers)]), style::font_value, style::text, Align_t::Center());
     }
 
 } // namespace
@@ -53,10 +47,7 @@ void draw_change_spool(ui::Canvas &c, const ChangeSpoolModel &m) {
         picture(c, m);
         const Rect16 title = change_spool::title, text = change_spool::text;
         ui::label(c, Rect16(int16_t(title.Left() + style::pad), title.Top(), uint16_t(title.Width() - 2 * style::pad), title.Height()), ui::raw(m.title.data()), style::font_title, style::text_strong);
-        const int16_t lh = style::line_h(style::font_body);
-        const Rect16 line(int16_t(text.Left() + style::pad), text.Top(), uint16_t(text.Width() - 2 * style::pad), lh);
-        ui::label(c, line, ui::raw(m.text.data()), style::font_body, style::text);
-        ui::label(c, Rect16(line.Left(), int16_t(line.Top() + lh), line.Width(), lh), ui::raw(second_line(m.text.data())), style::font_body, style::text);
+        ui::paragraph(c, Rect16(int16_t(text.Left() + style::pad), text.Top(), change_spool::text_w, text.Height()), ui::raw(m.text.data()), style::font_body, style::text);
     } else {
         for (uint8_t i = 0; i < M::materials; ++i) {
             const uint8_t tag = M::tag_material0 + i;
@@ -95,21 +86,23 @@ void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {
     namespace u = spool_usage_page;
     c.background(ui::Ground::page);
 
-    // La bobine, son reste en grand, la longueur et le remplissage, le nom, « Bientôt vide »
+    // La bobine, son reste en grand, la longueur et le remplissage, le nom, « Bientôt vide » : ensemble au milieu de la carte
     if (c.touches(u::card)) {
         ui::body(c, u::card, ui::skin(ui::Look::card, {}, c.ground()));
-        const Rect16 in = layout::inset(u::card, style::gap_s); // les textes : toute la largeur (« ~650 m · 100 % »)
-        c.spool(point_i16_t { int16_t(in.Left() + (in.Width() - style::spool_hero) / 2), int16_t(u::card.Top() + style::pad) }, m.look, style::spool_hero);
-        const int16_t lh = style::line_h(style::font_body), vh = style::line_h(style::font_value);
-        Rect16 line(in.Left(), int16_t(u::card.Top() + style::pad + style::spool_hero + style::gap), in.Width(), vh);
-        ui::label(c, line, ui::raw(m.weight.data()), style::font_value, m.low ? style::tone_text(style::Tone::warning) : style::text_strong, Align_t::Center());
-        line = Rect16(line.Left(), int16_t(line.Top() + vh), line.Width(), lh);
-        ui::label(c, line, ui::raw(m.detail.data()), style::font_body, style::text_soft, Align_t::Center());
-        line = Rect16(line.Left(), int16_t(line.Top() + lh + style::gap_s), line.Width(), lh);
-        ui::label(c, line, ui::raw(m.name.data()), style::font_body, style::text_soft, Align_t::Center());
+        constexpr int16_t lh = style::line_h(style::font_body), vh = style::line_h(style::font_value), texts = style::spool_hero + style::gap;
+        const int16_t h = int16_t(texts + vh + 2 * lh + style::gap_s + (m.low ? lh + style::gap_s : 0));
+        int16_t y = int16_t(u::card.Top() + (u::card.Height() - h) / 2);
+        c.spool(point_i16_t { int16_t(u::card.Left() + (u::card.Width() - style::spool_hero) / 2), y }, m.look, style::spool_hero);
+        y += texts;
+        const auto line = [&](const ui::Text &t, style::FontRole f, Color fg, int16_t gap) {
+            ui::label(c, Rect16(u::card.Left(), y, u::card.Width(), style::line_h(f)), t, f, fg, Align_t::Center());
+            y += style::line_h(f) + gap;
+        };
+        line(ui::raw(m.weight.data()), style::font_value, m.low ? style::tone_text(style::Tone::warning) : style::text_strong, 0);
+        line(ui::raw(m.detail.data()), style::font_body, style::text_soft, style::gap_s);
+        line(ui::raw(m.name.data()), style::font_body, style::text_soft, style::gap_s);
         if (m.low) {
-            line = Rect16(line.Left(), int16_t(line.Top() + lh), line.Width(), lh);
-            ui::label(c, line, ui::tr(N_("Running low")), style::font_body, style::tone_text(style::Tone::warning), Align_t::Center());
+            line(ui::tr(N_("Running low")), style::font_body, style::tone_text(style::Tone::warning), 0);
         }
     }
 
@@ -122,12 +115,7 @@ void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {
         ui::row(c, u::target(i), { .icon = icons[i], .tile = style::tile_filament, .label = ui::tr(labels[i]), .value = ui::raw(m.values[i].data()), .accessory = ui::Accessory::chevron },
             ui::state(m.chrome.focus, i, m.enabled[i]), edge);
     }
-    // La note, trois lignes coupées par l'écran
-    const int16_t lh = style::line_h(style::font_body);
-    const char *text = m.note.data();
-    for (uint8_t i = 0; i < 3 && *text; ++i, text = second_line(text)) {
-        ui::label(c, Rect16(int16_t(u::note.Left() + style::pad), int16_t(u::note.Top() + i * lh), uint16_t(u::note.Width() - 2 * style::pad), lh), ui::raw(text), style::font_body, style::text_soft);
-    }
+    centred_text(c, u::note, ui::raw(m.note.data()), style::text_soft); // au milieu, entre les lignes et le bouton
     ui::button(c, u::full, { .label = ui::tr(N_("Set back to 100%")), .look = ui::Look::outline }, ui::state(m.chrome.focus, M::tag_full, m.enabled[M::tag_full]));
 }
 

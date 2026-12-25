@@ -6,6 +6,7 @@
 #pragma once
 
 #include "layout_od3d.hpp"
+#include "page_calibrations_od3d.hpp" // measure_body, foot_button, note_rect
 #include "style_od3d.hpp"
 #include "ui_od3d.hpp"
 
@@ -23,9 +24,9 @@ struct MmuUsbModel {
     ui::Text info {}; ///< ce qui se passe, deux lignes
     std::array<ui::StepSpec, 4> steps {}; ///< les gestes, dans l'ordre ; par le port avant, leur repère suit ce que l'on voit
     uint8_t step_count = 0;
-    std::array<char, 160> state {}; ///< l'état, coupé en lignes par l'écran
+    std::array<char, 160> state {}; ///< l'état
     style::Tone tone = style::Tone::neutral; ///< de l'état : échec, réussite (audit du 22/12, n° 88)
-    bool bar = false; ///< écriture par le port avant : la barre
+    bool bar = false; ///< écriture par le port avant : l'anneau et la barre à la place de l'icône du ton
     uint8_t percent = 0;
     bool install = false; ///< par le port avant : « Installer »
     bool retry = false; ///< « Réessayer » à la place d'« Installer »
@@ -35,14 +36,15 @@ struct MmuUsbModel {
 };
 
 namespace mmu_usb_page {
-    inline constexpr Rect16 body = layout::body(MmuUsbModel::note_lines);
-    inline constexpr Rect16 bar = layout::bottom(body, style::h_bar);
-    inline constexpr Rect16 info = layout::top(body, 2 * style::line_h(style::font_body));
-    inline constexpr Rect16 steps = layout::above(layout::below(body, info.Height()), style::h_bar, 0);
-    /// L'action principale en bas à gauche (STYLE.md § 6) : « Installer » (port avant seulement), ou sinon « Terminer » ;
-    /// « Terminer » / « Fermer » en dernière colonne quand « Installer » est là
+    inline constexpr Rect16 body = measure_body(MmuUsbModel::note_lines);
+    /// La hauteur de n étapes (ui::steps)
+    constexpr int16_t steps_h(uint8_t n) {
+        return int16_t(n * (style::line_h(style::font_body) + style::ring) - style::ring);
+    }
+    /// « Installer » (port avant seulement) à gauche et « Terminer » / « Annuler » à droite, une moitié chacun ; seul, « Terminer »
+    /// prend toute la rangée
     constexpr Rect16 button(uint8_t tag, bool install) {
-        return layout::footer_button(tag == MmuUsbModel::tag_install || !install ? 0 : 2);
+        return foot_button(tag == MmuUsbModel::tag_install ? 0 : 1, install ? 0b11 : 0b10);
     }
 } // namespace mmu_usb_page
 

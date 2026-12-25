@@ -252,8 +252,7 @@ ScreenPa::ScreenPa(uint8_t slot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = pa_lines;
-    model.value = { .label = ui::tr(N_("Press. adv.")), .value = ui::raw(k_text.data()), .sub = ui::raw(sub_text.data()), .big = true };
-    model.spool = ui::raw(spool_text.data());
+    model.value = { .label = ui::raw(spool_text.data()), .value = ui::raw(k_text.data()), .sub = ui::raw(sub_text.data()), .big = true }; // « Avance PA » : dans l'en-tête
     model.alert = ui::raw(alert_text.data());
     for (uint8_t i = 0; i < model.k.size(); ++i) {
         model.k[i] = ui::raw(legend_text[i].data());
@@ -279,16 +278,18 @@ void ScreenPa::show_values() {
     format_k(k_text.data(), k_text.size(), rec.k_e4);
     model.measured = rec.has_k();
     StringViewUtf8Parameters<4> params;
+    const bool to_measure = pa::needs_measure(slot);
     (rec.has_k() && rec.source == pa::Record::chosen ? _("Chosen by eye")
             : rec.has_k()                            ? (rec.applies() ? _("Reliable: %d%%") : _("Unsure: %d%%")).formatted(params, int(rec.confidence)) // CALIB-22 : 17 caractères
             : pa::stale(slot)                        ? _("Other nozzle/type") // audit du 22/12, n° 113 : mesuré, pour une autre
+            : to_measure                             ? string_view_utf8::MakeNULLSTR() // « Avance à mesurer », dessous, le dit
                                                      : _("Not measured"))
         .copyToRAM(sub_text.data(), sub_text.size());
     atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
     alert_text[0] = '\0';
     if (rec.has_k() && !rec.applies()) {
         _("Slicer PA used").copyToRAM(alert_text.data(), alert_text.size()); // M-10 : un K trop peu sûr compte comme mesuré, mais celui du trancheur sert
-    } else if (pa::needs_measure(slot)) {
+    } else if (to_measure) {
         _("PA to measure").copyToRAM(alert_text.data(), alert_text.size());
     }
 
@@ -315,7 +316,7 @@ void ScreenPa::show_values() {
 void ScreenPa::show_toggles() {
     const bool on = pa::printer_wins();
     model.toggles[0] = { .label = ui::tr(N_("Printer PA")), .accessory = on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off }; // l'interrupteur, comme dans les listes
-    model.toggles[1] = { .label = pa::large_pattern() ? ui::tr(N_("Longer tests")) : ui::tr(N_("Shorter tests")) };
+    model.toggles[1] = { .label = pa::large_pattern() ? ui::tr(N_("Long test")) : ui::tr(N_("Short test")) };
     // Des lignes imprimées, mais pas de K sûr : la suite est ici, « à faire »
     model.toggles[2] = { .label = ui::tr(N_("Pick a line")), .look = has_lines(slot) && !pa::record(slot).applies() ? ui::Look::warning : ui::Look::raised };
     mark(pa_toggles());
@@ -532,7 +533,6 @@ ScreenPaLines::ScreenPaLines(uint8_t slot, std::index_sequence<I...>)
     (pa::last_run().compact ? _("Line 1 is at the front; lines follow the test order, not K (see each button). Pick the line with the most even width.")
                             : _("Line 1 is at the front; count the ticks right of each line (long tick = 5). Pick the line with the most even width."))
         .copyToRAM(help_text.data(), help_text.size());
-    text::wrap(help_text.data(), note_w, pa_help_lines);
     model.help = ui::raw(help_text.data());
 
     const pa::LastRun &run = pa::last_run();

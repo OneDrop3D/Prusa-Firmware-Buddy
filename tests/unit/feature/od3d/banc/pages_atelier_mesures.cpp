@@ -144,16 +144,17 @@ void rub_page(ui::Canvas &c, const MmuRubModel &m) {
 // ---- Débit et température ----
 
 SpoolCalibModel example_calib(bool curve) {
-    SpoolCalibModel m { .chrome = chrome_of(ui::tr(N_("Min. temperature"))) };
-    set(m.temperature, curve ? "180\xC2\xB0 ou moins" : "Pas encore mesur\xC3\xA9");
+    SpoolCalibModel m { .chrome = chrome_of(ui::raw("Empl. 2 \xC2\xB7 Temp. mini")) };
+    set(m.temperature, curve ? "180\xC2\xB0 ou moins" : "Non mesur\xC3\xA9");
     m.has_temperature = curve;
-    set(m.slot, "Emplacement 2");
     set(m.line, "PLA blanc");
     if (curve) {
         m.curve_title = ui::tr(N_("Force"));
         set(m.range, "de 215 \xC3\xA0 180\xC2\xB0");
     }
-    m.foot.note = ui::tr(curve ? N_("Measured and saved. You will be warned if a file prints this spool colder.") : N_("Finds the lowest temperature that still prints this spool well (8 to 12 min)."));
+    static std::array<std::array<char, 192>, 2> notes;
+    ui::translate(curve ? N_("Measured and saved. You will be warned if a file prints this spool colder.") : N_("Finds the lowest temperature that still prints this spool well (8 to 12 min).")).copyToRAM(notes[curve].data(), notes[curve].size());
+    m.foot.note = ui::raw(notes[curve].data());
     m.foot.tone = curve ? style::Tone::ok : style::Tone::neutral;
     m.enabled = { true, true, curve };
     m.chrome.focus = curve ? SpoolCalibModel::tag_temp : SpoolCalibModel::tag_csv;

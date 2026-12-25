@@ -36,15 +36,15 @@ namespace {
 ScreenShaper::ScreenShaper()
     : ui::PageScreen(true, ui::paint<DampingModel, draw_damping>, &model, &model.chrome, style::page_area)
     , header(this, _("Input Shaper"), true)
-    , action(this, foot_button(0), tag_foot)
-    , close(this, foot_button(2), tag_foot + 2)
+    , action(this, foot_button(0, 0b101), tag_foot)
+    , close(this, foot_button(2, 0b101), tag_foot + 2)
     , curves(this, damping_curves(), curve_of)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // reste ouvert pendant la mesure
     model.foot.lines = damping_lines;
     model.foot.buttons[2] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline }; // « Fermer » : un repli, en dernière colonne
     for (uint8_t a = 0; a < 2; ++a) {
-        model.axes[a] = { .label = ui::tr(a == 0 ? N_("X axis") : N_("Y axis")), .value = ui::raw(value_buf[a].data()), .sub = ui::raw(sub_buf[a].data()), .big = true };
+        model.axes[a] = { .label = ui::raw(a == 0 ? "X" : "Y"), .value = ui::raw(value_buf[a].data()), .sub = ui::raw(sub_buf[a].data()), .big = true };
     }
     snprintf(range_buf.data(), range_buf.size(), "%d-%d Hz", shaper_curve::start_hz, shaper_curve::start_hz + int(shaper_curve::points) - 1);
     model.range = ui::raw(range_buf.data());
@@ -58,12 +58,16 @@ void ScreenShaper::update() {
     if (running) {
         show_action(*this, model.foot, action, true, true, N_("Start"), &img::print_16x16); // occupé : « Annuler »
         keep_wizard_aborted();
-        cancel_shown = true;
-    } else if (cancel_shown) {
-        cancel_shown = false;
-        model.foot.buttons[0] = {};
-        enable_button(*this, model.foot, action, 0, false); // plus de bouton : rien à expliquer
-        mark(foot_button(0));
+    }
+    if (running != cancel_shown) {
+        cancel_shown = running;
+        if (!running) { // rien à annuler : « Fermer » prend toute la rangée
+            model.foot.buttons[0] = {};
+            enable_button(*this, model.foot, action, 0, false);
+        }
+        action.set_visible(running);
+        close.move(foot_button(model.foot, 2));
+        mark(layout::footer);
     }
     const uint16_t now = uint16_t(x | y << 7 | running << 14);
     if (now == shown) {

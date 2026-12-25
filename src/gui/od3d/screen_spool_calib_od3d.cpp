@@ -31,7 +31,7 @@ namespace {
     /// « 195° » ; « 180° ou moins » quand le plancher est atteint (on pourrait descendre plus bas)
     void format_temperature(char *buf, size_t size, const calib::Record &r) {
         if (!r.has_min_temperature()) {
-            _("Not measured yet").copyToRAM(buf, size);
+            _("Not measured").copyToRAM(buf, size);
         } else {
             StringViewUtf8Parameters<4> params;
             ((r.flags & calib::Record::temperature_floor) ? _("%d° or less") : string_view_utf8::MakeCPUFLASH("%d\xC2\xB0")).formatted(params, int(r.min_temperature)).copyToRAM(buf, size);
@@ -165,7 +165,7 @@ template <size_t... I>
 ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot, std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<SpoolCalibModel, draw_spool_calib>, &model, &model.chrome, style::page_area)
     , slot(slot)
-    , header(this, _("Min. temperature"), true)
+    , header(this, _("Slot %d \xC2\xB7 Min. temp").formatted(title_params, slot + 1), true)
     , zones { ui::Zone(this, spool_calib_page::button(I), I)... }
     , graph(this, spool_calib_page::curve, slot)
     , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient (l'écran du PA, la pastille, l'assistant)
@@ -198,8 +198,6 @@ void ScreenSpoolCalib::show_values() {
     char name[24];
     atelier::spool_name(name, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
     strlcpy(model.line.data(), name, model.line.size());
-    StringViewUtf8Parameters<4> params;
-    _("Slot %i").formatted(params, slot + 1).copyToRAM(model.slot);
 
     const calib::LastRun &run = calib::last_run();
     const bool has = !calib::is_running() && run.slot == slot && run.points >= 2;

@@ -11428,7 +11428,7 @@ msgstr "Temps de montée"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan speed"
-msgstr "Régime du ventilateur"
+msgstr "Régime"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
@@ -16214,14 +16214,6 @@ msgid "best value"
 msgstr "meilleur"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Longer tests"
-msgstr "Essai long"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Shorter tests"
-msgstr "Essai court"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Pick a line"
 msgstr "Choisir la ligne"
 
@@ -17751,3 +17743,16 @@ msgid ""
 msgstr ""
 "Pas de bobine\n"
 "dans la buse"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Long test"
+msgstr "Essai long"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Short test"
+msgstr "Essai court"
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+#, c-format
+msgid "Slot %d · Min. temp"
+msgstr "Empl. %d · Temp. mini"

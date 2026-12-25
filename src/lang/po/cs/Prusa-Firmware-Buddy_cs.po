@@ -11397,7 +11397,7 @@ msgstr "Doba náběhu"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan speed"
-msgstr "Otáčky vent. tisku"
+msgstr "Otáčky"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
@@ -16326,14 +16326,6 @@ msgid "best value"
 msgstr "nejlepší"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Longer tests"
-msgstr "Delší test"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
-msgid "Shorter tests"
-msgstr "Kratší test"
-
-#: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Pick a line"
 msgstr "Vybrat čáru"
 
@@ -17860,3 +17852,16 @@ msgid ""
 msgstr ""
 "V trysce není\n"
 "cívka"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Long test"
+msgstr "Delší test"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid "Short test"
+msgstr "Kratší test"
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+#, c-format
+msgid "Slot %d · Min. temp"
+msgstr "Slot %d · Min. tepl."

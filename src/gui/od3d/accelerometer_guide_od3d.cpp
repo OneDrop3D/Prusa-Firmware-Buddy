@@ -148,12 +148,11 @@ bool measure_running() {
 
 void show_note(ui::Targets &screen, MeasureFoot &foot, std::span<char> buffer, const string_view_utf8 &text, style::Tone tone, bool busy, int8_t percent) {
     text.copyToRAM(buffer.data(), buffer.size());
-    text::wrap(buffer.data(), note_w, busy && foot.lines > 1 ? foot.lines - 1 : foot.lines);
     foot.note = ui::raw(buffer.data());
     foot.tone = tone;
     foot.busy = busy;
     foot.percent = percent;
-    screen.mark(layout::note(foot.lines));
+    screen.mark(note_slot(foot.lines));
 }
 
 const char *why_off(bool busy, const char *reason) {
@@ -168,7 +167,7 @@ void enable_button(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, uint8
         return;
     }
     foot.enabled = enabled ? uint8_t(foot.enabled | bit) : uint8_t(foot.enabled & ~bit);
-    screen.mark(foot_button(i));
+    screen.mark(foot_button(foot, i));
 }
 
 namespace {
@@ -197,7 +196,7 @@ void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool bu
     }
     if (!(foot.buttons[0].label == want.label) || foot.buttons[0].look != want.look) {
         foot.buttons[0] = want;
-        screen.mark(foot_button(0));
+        screen.mark(foot_button(foot, 0));
     }
     enable_button(screen, foot, zone, 0, enabled, reason ? reason : why_off(true)); // aucune mesure pendant une impression
 }
@@ -208,7 +207,7 @@ void spin_note(ui::Targets &screen, ui::Chrome &chrome, const MeasureFoot &foot)
     }
     if (const uint8_t step = spinner::step_at(ticks_ms()); step != chrome.spin) {
         chrome.spin = step;
-        screen.mark(note_ring(foot.lines));
+        screen.mark(note_ring(foot));
     }
 }
 

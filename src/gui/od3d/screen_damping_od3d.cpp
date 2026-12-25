@@ -151,7 +151,7 @@ void ScreenDamping::show_values() {
             // TRADA-30 : la valeur seule, le titre dit « Amortissement » (ni zeta, ni Q, ni -3 dB à l'écran)
             snprintf(value_buf[a].data(), value_buf[a].size(), "%.3f", static_cast<double>(res.zeta));
         } else {
-            strlcpy(value_buf[a].data(), "--", value_buf[a].size());
+            _("Not measured").copyToRAM(value_buf[a].data(), value_buf[a].size());
         }
         // L'avis en mots sous le chiffre : la couleur seule le disait
         if (m.points[a] == damping::sweep_points) {

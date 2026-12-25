@@ -139,13 +139,12 @@ ScreenCollision::ScreenCollision()
 ScreenCollisionTest::ScreenCollisionTest()
     : ui::PageScreen(true, ui::paint<HitModel, draw_hit>, &model, &model.chrome, style::page_area)
     , header(this, _("Hit test"), true)
-    , again(this, foot_button(0), tag_foot)
+    , again(this, foot_button(0, 0b001), tag_foot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant l'essai
     _("Bed lowered, nozzle cold: tap the nozzle tip upward %d times, sharply, 1 s apart, with a wooden stick.")
         .formatted(info_params, int(co::test_status().needed))
         .copyToRAM(info_text.data(), info_text.size());
-    text::wrap(info_text.data(), note_w, hit_info_lines);
     model.info = ui::raw(info_text.data());
     model.foot.lines = hit_lines;
     model.foot.buttons[0] = action_button(false, N_("Start"), &img::print_16x16); // le mot des autres mesures
@@ -228,7 +227,7 @@ void ScreenCollisionTest::update() {
     const bool was = model.foot.enabled & 1u;
     if (was != on) {
         model.foot.enabled = on ? uint8_t(model.foot.enabled | 1u) : uint8_t(model.foot.enabled & ~1u);
-        mark(foot_button(0));
+        mark(layout::footer);
     }
     if (on && !was) {
         again.SetFocus();

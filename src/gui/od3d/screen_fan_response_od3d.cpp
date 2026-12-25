@@ -133,7 +133,7 @@ uint8_t fan_measure_percent(bool vibrations_follow) {
 ScreenFanResponse::ScreenFanResponse()
     : ui::PageScreen(true, ui::paint<FanModel, draw_fan>, &model, &model.chrome, style::page_area)
     , header(this, _("Print fan response"), true)
-    , action(this, foot_button(0), tag_foot)
+    , action(this, foot_button(0, 0b001), tag_foot)
     , curve(this, fan_curve())
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
@@ -153,7 +153,7 @@ void ScreenFanResponse::show_values() {
         snprintf(rise_buf.data(), rise_buf.size(), "%.2f s", static_cast<double>(res.rise.rise_s));
         snprintf(rpm_buf.data(), rpm_buf.size(), "%u RPM", unsigned(std::lround(res.rise.rpm)));
     } else {
-        strlcpy(rise_buf.data(), "--", rise_buf.size());
+        _("Not measured").copyToRAM(rise_buf.data(), rise_buf.size());
         rpm_buf[0] = '\0';
     }
     lead_text(lookahead::fan_lead_ds(), lead_buf.data(), lead_buf.size());

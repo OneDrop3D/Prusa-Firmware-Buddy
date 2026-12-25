@@ -38,7 +38,7 @@ ui::Chrome chrome_of(const char *title, uint8_t tab = 3) {
 }
 
 /// Les textes d'exemple vivent ici le temps du banc (ui::raw garde l'adresse)
-const char *keep(std::string s, uint8_t lines = 3, int max = note_w) {
+const char *keep(std::string s, uint8_t lines = UINT8_MAX, int max = INT16_MAX) {
     static std::vector<std::unique_ptr<std::string>> kept;
     kept.push_back(std::make_unique<std::string>(std::move(s)));
     std::string &t = *kept.back();
@@ -52,19 +52,19 @@ const char *say(const char *msgid, Args... args) {
     char format[256], out[256];
     ui::translate(msgid).copyToRAM(format, sizeof(format));
     if constexpr (sizeof...(Args) == 0) {
-        return keep(format, 255);
+        return keep(format);
     } else {
         snprintf(out, sizeof(out), format, args...);
-        return keep(out, 255);
+        return keep(out);
     }
 }
 
 MeasureFoot foot(const char *text, uint8_t lines, Tone tone = Tone::neutral) {
-    return MeasureFoot { .note = ui::raw(keep(text, lines)), .tone = tone, .lines = lines };
+    return MeasureFoot { .note = ui::raw(keep(text)), .tone = tone, .lines = lines };
 }
 
 MeasureFoot busy(const char *text, uint8_t lines, int8_t percent) {
-    return MeasureFoot { .note = ui::raw(keep(text, lines > 1 ? lines - 1 : 1)), .busy = true, .percent = percent, .lines = lines };
+    return MeasureFoot { .note = ui::raw(keep(text)), .busy = true, .percent = percent, .lines = lines };
 }
 
 /// Une courbe d'exemple dans un puits : un pic, comme la fenêtre directe de l'imprimante
@@ -143,10 +143,11 @@ MeasureFoot with_prusa(MeasureFoot f, bool active) {
 }
 
 void fans() {
-    show("calib-ventilateur", fan("--", "0.4 s", "", with_start(foot(say(N_("Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead.")), fan_lines)), 0));
-    show("calib-ventilateur-mesure", fan("--", "0.4 s", "", with_start(busy(say(N_("Measuring the print fan... %d%%"), 45), fan_lines, 45)), 0.45f));
+    const char *not_measured = say(N_("Not measured"));
+    show("calib-ventilateur", fan(not_measured, "0.4 s", "", with_start(foot(say(N_("Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead.")), fan_lines)), 0));
+    show("calib-ventilateur-mesure", fan(not_measured, "0.4 s", "", with_start(busy(say(N_("Measuring the print fan... %d%%"), 45), fan_lines, 45)), 0.45f));
     show("calib-ventilateur-fini", fan("0.42 s", "0.7 s", "6850 RPM", with_start(foot(say(N_("Good: already applied.\nFan lead: from %s to %s."), "0.4 s", "0.7 s"), fan_lines, Tone::ok)), 1));
-    show("calib-ventilateur-echec", fan("--", "0.4 s", "", with_start(foot(say(N_("No fan speed read: fan lead unchanged.\nCheck that the fan turns, then start again.")), fan_lines, Tone::danger)), 0));
+    show("calib-ventilateur-echec", fan(not_measured, "0.4 s", "", with_start(foot(say(N_("No fan speed read: fan lead unchanged.\nCheck that the fan turns, then start again.")), fan_lines, Tone::danger)), 0));
 }
 
 // ---- Amortissement ----
@@ -155,10 +156,10 @@ using DampingPage = Page<DampingModel, draw_damping>;
 
 DampingPage damping(bool measured, MeasureFoot f, bool y = true) {
     DampingPage p { .m = { .chrome = chrome_of(N_("Axis damping")), .range = ui::raw("5-150 Hz"), .curve = measured, .foot = f } };
-    const char *good = say(N_("passes"));
+    const char *good = say(N_("passes")), *none = say(N_("Not measured"));
     p.m.axes = { {
-        { .label = ui::raw(measured ? keep(std::string(say(N_("X axis"))) + " \xC2\xB7 48.0 Hz") : say(N_("X axis"))), .value = ui::raw(measured ? "0.082" : "--"), .sub = ui::raw(measured ? good : ""), .big = true },
-        { .label = ui::raw(measured && y ? keep(std::string(say(N_("Y axis"))) + " \xC2\xB7 41.0 Hz") : say(N_("Y axis"))), .value = ui::raw(measured && y ? "0.095" : "--"), .sub = ui::raw(measured && y ? good : ""), .big = true },
+        { .label = ui::raw(measured ? keep(std::string(say(N_("X axis"))) + " \xC2\xB7 48.0 Hz") : say(N_("X axis"))), .value = ui::raw(measured ? "0.082" : none), .sub = ui::raw(measured ? good : ""), .big = true },
+        { .label = ui::raw(measured && y ? keep(std::string(say(N_("Y axis"))) + " \xC2\xB7 41.0 Hz") : say(N_("Y axis"))), .value = ui::raw(measured && y ? "0.095" : none), .sub = ui::raw(measured && y ? good : ""), .big = true },
     } };
     p.m.measured = { measured, measured && y };
     if (measured) {
@@ -209,9 +210,9 @@ void shapers() {
     p.m.foot = foot(say(N_("Good: already applied.\nVibrations vs before (estimated):\nX %+d%%, Y %+d%%"), -77, -84), damping_lines, Tone::ok);
     p.m.foot.buttons = buttons;
     p.m.axes[0].value = ui::raw("MZV 59.6 Hz");
-    p.m.axes[0].sub = ui::raw(keep(std::string(say(N_("before"))) + " MZV 62.2 Hz"));
+    p.m.axes[0].sub = ui::raw(keep(std::string(say(N_("before"))) + " 62.2 Hz"));
     p.m.axes[1].value = ui::raw("MZV 47.0 Hz");
-    p.m.axes[1].sub = ui::raw(keep(std::string(say(N_("before"))) + " MZV 46.8 Hz"));
+    p.m.axes[1].sub = ui::raw(keep(std::string(say(N_("before"))) + " EI 46.8")) /* un autre filtre avant */;
     show("calib-input-shaper-fini", p);
 }
 
@@ -222,8 +223,8 @@ using ExpansionPage = Page<ExpansionModel, draw_expansion>;
 /// La vraie courbe : une droite qui monte et ses paliers ; ici la droite seule
 ExpansionPage expansion(const char *title, const char *slope, Tone tone, const char *spread, bool curve, MeasureFoot f) {
     ExpansionPage p { .m = { .chrome = chrome_of(N_("Nozzle expansion")), .curve = curve, .foot = f } };
-    p.m.slope = { .label = ui::raw(title), .value = ui::raw(slope), .sub = ui::raw("Prusa 0.120 um/\xC2\xB0" "C"), .tone = tone, .big = true };
-    p.m.at_250 = ui::raw(say(N_("250\xC2\xB0""C: %+.1f um"), curve ? 0.9 : 0.0));
+    p.m.slope = { .label = ui::raw(title), .value = ui::raw(slope), .sub = ui::raw(curve ? "Prusa 0.120 um/\xC2\xB0" "C" : ""), .tone = tone, .big = true };
+    p.m.at_250 = ui::raw(curve ? say(N_("250\xC2\xB0""C: %+.1f um"), 0.9) : ""); // celle de Prusa en service : la pente seule
     p.m.spread = ui::raw(spread);
     if (curve) {
         p.curves.push_back({ expansion_chart(), &style::text_strong, 0.5f, 2.f, 0.5f });
@@ -362,15 +363,14 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, bool su
     PaPage p { .m = { .chrome = chrome_of(say(N_("Slot %d \xC2\xB7 PA value"), 2), 2), .foot = f } };
     const bool has = k[0] != '-';
     p.m.measured = has;
-    p.m.value = { .label = ui::tr(N_("Press. adv.")), .value = ui::raw(k), .sub = ui::raw(sub), .big = true };
-    p.m.spool = ui::raw("PLA Prusament");
+    p.m.value = { .label = ui::raw("PLA Prusament"), .value = ui::raw(k), .sub = ui::raw(sub), .big = true };
     p.m.alert = ui::tr(alert);
     p.m.curve = curve;
     p.m.k = { ui::raw("0.0200"), ui::raw(keep(std::string("K 0.0350 ") + say(N_("best value")))), ui::raw("0.0500") };
     p.m.waves = 0b111;
     p.m.toggles = { {
         { .label = ui::tr(N_("Printer PA")), .accessory = ui::Accessory::toggle_on },
-        { .label = ui::tr(N_("Shorter tests")) },
+        { .label = ui::tr(N_("Short test")) },
         { .label = ui::tr(N_("Pick a line")), .look = curve && !sure ? ui::Look::warning : ui::Look::raised },
     } };
     p.m.toggles_enabled = f.busy ? 0b001 : curve ? 0b111 : 0b011;
@@ -385,7 +385,7 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, bool su
 }
 
 void pas() {
-    const char *none = say(N_("Not measured"));
+    const char *none = ""; // l'alerte le dit déjà
     show("calib-pa", pa("--", none, N_("PA to measure"), false, false, foot(say(N_("Prints one test line per K at the bed front.")), pa_lines)));
     show("calib-pa-mesure", pa("--", none, N_("PA to measure"), false, false, busy(say(N_("Line %d/%d: K = %s"), 3, 8, "0.0300"), pa_lines, 37)));
     show("calib-pa-fini", pa("0.0350", say(N_("Reliable: %d%%"), 87), "", true, true, foot(say(N_("%s\nK = %s. Curves on the USB drive."), say(N_("Good: used for the next prints.")), "0.0350"), pa_lines, Tone::ok)));

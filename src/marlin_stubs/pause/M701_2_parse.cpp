@@ -7,6 +7,9 @@
 #include "../../../lib/Marlin/Marlin/src/feature/prusa/e-stall_detector.h"
 #include "pause_stubbed.hpp"
 #include "pause_settings.hpp"
+#include "../../../lib/Marlin/Marlin/src/gcode/queue.h"
+#include <gcode_info.hpp>
+#include <marlin_server.hpp>
 #include <option/has_mmu2.h>
 #include <utils/variant_utils.hpp>
 #if HAS_MMU2()
@@ -125,6 +128,13 @@ void GcodeSuite::M701() {
  *  Default values are used for omitted arguments.
  */
 void GcodeSuite::M702() {
+#if HAS_MMU2()
+    // OneDrop3D (F43) : à la fin d'un fichier à une seule bobine, elle reste dans la buse ; le T du départ suivant la reprend
+    // sans la recharger
+    if (queue.od3d_from_file() && marlin_server::is_printing() && MMU2::mmu2.Enabled() && GCodeInfo::getInstance().UsedExtrudersCount() == 1) {
+        return;
+    }
+#endif
     const std::optional<float> unload_len = parser.seen('U') ? std::optional<float>(parser.value_axis_units(E_AXIS)) : std::nullopt;
     const float min_Z_pos = parser.linearval('Z', Z_AXIS_LOAD_POS);
     const uint8_t preheat = parser.byteval('W', 255);

@@ -2,8 +2,9 @@
 /// OneDrop3D (F33) : écran « Amortissement des axes », ouvert depuis Réglages › Fonctions OneDrop3D.
 /// Pour X et Y : fréquence du pic, amortissement ζ (« zeta ») et facteur Q mesurés par M1997
 /// (feature/od3d/damping_od3d.hpp), courbes de résonance en direct, et l'amortissement actuel de l'input shaper.
-/// « Appliquer » écrit ζ mesuré dans la configuration de l'input shaper de Prusa (comme son menu : config_store puis
-/// M9200) ; « Valeur Prusa » remet sa valeur d'origine (0,1). Rien n'est changé sans l'un de ces deux boutons.
+/// Une bonne mesure lancée d'ici s'applique seule, comme celles de la dilatation et de l'input shaper : ζ dans la configuration
+/// de l'input shaper de Prusa (comme son menu : config_store puis M9200) ; « Valeur Prusa » remet sa valeur d'origine (0,1),
+/// « Appliquer » la mesure qui ne l'est pas (celle de l'assistant, ou après « Valeur Prusa »).
 /// Dessiné en page (T107, page_calibrations_od3d.hpp : draw_damping) ; les courbes sont une fenêtre directe.
 #pragma once
 
@@ -62,6 +63,7 @@ private:
     std::array<char, 16> range_buf {};
     std::array<char, 176> note_text {};
     bool pending = false;
+    bool started_here = false; ///< la mesure en cours a été lancée de cet écran : bonne, elle s'appliquera seule
     uint16_t runs_at_request = 0;
     uint16_t shown_revision = 0xffff;
     bool shown_running = false;

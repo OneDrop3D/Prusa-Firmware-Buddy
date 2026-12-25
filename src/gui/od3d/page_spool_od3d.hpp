@@ -99,15 +99,15 @@ namespace change_spool {
     constexpr Rect16 target(uint8_t tag, bool partial = true) {
         using M = ChangeSpoolModel;
         if (tag < M::tag_paint0) {
-            // « Autre », la 7e, plus large : un filament personnel a 7 lettres (audit du 22/12, n° 87)
-            return layout::share(materials_row, { 5, 5, 5, 5, 5, 5, 6 }, tag - M::tag_material0);
+            // « Autre », la 7e, plus large : elle montre aussi le nom d'un filament personnel, 7 lettres (audit du 22/12, n° 87)
+            return layout::share(materials_row, { 2, 2, 2, 2, 2, 2, 3 }, tag - M::tag_material0, style::gap_s);
         }
         if (tag < M::tag_weight0) {
             const Rect16 cell = layout::column(paints_row, M::paints, tag - M::tag_paint0);
             return layout::centered(cell, style::h_button, style::h_button); // un bouton rond
         }
         if (tag < M::tag_primary) {
-            return layout::column(weights_row, M::weights, tag - M::tag_weight0);
+            return layout::column(weights_row, M::weights, tag - M::tag_weight0, style::gap_s);
         }
         if (partial) {
             return layout::share(layout::footer, { 5, 2, 2 }, tag - M::tag_primary);
@@ -115,8 +115,9 @@ namespace change_spool {
         return layout::share(layout::footer, { 3, 1 }, tag == M::tag_primary ? 0 : 1);
     }
 
-    static_assert(target(ChangeSpoolModel::tag_material0 + kept_material).Width() - 2 * style::ring >= 7 * style::char_w(style::font_body), "7 lettres dans « Autre »");
-    static_assert(target(ChangeSpoolModel::tag_material0).Width() - 2 * style::ring >= text::width("PETG"), "PETG, FLEX dans les autres");
+    static_assert(target(ChangeSpoolModel::tag_material0 + kept_material).Width() - 2 * style::pad_s >= text::width("PETG-CF"), "7 lettres dans « Autre »");
+    static_assert(target(ChangeSpoolModel::tag_material0).Width() - 2 * style::pad_s >= text::width("PETG"), "PETG, FLEX dans les autres");
+    static_assert(target(ChangeSpoolModel::tag_weight0).Width() - 2 * style::pad_s >= text::width("Andere"), "« Autre » en allemand");
 
 } // namespace change_spool
 

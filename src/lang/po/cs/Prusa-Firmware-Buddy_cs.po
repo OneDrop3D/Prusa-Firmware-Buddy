@@ -13438,7 +13438,7 @@ msgstr "Cykly %d/%d, chyby %d, opakování %d"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing heard: %d"
-msgstr "Slyšené tření: %d"
+msgstr "Tření: %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -13446,7 +13446,7 @@ msgid ""
 "Rubbing heard: %d\n"
 "Mostly: %s"
 msgstr ""
-"Slyšené tření: %d\n"
+"Tření: %d\n"
 "Hlavně: %s"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp

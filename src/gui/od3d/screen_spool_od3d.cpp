@@ -4,7 +4,6 @@
 #include "confirm_od3d.hpp"
 #include "menu_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
-#include "page_mmu_speed_od3d.hpp" // measure::note_w
 #include "print_info_od3d.hpp"
 #include "value_editor_od3d.hpp"
 

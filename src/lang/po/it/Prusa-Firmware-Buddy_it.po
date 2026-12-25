@@ -13686,7 +13686,7 @@ msgstr "Cicli %d/%d, errori %d, tentativi %d"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing heard: %d"
-msgstr "Sfregamento sentito: %d"
+msgstr "Sfregamenti: %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -13694,7 +13694,7 @@ msgid ""
 "Rubbing heard: %d\n"
 "Mostly: %s"
 msgstr ""
-"Sfregamento sentito: %d\n"
+"Sfregamenti: %d\n"
 "Soprattutto: %s"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp

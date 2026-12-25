@@ -13759,7 +13759,7 @@ msgstr "Zyklen %d/%d, Fehler %d, Wdh. %d"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing heard: %d"
-msgstr "Reiben gehört: %d"
+msgstr "Reiben: %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -13767,7 +13767,7 @@ msgid ""
 "Rubbing heard: %d\n"
 "Mostly: %s"
 msgstr ""
-"Reiben gehört: %d\n"
+"Reiben: %d\n"
 "Meist: %s"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15913,7 +15913,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The MMU stays powered, but the printer no longer talks to it."
-msgstr "Die MMU bleibt an, aber der Drucker spricht nicht mehr mit ihr."
+msgstr "Die MMU bleibt an, spricht aber nicht mit dem Drucker."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Remove the USB drive from the printer"

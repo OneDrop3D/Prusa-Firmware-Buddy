@@ -31,13 +31,6 @@ void set(std::array<char, N> &out, const char *s) {
     out[i] = '\0';
 }
 
-/// Comme l'écran : le texte coupé en lignes
-template <size_t N>
-void set_wrapped(std::array<char, N> &out, const char *s, int max) {
-    set(out, s);
-    text::wrap(out.data(), max);
-}
-
 ui::Chrome chrome_of(ui::Text title, uint8_t tab = 2) {
     ui::Chrome ch { .title = title, .has_back = true, .nozzle = 24, .bed = 21, .chamber = 22, .network = &img::lan_16x16, .tab = tab };
     set(ch.clock, "19:43");
@@ -72,13 +65,13 @@ MmuSpeedModel example_speed(bool running) {
         m.cycle[3] = MmuSpeedModel::Cycle::running;
         m.cycle[4] = MmuSpeedModel::Cycle::none;
         set(m.time[4], "--");
-        set_wrapped(m.note, "Essai 4 sur 6, \xC3\xA0 110 mm/s. \xC2\xAB Annuler \xC2\xBB arr\xC3\xAAte apr\xC3\xA8s celui-ci.", measure::note_w);
+        set(m.note, "Essai 4 sur 6, \xC3\xA0 110 mm/s. \xC2\xAB Annuler \xC2\xBB arr\xC3\xAAte apr\xC3\xA8s celui-ci.");
     } else {
         set(m.time[5], "31.9");
         m.cycle[5] = MmuSpeedModel::Cycle::failed;
         set(m.time[6], "28.8");
         m.cycle[6] = MmuSpeedModel::Cycle::passed;
-        set_wrapped(m.note, "Pr\xC3\xA9" "chargez d'abord la bobine. Le MMU acc\xC3\xA9l\xC3\xA8re, puis garde la vitesse la plus rapide sans erreur, moins un cran (~4 min).", measure::note_w);
+        set(m.note, "Pr\xC3\xA9" "chargez d'abord la bobine. Le MMU acc\xC3\xA9l\xC3\xA8re, puis garde la vitesse la plus rapide sans erreur, moins un cran (~4 min).");
     }
     m.busy = running;
     set(m.slot, "Emplacement 2");
@@ -121,13 +114,13 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
             m.verdict = ui::tr(N_("Filament did not return to the MMU."));
             m.tone = style::Tone::warning;
             set(m.counts, "Cycles 8/25, erreurs 0, r\xC3\xA9" "essais 0");
-            set(m.rubs, "Frottement entendu : 0");
+            set(m.rubs, "Frottements : 0");
             set(m.note, "Apr\xC3\xA8s le cycle 8, le filament n'est pas revenu au MMU. D\xC3\xA9" "chargez-le.");
         } else {
             m.verdict = ui::tr(N_("The filament slips on the way in."));
             m.tone = style::Tone::warning;
             set(m.counts, "Cycles 25/25, erreurs 0, r\xC3\xA9" "essais 1");
-            set(m.rubs, "Frottement entendu : 4\nSurtout : Avance dans le tube");
+            set(m.rubs, "Frottements : 4\nSurtout : Avance dans le tube");
             set(m.note, "Conseil : remettez 95 mm/s (Prusa) dans Vitesse MMU.");
             m.speed = true;
         }
@@ -196,13 +189,12 @@ MmuUsbModel example_usb(bool front, bool writing) {
         m.step_count = 3;
     }
     if (writing) {
-        set_wrapped(m.state, "\xC3\x89" "criture et relecture : 42 %", measure::note_w);
+        set(m.state, "\xC3\x89" "criture et relecture : 42 %");
         m.bar = true;
         m.percent = 42;
     } else {
-        set_wrapped(m.state, front ? "Le chargeur du MMU ne r\xC3\xA9pond pas. D\xC3\xA9" "branchez et rebranchez son micro-USB, appuyez sur son bouton reset, puis R\xC3\xA9" "essayer."
-                                   : "Le MMU attend l'ordinateur.",
-            measure::note_w);
+        set(m.state, front ? "Le chargeur du MMU ne r\xC3\xA9pond pas. D\xC3\xA9" "branchez et rebranchez son micro-USB, appuyez sur son bouton reset, puis R\xC3\xA9" "essayer."
+                                   : "Le MMU attend l'ordinateur.");
     }
     m.tone = front && !writing ? style::Tone::danger : style::Tone::neutral;
     m.install = front;

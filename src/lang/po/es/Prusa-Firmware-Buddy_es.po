@@ -13692,7 +13692,7 @@ msgstr "Ciclos %d/%d, errores %d, reintentos %d"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing heard: %d"
-msgstr "Roce oído: %d"
+msgstr "Roces: %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -13700,7 +13700,7 @@ msgid ""
 "Rubbing heard: %d\n"
 "Mostly: %s"
 msgstr ""
-"Roce oído: %d\n"
+"Roces: %d\n"
 "Sobre todo: %s"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp

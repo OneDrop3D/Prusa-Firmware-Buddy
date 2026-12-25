@@ -13549,7 +13549,7 @@ msgstr "Cykle %d/%d, błędy %d, ponowienia %d"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing heard: %d"
-msgstr "Słyszane tarcie: %d"
+msgstr "Tarcia: %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -13557,7 +13557,7 @@ msgid ""
 "Rubbing heard: %d\n"
 "Mostly: %s"
 msgstr ""
-"Słyszane tarcie: %d\n"
+"Tarcia: %d\n"
 "Głównie: %s"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp

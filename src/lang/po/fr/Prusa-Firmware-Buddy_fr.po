@@ -13340,7 +13340,7 @@ msgstr "Cycles %d/%d, erreurs %d, réessais %d"
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing heard: %d"
-msgstr "Frottement entendu : %d"
+msgstr "Frottements : %d"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
@@ -13348,7 +13348,7 @@ msgid ""
 "Rubbing heard: %d\n"
 "Mostly: %s"
 msgstr ""
-"Frottement entendu : %d\n"
+"Frottements : %d\n"
 "Surtout : %s"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15463,7 +15463,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The MMU stays powered, but the printer no longer talks to it."
-msgstr "Le MMU reste alimenté, mais l'imprimante ne lui parle plus."
+msgstr "Le MMU reste alimenté, l'imprimante ne lui parle plus."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Remove the USB drive from the printer"

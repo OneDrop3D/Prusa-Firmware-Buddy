@@ -153,7 +153,7 @@ void ScreenMmuRub::enable(uint8_t tag, bool on, const char *reason) {
 void ScreenMmuRub::show_cycles() {
     // M7 : la durée à côté du nombre, d'après la durée d'un cycle mesurée par N4
     put(model.cycles, N_("%d cycles (~%d min)"), int(chosen_cycles), int(mr::minutes(chosen_cycles, mmu_speed::saved())));
-    mark(style::with_ring(mmu_rub_page::target(Tag::tag_cycles)));
+    mark(layout::footer);
 }
 
 void ScreenMmuRub::show() {
@@ -258,6 +258,9 @@ void ScreenMmuRub::show() {
 }
 
 void ScreenMmuRub::show_speed() {
+    for (const uint8_t tag : { Tag::tag_action, Tag::tag_cycles, Tag::tag_speed }) { // deux moitiés, ou trois colonnes
+        zones[tag].move(mmu_rub_page::target(tag, model.speed));
+    }
     ui::Zone &zone = zones[Tag::tag_speed];
     if (model.speed) {
         zone.Show();
@@ -267,7 +270,7 @@ void ScreenMmuRub::show_speed() {
         }
         zone.Hide();
     }
-    mark(style::with_ring(mmu_rub_page::target(Tag::tag_speed)));
+    mark(layout::footer);
 }
 
 void ScreenMmuRub::update() {
@@ -284,15 +287,14 @@ void ScreenMmuRub::update() {
         show();
         if (model.view == View::during && view == View::during && busy == shown_busy) {
             mark(mmu_rub_page::status); // le cycle, la phase, les appuis notés
-            mark(layout::note(MmuRubModel::note_lines)); // l'arrêt demandé, le 1er cycle
         } else {
             mark(mmu_rub_page::body);
-            mark(layout::note(MmuRubModel::note_lines));
         }
+        mark(note_slot(MmuRubModel::note_lines));
         if (busy != shown_busy) {
             shown_busy = busy;
             model.busy = busy; // « Annuler » pendant le test, « Démarrer » sinon
-            mark(style::with_ring(mmu_rub_page::target(Tag::tag_action)));
+            mark(layout::footer);
         }
         shown_stopping = stopping;
     }

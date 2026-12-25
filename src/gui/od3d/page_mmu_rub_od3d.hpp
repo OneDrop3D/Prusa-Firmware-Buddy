@@ -7,6 +7,7 @@
 #pragma once
 
 #include "layout_od3d.hpp"
+#include "page_calibrations_od3d.hpp" // measure_body
 #include "style_od3d.hpp"
 #include "ui_od3d.hpp"
 
@@ -42,7 +43,7 @@ struct MmuRubModel {
     std::array<char, 64> counts {}; ///< « Cycles 25/25, erreurs 0, réessais 1 », titre du panneau
     std::array<char, 24> slot {}; ///< « Bobine 2 », à droite du titre (relecture M10)
     std::array<PhaseLine, 3> phases {}; ///< entrée dans le sélecteur, arrivée à l'extrudeur, retour vers le MMU
-    std::array<char, 96> rubs {}; ///< « Frottement entendu : 4 », puis « Surtout : Retour vers le MMU » à la ligne
+    std::array<char, 96> rubs {}; ///< « Frottements : 4 », '\n', « Surtout : Retour au MMU » (à droite, sur la même ligne)
     // Toujours
     std::array<char, 160> note {}; ///< refus et ce qu'il faut faire, conseil, consigne
     style::Tone note_tone = style::Tone::neutral;
@@ -53,14 +54,14 @@ struct MmuRubModel {
 };
 
 namespace mmu_rub_page {
-    inline constexpr Rect16 body = layout::body(MmuRubModel::note_lines);
+    inline constexpr Rect16 body = measure_body(MmuRubModel::note_lines);
     /// Pendant le test : le cycle et la phase en haut, le gros bouton « J'entends frotter » dessous
     inline constexpr Rect16 status = layout::share_rows(body, { 1, 1 }, 0);
     inline constexpr Rect16 rub = layout::share_rows(body, { 1, 1 }, 1);
 
-    /// Le corps d'une cible : le gros bouton, puis les boutons du pied (l'action en bas à gauche)
-    constexpr Rect16 target(uint8_t tag) {
-        return tag == MmuRubModel::tag_rub ? rub : layout::footer_button(uint8_t(tag - MmuRubModel::tag_action));
+    /// Le corps d'une cible : le gros bouton, puis les boutons du pied, deux ou trois (speed : la note conseille « Vitesse MMU »)
+    constexpr Rect16 target(uint8_t tag, bool speed = false) {
+        return tag == MmuRubModel::tag_rub ? rub : layout::footer_button(uint8_t(tag - MmuRubModel::tag_action), speed ? 3 : 2);
     }
 } // namespace mmu_rub_page
 

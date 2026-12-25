@@ -974,14 +974,10 @@ namespace {
     }
 
     /// Ce texte tient-il en entier (deux lignes) à la place du titre ? (la même règle que ui::header)
-    bool notice_fits(const Notices::Text &text, Rect16 title) {
-        // Caractères de la ligne la plus longue (UTF-8 : « č » compte pour un, pas deux)
-        size_t longest = 0, chars = 0;
-        for (const char *p = text.data(); *p; ++p) {
-            chars = *p == '\n' ? 0 : chars + ((*p & 0xC0) != 0x80);
-            longest = std::max(longest, chars);
-        }
-        return title.Height() >= 2 * style::line_h(style::font_body) && longest * style::char_w(style::font_body) <= size_t(title.Width());
+    bool notice_fits(const Notices::Text &notice, Rect16 title) {
+        const char *const second = strchr(notice.data(), '\n');
+        return title.Height() >= 2 * style::line_h(style::font_body) && text::width(notice.data()) <= title.Width()
+            && (!second || text::width(second + 1) <= title.Width());
     }
 
     bool shows_band(const ui::Status &s) {

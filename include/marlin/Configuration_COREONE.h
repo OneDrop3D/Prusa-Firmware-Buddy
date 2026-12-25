@@ -738,7 +738,7 @@ static constexpr float EXTRUDER_SERVICE_MOVE_E_FACTOR = static_cast<float>(CALIB
  * Example: `M851 Z-5` with a CLEARANCE of 4  =>  9mm from bed to nozzle.
  *     But: `M851 Z+1` with a CLEARANCE of 2  =>  2mm from bed to nozzle.
  */
-#define Z_CLEARANCE_BEFORE_PROBING 5 // Z Clearance before first MBL probe
+#define Z_CLEARANCE_BEFORE_PROBING 2 // Z Clearance before first MBL probe. OneDrop3D: 5 at Prusa, the first point of each series took 2.6 s more
 #define Z_CLEARANCE_DEPLOY_PROBE 0 // Z Clearance for Deploy/Stow
 #define Z_CLEARANCE_BETWEEN_PROBES 0.3f // Z Clearance between probe points 1
 #define Z_CLEARANCE_MULTI_PROBE 0.3f // Z Clearance between multiple probes

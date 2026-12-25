@@ -289,7 +289,6 @@ static HSD_state st_yield_backref(heatshrink_decoder *hsd,
  * Returns NO_BITS on end of input, or if more than 15 bits are requested. */
 static uint16_t get_bits(heatshrink_decoder *hsd, uint8_t count) {
     uint16_t accumulator = 0;
-    int i = 0;
     if (count > 15) { return NO_BITS; }
     LOG("-- popping %u bit(s)\n", count);
 
@@ -299,7 +298,8 @@ static uint16_t get_bits(heatshrink_decoder *hsd, uint8_t count) {
         if (hsd->bit_index < (1 << (count - 1))) { return NO_BITS; }
     }
 
-    for (i = 0; i < count; i++) {
+    /* OneDrop3D: all the bits left in the byte at once instead of one by one. bit_index is the mask of the next bit */
+    while (count > 0) {
         if (hsd->bit_index == 0x00) {
             if (hsd->input_size == 0) {
                 LOG("  -- out of bits, suspending w/ accumulator of %u (0x%02x)\n",
@@ -314,23 +314,15 @@ static uint16_t get_bits(heatshrink_decoder *hsd, uint8_t count) {
             }
             hsd->bit_index = 0x80;
         }
-        accumulator <<= 1;
-        if (hsd->current_byte & hsd->bit_index) {
-            accumulator |= 0x01;
-            if (0) {
-                LOG("  -- got 1, accumulator 0x%04x, bit_index 0x%02x\n",
-                accumulator, hsd->bit_index);
-            }
-        } else {
-            if (0) {
-                LOG("  -- got 0, accumulator 0x%04x, bit_index 0x%02x\n",
-                accumulator, hsd->bit_index);
-            }
-        }
-        hsd->bit_index >>= 1;
+        const uint32_t left = 32 - __builtin_clz(hsd->bit_index);
+        const uint32_t taken = count < left ? count : left;
+        const uint32_t bits = hsd->current_byte & ((1u << left) - 1);
+        accumulator = (accumulator << taken) | (bits >> (left - taken));
+        hsd->bit_index >>= taken;
+        count -= taken;
     }
 
-    if (count > 1) { LOG("  -- accumulated %08x\n", accumulator); }
+    LOG("  -- accumulated %08x\n", accumulator);
     return accumulator;
 }
 

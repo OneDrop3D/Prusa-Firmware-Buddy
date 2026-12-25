@@ -11689,6 +11689,10 @@ msgid "Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers."
 msgstr "Hotovo: %d OK, chyby: %d, vynecháno: %d. Klepněte na test pro čísla."
 
 #: src/feature/od3d/live_od3d.hpp
+msgid "Bed cooling to %d°C: %d°C"
+msgstr "Chlazení podložky na %d°C: %d°C"
+
+#: src/feature/od3d/live_od3d.hpp
 msgid "Bed heating to %d°C: %d°C"
 msgstr "Ohřev podložky na %d°C: %d°C"
 

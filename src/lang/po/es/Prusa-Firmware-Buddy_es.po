@@ -11925,6 +11925,10 @@ msgstr ""
 "cifras."
 
 #: src/feature/od3d/live_od3d.hpp
+msgid "Bed cooling to %d°C: %d°C"
+msgstr "Base enfriando a %d°C: %d°C"
+
+#: src/feature/od3d/live_od3d.hpp
 msgid "Bed heating to %d°C: %d°C"
 msgstr "Base calentando a %d°C: %d°C"
 

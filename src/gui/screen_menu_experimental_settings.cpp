@@ -5,7 +5,6 @@
 #include "window_msgbox.hpp"
 #include "MItem_experimental_tools.hpp"
 #include <common/sys.hpp>
-#include <common/data_exchange.hpp>
 #include <config_store/store_instance.hpp>
 
 void ScreenMenuExperimentalSettings::clicked_return() {
@@ -38,7 +37,6 @@ void ScreenMenuExperimentalSettings::clicked_return() {
         Item<MI_LOADCELL_SCALE>().Store();
 #endif // HAS_LOADCELL()
 
-        data_exchange::set_thumb_guard(false); // OneDrop3D : redémarrage voulu, pas un plantage (audit du 25/12, B10)
         sys_reset();
     case Response::No:
         close_screen();

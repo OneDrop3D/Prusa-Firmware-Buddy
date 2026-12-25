@@ -9,7 +9,6 @@ static_assert(HAS_HT_HOTEND());
 #include <hotend_type.hpp>
 #include <lang/i18n.h>
 #include <sys.hpp>
-#include <common/data_exchange.hpp>
 #include <tool_index.hpp>
 #include <window_msgbox.hpp>
 
@@ -37,7 +36,6 @@ ScreenHotendTypeChanged::ScreenHotendTypeChanged()
             if (MsgBoxWarning(_(msg), Responses_YesNo) == Response::No) {
                 config_store().set_hotend_type_detected(PhysicalToolIndex::from_raw(0),
                     is_high_temp ? HotendType::stock_with_sock : HotendType::high_temp);
-                data_exchange::set_thumb_guard(false); // OneDrop3D : redémarrage voulu, pas un plantage (audit du 25/12, B10)
                 sys_reset();
             }
         },

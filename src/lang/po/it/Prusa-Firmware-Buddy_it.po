@@ -11915,6 +11915,10 @@ msgstr ""
 "Finito: %d OK, %d falliti, %d saltati. Tocca un test per i suoi numeri."
 
 #: src/feature/od3d/live_od3d.hpp
+msgid "Bed cooling to %d°C: %d°C"
+msgstr "Piano a %d°C in raffreddamento: %d°C"
+
+#: src/feature/od3d/live_od3d.hpp
 msgid "Bed heating to %d°C: %d°C"
 msgstr "Piano a %d°C: %d°C"
 

@@ -11,6 +11,10 @@
 
 namespace journal {
 
+/// OneDrop3D: a value read by a single instruction needs no lock (415 cycles, and a wait of several ms while another task writes the EEPROM)
+template <typename DataT>
+inline constexpr bool read_is_atomic = sizeof(DataT) <= 4 && alignof(DataT) == sizeof(DataT);
+
 template <StoreItemDataC DataT, auto backend, bool ram_only>
 struct JournalItemBase {
 protected:

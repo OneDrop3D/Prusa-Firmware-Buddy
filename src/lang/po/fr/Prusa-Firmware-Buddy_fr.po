@@ -11705,6 +11705,10 @@ msgid "Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers."
 msgstr "Terminé : %d OK, %d en échec, %d sautés. Touchez un test pour ses chiffres."
 
 #: src/feature/od3d/live_od3d.hpp
+msgid "Bed cooling to %d°C: %d°C"
+msgstr "Refroidissement du plateau à %d °C : %d °C"
+
+#: src/feature/od3d/live_od3d.hpp
 msgid "Bed heating to %d°C: %d°C"
 msgstr "Chauffe du plateau à %d °C : %d °C"
 

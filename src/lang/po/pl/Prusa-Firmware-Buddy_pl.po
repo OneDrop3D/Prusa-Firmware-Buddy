@@ -11800,6 +11800,10 @@ msgstr ""
 "Zakończono: %d OK, błędy: %d, pominięte: %d. Dotknij testu po liczby."
 
 #: src/feature/od3d/live_od3d.hpp
+msgid "Bed cooling to %d°C: %d°C"
+msgstr "Chłodzenie stołu do %d°C: %d°C"
+
+#: src/feature/od3d/live_od3d.hpp
 msgid "Bed heating to %d°C: %d°C"
 msgstr "Nagrzewanie stołu do %d°C: %d°C"
 

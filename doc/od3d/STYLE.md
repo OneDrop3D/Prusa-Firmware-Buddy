@@ -331,6 +331,30 @@ ScreenSettings::ScreenSettings(…)
   valeur, les touchers sont lus par rectangle) : `ValueEditor` (`value_editor_od3d.cpp`) ; avec cibles :
   `DemoSheet` (`screen_demo_od3d.cpp`). Feuille bloquante : la construire, puis `od3d::loop_until_closed_or_fsm()`.
 
+## 6 ter. Ce qui bouge (`od3d::motion`, `motion_od3d.hpp`)
+
+Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 80 ms, `medium` 140, `slow` 220 ; 16 mouvements et
+4 lumières au plus, sans allocation. Une page n'a **rien à faire** : les composants s'en chargent.
+
+| Quand | Ce qu'on voit | Qui | Octets par image |
+|---|---|---|---|
+| Autre onglet | le repère s'étire vers le nouvel onglet, puis se resserre | `tab_bar` | 4 320 au plus |
+| Interrupteur | une goutte : le bord de devant d'abord | `accessory` (listes de Prusa : `draw_switch`) | 1 944 |
+| Avancement | la barre, l'anneau et le chiffre avancent ensemble | `bar`, `spinner`, `percent` | les colonnes qui changent |
+| Réussi | la coche se trace | `tone_icon(ok)`, `steps`, `Accessory::check` | 768 |
+| Doigt levé, molette partie | la lumière s'en va une ligne sur quatre à la fois | `ui::Zone`, `MenuListBase` | le quart de la cible |
+| Feuille | elle monte du bas (`motion::rise`) ; fermée, la page revient de haut en bas | `ui::Sheet` | aucun de plus |
+| Filament qui avance ou recule | sa bobine tourne, dans un sens ou dans l'autre | `motion::turn(écran.moves(), carte, sens)` au LOOP | la bobine, toutes les 80 ms |
+
+- Un composant qui veut bouger : `motion::follow(What, rectangle, valeur, durée)` rend la valeur de l'instant ; le rectangle est
+  tout ce qu'il peint quand elle change. Un dessin entier est posé d'un coup ; une valeur changée doit être marquée par
+  l'écran, comme toujours.
+- Un dessin est animé s'il est fait sous un `motion::Drawing` (page, feuille, liste, en-tête, onglets) ; son propriétaire
+  appelle `motion::forget(this)` à sa destruction.
+- Un nouveau contact finit tout. Rien ne bouge si « Animations » est coupé (Réglages › Écran), si l'écran est éteint, ou si
+  l'impression a moins de 8 mouvements d'avance ; une image en retard de plus de 120 ms saute à la fin.
+- L'image finale est le dessin sans animation, point pour point : `banc/motion_test.cpp` le vérifie, coupures comprises.
+
 ## 7. Gabarits de page et règle du retour
 
 - Tout écran a l'en-tête de 40 px avec retour et la barre d'onglets ; exceptions : l'accueil (pas de retour), l'aperçu

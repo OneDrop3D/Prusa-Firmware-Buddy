@@ -116,6 +116,8 @@ public:
 
     static constexpr size_t scratch_size = 160;
 
+    uint8_t memo = 0; ///< à la page : une mesure faite une fois par dessin, pas à chaque bande (0 : pas encore faite)
+
     struct Work; ///< le décodeur des icônes et son tampon de lecture
     Work *work() const { return work_; } ///< nullptr : pas de place au bloc, le décodeur est sur la pile (chemin lent)
 

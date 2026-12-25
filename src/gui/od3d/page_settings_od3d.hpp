@@ -31,9 +31,18 @@ struct SettingsModel {
     uint8_t count = 0; ///< blocs de cette imprimante (sans MMU : 11, les suivants remontent d'une case)
 };
 
-/// Corps du bloc i (rangée par rangée) : le même pour le dessin et pour la cible
+/// Les corps des blocs, rangée par rangée, calculés à la compilation : le dessin les demande à chaque bande
+inline constexpr auto settings_blocks = [] {
+    std::array<Rect16, SettingsModel::max_blocks> r;
+    for (uint8_t i = 0; i < r.size(); ++i) {
+        r[i] = layout::cell(style::page, 3, 4, i, style::gap_s);
+    }
+    return r;
+}();
+
+/// Corps du bloc i : le même pour le dessin et pour la cible
 constexpr Rect16 settings_block(uint8_t i) {
-    return layout::cell(style::page, 3, 4, i, style::gap_s);
+    return settings_blocks[i];
 }
 
 /// Le contenu : le fond de la page et les blocs (l'en-tête et les onglets sont des fenêtres de l'écran)

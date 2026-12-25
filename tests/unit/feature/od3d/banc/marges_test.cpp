@@ -174,11 +174,10 @@ namespace {
         { "themes-", "\t«  »\tcentre", "la même coche" },
         { "stylo-", "surface de 103 × 145", "la feuille A5 est à l'échelle du plateau : elle s'arrête presque à son bord" },
         { "stylo-r5-", "surface de 105 × 150", "la même feuille sur le grand schéma" },
+        { "deplacer", "« Retrakce »", "tchèque, le mot le plus long des sept langues : 7 points au lieu de 8" },
+        { "avant-stylo", "{20, 73, 62, 34}", "le dessin du stylo, à la place de l'image du fichier" },
+        { "imprimer-images-en-attente", "« Clip cable / 0.2 mm »", "le nom ne bouge pas quand la durée arrive sur la 2e ligne" },
     };
-
-    /// Les familles de pages pas encore reprises au rythme commun : leurs défauts sont listés, sans échec. Qui reprend une
-    /// famille l'enlève d'ici ; rien ne s'y ajoute
-    constexpr std::string_view to_redo[] = { "avant-", "deplacer", "feuille-", "impression", "imprimer-", "patientez", "question-", "stylo-e7-calage", "stylo-placer-rond" };
 
     /// La maquette du 11/12 (page_demo_od3d) et les essais : pas des écrans de l'imprimante
     bool is_mockup(std::string_view page) {
@@ -266,7 +265,7 @@ namespace {
 
 void check_margins(const std::string &name, const Draw &draw) {
     const std::string page = name.substr(name.find("page-") + 5);
-    const bool strict = !is_mockup(page) && std::none_of(std::begin(to_redo), std::end(to_redo), [&page](std::string_view f) { return page.starts_with(f); });
+    const bool strict = !is_mockup(page);
     std::ofstream f(std::string(OD3D_BANC_DIR) + "/" + name + ".marges.txt");
     for (const Defect &d : defects_of(draw)) {
         const auto *w = std::find_if(std::begin(wanted), std::end(wanted), [&](const auto &k) { return page.starts_with(k.page) && d.line.find(k.part) != std::string::npos; });

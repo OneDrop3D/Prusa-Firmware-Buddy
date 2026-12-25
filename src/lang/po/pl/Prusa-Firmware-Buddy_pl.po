@@ -15433,7 +15433,7 @@ msgstr "Szpula %s zamiast %s"
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
 msgid "Spool %d: %s instead of %s"
-msgstr "Szpula %d: %s zamiast %s"
+msgstr "Szpula %d: %s, nie %s"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

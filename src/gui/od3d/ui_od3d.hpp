@@ -145,7 +145,6 @@ struct ValueSpec {
     Tone tone = Tone::neutral;
     bool big = false; ///< valeur en font_value (sinon font_title)
     Accessory accessory = Accessory::none;
-    bool accessory_on_value = false; ///< l'accessoire sur la ligne de la valeur, l'étiquette sur toute la largeur
     Look look = Look::card;
 };
 /// Une valeur précédée de son icône, dans une ligne d'icon_values

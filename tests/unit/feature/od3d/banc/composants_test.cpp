@@ -298,9 +298,6 @@ TEST_CASE("od3d banc: socle-2 components") {
             ui::button(c, layout::column(r, 3, i), { .label = ui::raw(labels[i]), .look = ui::Look::card }, ui::State { .focused = i == 1 });
         }
     });
-    p.cell("valeur, interrupteur sur la valeur", 220, style::h_tile, [](ui::Canvas &c, Rect16 r) {
-        ui::value(c, r, { .label = ui::raw("Absorption de chaleur du plateau"), .value = ui::raw("Oui"), .accessory = ui::Accessory::toggle_on, .accessory_on_value = true }, {});
-    });
     p.cell("valeurs a icones", 220, style::line_h(style::font_body), [](ui::Canvas &c, Rect16 r) {
         const ui::IconValue items[] = { { &img::nozzle_16x16, ui::raw("215\xC2\xB0") }, { &img::heatbed_16x16, ui::raw("60\xC2\xB0") }, { &img::enclosure_16x16, ui::raw("--\xC2\xB0") } };
         ui::icon_values(c, r, items, style::text_soft, Align_t::CenterTop());

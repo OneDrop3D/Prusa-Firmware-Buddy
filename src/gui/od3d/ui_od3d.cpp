@@ -490,7 +490,6 @@ int16_t value_lines(Canvas &c, Rect16 r, const ValueSpec &spec, const Skin &s, b
     const style::FontRole first = label_h ? style::font_body : vf;
     const int middle = style::middle(r, label_h + vh + sub_h, first, sub_h ? style::font_body : vf);
     const int y = centred ? middle : std::min<int>(middle, r.Top() + style::pad_s - style::ink_top(first));
-    const int label_w = spec.accessory_on_value ? w + acc_w : w; // l'accessoire sur la ligne de la valeur : l'étiquette entière
     const bool off = s.fg == style::text_faint;
     if (label_h) {
         int lx = x;
@@ -501,13 +500,13 @@ int16_t value_lines(Canvas &c, Rect16 r, const ValueSpec &spec, const Skin &s, b
             skin_icon(c, point_i16_t { int16_t(x), int16_t(y + (lh - spec.icon->h) / 2) }, *spec.icon, s);
             lx += spec.icon->w + style::pad_s;
         }
-        label(c, line_at(lx, y, label_w - (lx - x), style::font_body), spec.label, style::font_body, s.fg_soft);
+        label(c, line_at(lx, y, w - (lx - x), style::font_body), spec.label, style::font_body, s.fg_soft);
     }
     const int vy = y + label_h;
     label(c, line_at(x, vy, w, vf), spec.value, vf, off ? style::text_faint : spec.tone != Tone::neutral ? style::tone_text(spec.tone) : style::text_strong);
     label(c, line_at(x, vy + vh, w, style::font_body), spec.sub, style::font_body, off ? style::text_faint : style::text_soft);
     if (acc_w) {
-        const int ay = spec.accessory_on_value ? vy + vh - vh / 2 : r.Top() + r.Height() / 2;
+        const int ay = r.Top() + r.Height() / 2;
         accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - style::pad - accessory_w(spec.accessory)), int16_t(ay) }, spec.accessory, State { .disabled = off });
     }
     return int16_t(vy + vh + sub_h - r.Top());

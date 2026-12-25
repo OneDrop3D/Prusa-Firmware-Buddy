@@ -15577,7 +15577,7 @@ msgstr "Bobina %s en vez de %s"
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format
 msgid "Spool %d: %s instead of %s"
-msgstr "Bobina %d: %s en vez de %s"
+msgstr "Bobina %d: %s, no %s"
 
 #: src/gui/od3d/screen_files_od3d.cpp
 #, c-format

@@ -72,10 +72,10 @@ namespace {
     /// Haut d'une carte : l'icône et l'étiquette à pad_s du bord, la valeur dessous. Rend le bas de l'encre de la valeur
     int16_t reading(ui::Canvas &c, Rect16 r, const img::Resource &icon, const ui::Text &label, const ui::Text &value, style::FontRole font, const ui::Skin &s) {
         const Rect16 in = layout::before(layout::after(r, style::pad, 0), style::pad_s, 0);
-        const Rect16 head(in.Left(), int16_t(r.Top() + style::pad_s), in.Width(), style::icon);
+        const Rect16 head(in.Left(), int16_t(r.Top() + style::pad_s), in.Width(), style::line_h(style::font_body)); // la queue du « g » dépasse l'icône
         c.icon(head.TopLeft(), icon, s.icon);
         ui::label(c, layout::after(head, style::icon, style::pad_s), label, style::font_body, s.fg_soft);
-        const int16_t ink = int16_t(head.Top() + head.Height() + style::gap_s + style::line_w);
+        const int16_t ink = int16_t(head.Top() + style::icon + style::gap_s + style::line_w);
         ui::label(c, Rect16(in.Left(), int16_t(ink - style::ink_top(font)), in.Width(), style::line_h(font)), value, font, s.fg == style::text_faint ? style::text_faint : style::text_strong);
         return int16_t(ink - style::ink_top(font) + style::ink_bottom(font));
     }

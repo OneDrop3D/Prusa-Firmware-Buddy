@@ -175,7 +175,7 @@ PreviewExample example_preview() {
     p.m.grams = ui::raw("31 g");
     p.m.meters = ui::raw("10.4 m");
     const spool::Look looks[] = { white, green, red, blue, black };
-    static const char *const labels[] = { "1 \xC2\xB7 PLA", "2 \xC2\xB7 PETG", "3 \xC2\xB7 PLA", "4 \xC2\xB7 PLA-CF", "5 \xC2\xB7 ASA" };
+    static const char *const labels[] = { "1 PLA", "2 PETG", "3 PLA", "4 PLA-CF", "5 ASA" };
     static const char *const grams[] = { "12 g", "8 g", "6 g", "3 g", "2 g" };
     const std::optional<Color> file[] = { Color::from_raw(0xFFFFFF), Color::from_raw(0x00B050), std::nullopt, Color::from_raw(0x2060E0), Color::from_raw(0x000000) }; // style: couleurs de PrusaSlicer d'exemple
     for (uint8_t k = 0; k < 5; ++k) {
@@ -201,7 +201,7 @@ PreviewExample example_preview_no_usb() {
     p.m.duration = ui::raw("2 h 14");
     p.m.grams = ui::raw("38 g");
     p.m.meters = ui::raw("12.6 m");
-    p.m.slots[0] = { .look = white, .label = ui::raw("1 \xC2\xB7 PLA"), .grams = ui::raw("38 g") };
+    p.m.slots[0] = { .look = white, .label = ui::raw("1 PLA"), .grams = ui::raw("38 g") };
     p.m.slot_count = 1;
     p.m.slot_rows = 1;
     alert(p, "Bobine PLA au lieu de PETG");

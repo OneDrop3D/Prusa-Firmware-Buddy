@@ -1170,10 +1170,8 @@ void ScreenPreview::fill_slots() {
         const Slot slot = Slot::read(s);
         if (tools_seen <= 1) {
             strlcpy(slot_labels[k].data(), slot.material.data(), slot_labels[k].size()); // PAGES-17 : seule bobine, comme l'accueil
-        } else if (used > model.slot_rows) {
-            snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d %s", s + 1, slot.material.data()); // deux colonnes : « 7 PLA »
         } else {
-            snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d%s%s", s + 1, dot, slot.material.data());
+            snprintf(slot_labels[k].data(), slot_labels[k].size(), "%d %s", s + 1, slot.material.data()); // « 7 PLA », comme l'accueil
         }
         print_info::format_grams(info.grams[t], slot_grams[k].data(), slot_grams[k].size());
         if (char *space = strchr(slot_grams[k].data(), ' '); space && used > model.slot_rows) {

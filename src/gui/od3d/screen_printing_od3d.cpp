@@ -858,8 +858,9 @@ void ScreenPrinting::update() {
 }
 
 void ScreenPrinting::reprint() {
-    // Le bouton prend la place de « Pause » à la seconde où l'impression finit : la question d'abord
-    if (!confirm(_("Print again?\nRemove the finished print first."), style::Tone::warning, ui::tr(N_("Print now")), ui::tr(N_("Not now")))
+    // Le bouton prend la place de « Pause » à la seconde où l'impression finit : la question d'abord. Un tracé au stylo a son guide, qui
+    // pose les siennes avant de bouger
+    if ((!model.pen && !confirm(_("Print again?\nRemove the finished print first."), style::Tone::warning, ui::tr(N_("Print now")), ui::tr(N_("Not now"))))
         || (state != PrintState::printed && state != PrintState::stopped) || !accelerometer_off_nozzle()) {
         return;
     }

@@ -319,6 +319,14 @@ List example_filaments(bool load) {
     return l;
 }
 
+/// « Préchauffer » : « Refroidir » juste sous « Retour »
+List example_preheat() {
+    List l = example_filaments(true);
+    l.chrome = chrome_of(ui::tr(N_("Preheating")), ui::no_tab);
+    l.items.insert(l.items.begin() + 1, line(&img::temperature_16x16, ui::tr(N_("Cool down")), ui::Accessory::none));
+    return l;
+}
+
 List example_preset() {
     List l { .chrome = chrome_of(ui::raw("Filament PLA"), 3) };
     using A = ui::Accessory;
@@ -360,4 +368,5 @@ TEST_CASE("od3d banc: workshop measures (T106)") {
     banc::page("filaments", list_page, example_filaments(false));
     banc::page("filament-pla", list_page, example_preset());
     banc::page("matiere-a-charger", list_page, example_filaments(true));
+    banc::page("prechauffage", list_page, example_preheat());
 }

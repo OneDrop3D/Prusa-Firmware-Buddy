@@ -105,13 +105,13 @@ private:
 
     static constexpr auto items = std::to_array<DynamicIndexMappingRecord<Item>>({
         { Item::return_, DynamicIndexMappingType::optional_item },
+            { Item::cooldown, DynamicIndexMappingType::optional_item }, // OneDrop3D (25/12) : en haut, il fallait faire défiler toute la liste
 #if HAS_ANFC()
             { Item::from_openprinttag, DynamicIndexMappingType::optional_item },
 #endif
             { Item::filament_section, DynamicIndexMappingType::dynamic_section },
             { Item::adhoc_filament },
             { Item::show_all, DynamicIndexMappingType::optional_item },
-            { Item::cooldown, DynamicIndexMappingType::optional_item },
     });
 
 private:
@@ -272,7 +272,7 @@ void WindowMenuPreheat::setup_item(ItemVariant &variant, int index) {
         const auto callback = [] {
             marlin_client::FSM_response(PhasesPreheat::user_temp_selection, Response::Cooldown);
         };
-        variant.emplace<WindowMenuCallbackItem>(_(get_response_text(Response::Cooldown)), callback, &img::temperature_16x16); // OneDrop3D : tuile G
+        variant.emplace<WindowMenuCallbackItem>(_("Cool down"), callback, &img::temperature_16x16); // OneDrop3D : tuile G, le mot de l'écran Températures
         break;
     }
 

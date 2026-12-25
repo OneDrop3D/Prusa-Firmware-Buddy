@@ -300,15 +300,16 @@ struct PaLinesModel {
     static constexpr uint8_t max_lines = 15;
     ui::Chrome chrome {};
     ui::Text help {};
-    std::array<ui::Text, max_lines> lines {}; ///< « 3: K 0.035 »
+    std::array<ui::Text, max_lines> lines {}; ///< « 3\nK 0.0350 » (ui::raw)
     uint8_t count = 0;
     uint8_t saved = 0xff; ///< la ligne du K enregistré (selected)
 };
-inline constexpr uint8_t pa_help_lines = 4;
-/// La ligne i, en colonnes de 5 comme sur le plateau (1 à 5, puis 6 à 10…)
+inline constexpr uint8_t pa_help_lines = 3;
+/// La ligne i, par rangées de 5 : chaque rangée finit au trait long du motif (5, 10, 15)
 constexpr Rect16 pa_line(uint8_t i) {
-    return layout::cell(layout::below(style::page, pa_help_lines * style::line_h(style::font_body)), 3, 5, uint8_t(i % 5 * 3 + i / 5), style::gap_s);
+    return layout::cell(layout::below(style::page, pa_help_lines * style::line_h(style::font_body)), 5, 3, i);
 }
+static_assert(pa_line(0).Height() >= style::h_row + style::ring && pa_line(0).Width() - 2 * style::pad_s >= text::width("K 0.0350"), "une ligne se touche au doigt : 44 px, 8 mm");
 void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m);
 
 // ---- Assistant de calibration ----

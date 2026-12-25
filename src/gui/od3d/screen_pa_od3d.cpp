@@ -546,7 +546,7 @@ ScreenPaLines::ScreenPaLines(uint8_t slot, std::index_sequence<I...>)
             zones[i].enable(false);
             continue;
         }
-        snprintf(line_text[i].data(), line_text[i].size(), "%u: K %.4f", unsigned(i + 1), double(run.k[i])); // DESIGN-36
+        snprintf(line_text[i].data(), line_text[i].size(), "%u\nK %.4f", unsigned(i + 1), double(run.k[i]));
         model.lines[i] = ui::raw(line_text[i].data());
         const bool saved = rec.has_k() && rec.k_e4 == pa::k_to_e4(run.k[i]);
         if (saved) {

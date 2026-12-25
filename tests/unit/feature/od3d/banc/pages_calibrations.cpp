@@ -398,7 +398,7 @@ void pas() {
     l.help = ui::raw(keep(say(N_("Line 1 is at the front; count the ticks right of each line (long tick = 5). Pick the line with the most even width.")), pa_help_lines));
     static std::array<std::array<char, 20>, 15> texts;
     for (uint8_t i = 0; i < l.count; ++i) {
-        snprintf(texts[i].data(), texts[i].size(), "%u: K %.4f", unsigned(i + 1), 0.005 * (i + 1));
+        snprintf(texts[i].data(), texts[i].size(), "%u\nK %.4f", unsigned(i + 1), 0.005 * (i + 1));
         l.lines[i] = ui::raw(texts[i].data());
     }
     l.chrome.focus = tag_body + 6;

@@ -38,6 +38,13 @@ namespace {
         }
     }
 
+    /// La 2e ligne d'un tampon (après le premier '\n'), vide sans elle
+    const char *second_line(const char *s) {
+        while (*s && *s++ != '\n') {
+        }
+        return s;
+    }
+
     /// r sans pad à gauche ni à droite : où sont les textes d'une carte
     Rect16 sides(Rect16 r) {
         return layout::before(layout::after(r, style::pad, 0), style::pad, 0);
@@ -318,10 +325,18 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
 }
 
 void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m) {
+    constexpr int16_t number_h = style::line_h(style::font_title);
+    constexpr int16_t dy = style::middle(pa_line(0), number_h + lh, style::font_title, style::font_body) - pa_line(0).Top();
     c.background(ui::Ground::page);
     ui::note(c, layout::top(style::page, pa_help_lines * lh), m.help, style::Tone::neutral, pa_help_lines);
     for (uint8_t i = 0; i < std::min<uint8_t>(m.count, PaLinesModel::max_lines); ++i) {
-        ui::button(c, pa_line(i), { .label = m.lines[i], .look = i == m.saved ? ui::Look::selected : ui::Look::card }, ui::state(m.chrome.focus, uint8_t(tag_body + i)));
+        // Le numéro compté sur la plaque, en gras ; son K dessous
+        const Rect16 r = pa_line(i);
+        const ui::Look look = i == m.saved ? ui::Look::selected : ui::Look::card;
+        const ui::State st = ui::state(m.chrome.focus, uint8_t(tag_body + i));
+        ui::button(c, r, { .look = look }, st);
+        ui::label(c, Rect16(r.Left(), int16_t(r.Top() + dy), r.Width(), number_h), m.lines[i], style::font_title, style::text_strong, Align_t::Center());
+        ui::label(c, Rect16(r.Left(), int16_t(r.Top() + dy + number_h), r.Width(), lh), ui::raw(second_line(m.lines[i].chars)), style::font_body, ui::skin(look, st, c.ground()).fg_soft, Align_t::Center());
     }
 }
 

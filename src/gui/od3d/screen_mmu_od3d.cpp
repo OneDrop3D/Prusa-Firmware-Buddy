@@ -62,6 +62,7 @@ namespace {
         cut_pressure_advance,
         cut_settings,
         cut_info,
+        cut_unload,
 #else
         cut_filament, ///< INDX : le menu Filament de Prusa
 #endif
@@ -210,6 +211,7 @@ ScreenMMU::ScreenMMU(std::index_sequence<I...>)
     model.shortcuts[cut_pressure_advance] = { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")) };
     model.shortcuts[cut_settings] = { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")) }; // comme la page qu'elle ouvre (« Réglages MMU ») ; « Einstellungen » ne tient pas ici
     model.shortcuts[cut_info] = { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")) };
+    model.shortcuts[cut_unload] = { &img::nozzle_16x16, &style::tile_heat, ui::tr(N_("Unload")), ui::raw(unload_text.data()) };
 #else
     // INDX : Charger tout, Décharger tout, Changer tout, les têtes une à une (menu de Prusa)
     model.shortcuts[cut_filament] = { &img::spool_16x16, &style::tile_filament, ui::tr(N_("Filament")) };
@@ -230,6 +232,10 @@ void ScreenMMU::enable_shortcut(uint8_t i, bool on, const char *reason) {
     zones[ShelfModel::tag_shortcut0 + i].enable(on, reason); // repeinte si elle change
 }
 
+uint8_t ScreenMMU::loaded_card() const {
+    return uint8_t(std::find_if(model.cards.begin(), model.cards.begin() + model.tools, [](const ShelfModel::Card &k) { return k.loaded; }) - model.cards.begin());
+}
+
 void ScreenMMU::update() {
     turn_spool(*this, model, false);
     if (GetFirstDialog()) {
@@ -248,6 +254,22 @@ void ScreenMMU::update() {
             : any_spool                                                  ? ui::why::busy
                                                                          : ui::why::choose_filament);
     enable_shortcut(cut_pressure_advance, pa_slot().has_value(), ui::why::choose_filament);
+    // « Décharger » la bobine de la buse, celle que l'anneau montre : les conditions du bouton de sa fiche
+    const uint8_t loaded = loaded_card();
+    const bool any_loaded = loaded < model.tools, reachable = any_loaded && spool_reachable(loaded);
+    if (loaded != named) {
+        named = loaded;
+        StringViewUtf8Parameters<4> params;
+        if (any_loaded && model.tools == 1) {
+            strlcpy(unload_text.data(), model.cards[loaded].material.data(), unload_text.size()); // une seule bobine n'a pas de numéro
+        } else {
+            (any_loaded ? _("Spool %d").formatted(params, loaded + 1) : _("No spool")).copyToRAM(unload_text);
+        }
+        mark(shelf::shortcut(cut_unload, cut_count));
+    }
+    enable_shortcut(cut_unload, reachable && atelier::machine_free(), !atelier::can_run() ? ui::why::printing : !any_loaded ? N_("No spool in\nthe nozzle")
+            : reachable                                                                                                     ? ui::why::busy
+                                                                                                                            : ui::why::mmu);
 #else
     // INDX : le menu Filament de Prusa (charger, décharger, changer tout) n'a pas de garde : pas pendant une impression
     enable_shortcut(cut_filament, atelier::can_run(), ui::why::printing);
@@ -291,6 +313,11 @@ void ScreenMMU::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             break;
         case cut_info:
             open_screen<ScreenMenuMMUInfo>();
+            break;
+        case cut_unload:
+            if (const uint8_t slot = loaded_card(); slot < model.tools) {
+                atelier::run(Op::unload, slot); // vérifie encore tout, comme depuis la fiche
+            }
             break;
 #else
         case cut_filament:

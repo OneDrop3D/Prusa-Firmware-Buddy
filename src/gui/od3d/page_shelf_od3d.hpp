@@ -60,7 +60,7 @@ void draw_spool_map(ui::Canvas &c, const SpoolMapModel &m);
 
 struct ShelfModel {
     static constexpr uint8_t max_cards = 8; ///< INDX : 8 têtes (VirtualToolIndex::count)
-    static constexpr uint8_t max_shortcuts = 5; ///< trois colonnes, deux rangées
+    static constexpr uint8_t max_shortcuts = 6; ///< trois colonnes, deux rangées
     enum Tag : uint8_t { tag_card0 = 0, tag_shortcut0 = max_cards };
 
     struct Card {

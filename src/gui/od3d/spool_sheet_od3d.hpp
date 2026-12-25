@@ -15,4 +15,8 @@ namespace od3d {
 /// under_model : la page de l'écran migré dessous (ses coins arrondis la laissent voir) ; nullptr : le fond illustré
 void open_sheet(uint8_t index, ui::Paint under = nullptr, const void *under_model = nullptr);
 
+/// Cet emplacement peut être chargé ou déchargé : le MMU répond ; sans MMU activé, la seule bobine (INDX : chaque tête). Le
+/// bouton principal de la fiche et « Décharger » de l'étagère
+bool spool_reachable(uint8_t index);
+
 } // namespace od3d

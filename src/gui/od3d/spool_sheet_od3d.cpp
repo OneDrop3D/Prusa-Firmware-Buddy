@@ -228,12 +228,9 @@ namespace {
         const bool mmu = atelier::mmu_active();
         const bool idle = atelier::can_run();
         const bool free_now = atelier::machine_free(); // MMU-1 : ni l'assistant de calibration, ni un G-code en cours
-        // Sans MMU actif, seul le premier emplacement existe : chargement et déchargement de Prusa sans MMU
-        // BOB-6 : MMU activé mais pas prêt (mise à jour USB du MMU, démarrage) : le chemin sans MMU échouerait
-        const bool reachable = mmu || (!atelier::mmu_enabled() && (HAS_TOOLCHANGER() || index == 0) && VirtualToolIndex::from_raw(index).is_enabled());
         // « Insérer » et « Changer » passent par l'assistant, qui décharge d'abord la buse (retour du 16/12)
         const bool mmu_ready = mmu && free_now;
-        a[Tag::tag_main].enabled = main_choice == Choice::insert ? mmu_ready : free_now && reachable;
+        a[Tag::tag_main].enabled = main_choice == Choice::insert ? mmu_ready : free_now && spool_reachable(index);
         // Pendant une impression, le grand bouton dit lui-même quand il servira (sans attendre qu'on le touche)
         if (const ui::Text label = idle ? ui::tr(main_label) : ui::raw(locked_text.data()); !(label == a[Tag::tag_main].label)) {
             a[Tag::tag_main].label = label;
@@ -459,6 +456,12 @@ namespace {
     }
 
 } // namespace
+
+bool spool_reachable(uint8_t index) {
+    // Sans MMU actif, seul le premier emplacement existe : chargement et déchargement de Prusa sans MMU
+    // BOB-6 : MMU activé mais pas prêt (mise à jour USB du MMU, démarrage) : le chemin sans MMU échouerait
+    return atelier::mmu_active() || (!atelier::mmu_enabled() && (HAS_TOOLCHANGER() || index == 0) && VirtualToolIndex::from_raw(index).is_enabled());
+}
 
 void open_sheet(uint8_t index, ui::Paint under, const void *under_model) {
     Choice choice;

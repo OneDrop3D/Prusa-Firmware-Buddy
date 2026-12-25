@@ -17734,3 +17734,20 @@ msgstr "Réglages"
 #: src/gui/od3d/screen_home_od3d.cpp
 msgid "At target"
 msgstr "Stables"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "No spool"
+msgstr "Buse vide"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Spool %d"
+msgstr "Bobine %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"No spool in\n"
+"the nozzle"
+msgstr ""
+"Pas de bobine\n"
+"dans la buse"

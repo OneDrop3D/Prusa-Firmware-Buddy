@@ -38,9 +38,14 @@ private:
 
     void update();
     void enable_shortcut(uint8_t i, bool on, const char *reason); ///< reason : pourquoi il est éteint (ui::Zone::enable)
+    uint8_t loaded_card() const; ///< la bobine de la buse, celle que l'anneau montre ; model.tools : aucune (ou pas sûre)
 
     Header header;
     ShelfModel model;
+#if HAS_MMU2()
+    std::array<char, 24> unload_text {}; ///< sous « Décharger » : « Bobine 2 », la matière d'une seule bobine, « Buse vide »
+    uint8_t named = UINT8_MAX; ///< la bobine que ce texte nomme (loaded_card) ; UINT8_MAX : pas encore écrit
+#endif
     ui::Zone zones[ShelfModel::max_cards + ShelfModel::max_shortcuts]; ///< cartes, puis raccourcis
     TabBar tabs;
 };

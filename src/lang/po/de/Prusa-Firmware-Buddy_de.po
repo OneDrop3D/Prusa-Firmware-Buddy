@@ -18181,3 +18181,20 @@ msgstr "Setup"
 #: src/gui/od3d/screen_home_od3d.cpp
 msgid "At target"
 msgstr "Stabil"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "No spool"
+msgstr "Düse leer"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Spool %d"
+msgstr "Spule %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"No spool in\n"
+"the nozzle"
+msgstr ""
+"Keine Spule\n"
+"in der Düse"

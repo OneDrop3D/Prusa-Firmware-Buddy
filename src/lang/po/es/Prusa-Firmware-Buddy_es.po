@@ -18111,3 +18111,20 @@ msgstr "Ajustes"
 #: src/gui/od3d/screen_home_od3d.cpp
 msgid "At target"
 msgstr "Listo"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "No spool"
+msgstr "Sin bobina"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Spool %d"
+msgstr "Bobina %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"No spool in\n"
+"the nozzle"
+msgstr ""
+"No hay bobina\n"
+"en la boquilla"

@@ -815,7 +815,16 @@ TEST_CASE("Reader: Error in long, discard") {
 TEST_CASE("Reader CRC: incorrect before gcode") {
     AnyGcodeFormatReader reader("test_bad_crc_intro.bgcode");
     REQUIRE(reader.is_open());
-    REQUIRE(reader.get()->stream_gcode_start() == IGcodeReader::Result_t::RESULT_CORRUPT);
+    // OneDrop3D: only a thumbnail is damaged. It is not checked any more, the G-code still is, block after block
+    REQUIRE(reader.get()->stream_gcode_start() == IGcodeReader::Result_t::RESULT_OK);
+
+    char buffer[128];
+    IGcodeReader::Result_t result = IGcodeReader::Result_t::RESULT_OK;
+    while (result == IGcodeReader::Result_t::RESULT_OK) {
+        size_t size = sizeof buffer;
+        result = stream_get_block(*reader, buffer, size);
+    }
+    REQUIRE(result == IGcodeReader::Result_t::RESULT_EOF);
 }
 
 TEST_CASE("Reader CRC: incorrect on first gcode") {

@@ -1310,7 +1310,6 @@ void Temperature::isr() {
 
       #if TEMP_BED_RESIDENCY_TIME > 0
         millis_t residency_start_ms = 0;
-        bool first_loop = true;
         // OneDrop3D (08/12) : « Absorption de chaleur › Plateau » coupée : pas de stabilisation (heat_soak_od3d.hpp)
         const millis_t bed_residency_ms = od3d::heat_soak::residency_ms(TEMP_BED_RESIDENCY_TIME, od3d::heat_soak::off(), od3d::heat_soak::bed_off);
         // Loop until the temperature has stabilized
@@ -1375,8 +1374,7 @@ void Temperature::isr() {
           if (!residency_start_ms) {
             // Start the TEMP_BED_RESIDENCY_TIME timer when we reach target temp for the first time.
             if (temp_diff < TEMP_BED_WINDOW) {
-              residency_start_ms = now;
-              if (first_loop) residency_start_ms += bed_residency_ms;
+              residency_start_ms = now; // OneDrop3D: a bed already hot waited twice as long (10 s) as one that has just heated up
             }
           }
           else if (temp_diff > TEMP_BED_HYSTERESIS) {
@@ -1396,10 +1394,6 @@ void Temperature::isr() {
             old_temp = temp;
           }
         }
-
-        #if TEMP_BED_RESIDENCY_TIME > 0
-          first_loop = false;
-        #endif
 
       } while (wait_for_heatup && TEMP_BED_CONDITIONS);
 

@@ -75,7 +75,16 @@ IGcodeReader::Result_t PrusaPackGcodeReader::read_block_header(BlockHeader &bloc
     // (and no, we don't want to have a static buffer allocated all the time).
     constexpr size_t crc_buffer_size = 128;
     std::byte crc_buffer[crc_buffer_size];
-    auto res = read_next_block_header(*file, file_header, block_header, check_crc ? crc_buffer : nullptr, check_crc ? crc_buffer_size : 0);
+    auto res = read_next_block_header(*file, file_header, block_header, nullptr, 0);
+    // OneDrop3D: thumbnails are most of what precedes the G-code (150 to 250 KB): checking them delayed every print by 0.5 to 0.9 s,
+    // and a damaged picture prints nothing
+    if (res == bgcode::core::EResult::Success && check_crc && !is_of_type(block_header, bgcode::core::EBlockType::Thumbnail)) {
+        res = verify_block_checksum(*file, file_header, block_header, crc_buffer, crc_buffer_size);
+        // return to payload position after checksum verification
+        if (fseek(file, block_header.get_position() + static_cast<long>(block_header.get_size()), SEEK_SET) != 0) {
+            res = bgcode::core::EResult::ReadError;
+        }
+    }
     if (res == bgcode::core::EResult::ReadError && feof(file)) {
         // END of file reached, end
 #if HAS_E2EE_SUPPORT()

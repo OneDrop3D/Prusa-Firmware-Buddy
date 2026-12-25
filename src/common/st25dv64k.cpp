@@ -266,12 +266,9 @@ void try_fix_if_needed(const i2c::Result &result) {
         return i2c::Result::ok;
     }
 
-    i2c::Result result = user_write_address_without_lock(eeprom_get_write_address(cmd), address);
-    if (result == i2c::Result::ok) {
-        result = i2c::Receive(*i2c_handle_eeprom, std::to_underlying(eeprom_get_read_address(cmd)), static_cast<uint8_t *>(pdata), size, HAL_MAX_DELAY);
-    }
-
-    return result;
+    // OneDrop3D: address and data in one exchange, like verify_memory(). The address was sent as a write, followed by the 5 ms wait
+    // of a write cycle although nothing is written: 4 to 6 s of the startup, spent reading the settings
+    return i2c::Mem_Read_16bit_Addr(*i2c_handle_eeprom, std::to_underlying(eeprom_get_read_address(cmd)), address, static_cast<uint8_t *>(pdata), size, HAL_MAX_DELAY);
 }
 
 [[nodiscard]] i2c::Result user_read_bytes(EepromCommand cmd, uint16_t address, void *pdata, uint16_t size) {

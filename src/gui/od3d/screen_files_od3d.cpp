@@ -7,6 +7,7 @@
 #include "layout_od3d.hpp"
 #include "perf_od3d.hpp"
 #include "sleep_gui_od3d.hpp"
+#include "spinner_od3d.hpp"
 #include "spool_draw.hpp"
 #include "spool_sheet_od3d.hpp"
 #include "text_od3d.hpp"
@@ -877,6 +878,12 @@ void ScreenFiles::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             }
             if (!follow_folder() && !idle_upkeep()) { // pas sous un dialogue : lire la clé le ralentirait
                 refresh_images();
+            }
+            if (model.wait == FileGridModel::Wait::reading) { // l'imprimante travaille : l'anneau tourne, dix images par seconde
+                if (const uint8_t s = spinner::step_at(ticks_ms() / 100 * 100); s != model.chrome.spin) {
+                    model.chrome.spin = s;
+                    mark(grid_ring(model.count));
+                }
             }
         }
         break;

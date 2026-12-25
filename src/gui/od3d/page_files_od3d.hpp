@@ -80,6 +80,19 @@ constexpr Rect16 grid_area() {
     return layout::join(style::page, grid_track());
 }
 
+/// Page vide : un disque, un titre, deux lignes d'aide
+constexpr Rect16 grid_empty() {
+    return layout::centered(style::page, style::page.Width() - 2 * style::h_tile, style::h_tile + style::gap + style::line_h(style::font_title) + style::gap_s + 2 * style::line_h(style::font_body));
+}
+/// La clé se lit dans un sous-dossier (« Retour » au-dessus) : l'anneau, puis la phrase, dans la moitié basse
+constexpr Rect16 grid_wait() {
+    return layout::centered(layout::bottom(style::page, style::page.Height() / 2), style::page.Width(), style::icon + style::gap + style::line_h(style::font_title));
+}
+/// L'anneau qui tourne : à la place de l'icône de la page vide, ou au-dessus de la phrase d'un sous-dossier
+constexpr Rect16 grid_ring(bool subfolder) {
+    return layout::centered(subfolder ? layout::top(grid_wait(), style::icon) : layout::top(grid_empty(), style::h_tile), style::icon, style::icon);
+}
+
 static_assert(grid_card(0).Height() >= grid_well(0).Height() + style::line_h(style::font_title) + style::line_h(style::font_body), "nom et durée sous la vignette");
 static_assert(grid_image(0).Top() > style::with_ring(grid_text(0)).Bottom() || style::with_ring(grid_text(0)).Top() > grid_image(0).Bottom(),
     "le focus d'une carte ne repeint pas sa vignette");

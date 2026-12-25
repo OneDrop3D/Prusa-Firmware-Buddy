@@ -8,14 +8,16 @@ namespace od3d {
 
 namespace {
 
-    /// Rien à montrer : ce qui manque, puis quoi faire
-    void empty_state(ui::Canvas &c, const img::Resource &icon, const ui::Text &title, const ui::Text &help) {
-        constexpr uint16_t title_h = style::line_h(style::font_title), help_h = 2 * style::line_h(style::font_body);
-        constexpr Rect16 block = layout::centered(style::page, style::page.Width() - 2 * style::h_tile, style::h_tile + style::gap + title_h + style::gap_s + help_h);
-        constexpr Rect16 disc = layout::centered(layout::top(block, style::h_tile), style::h_tile, style::h_tile);
-        constexpr Rect16 text = layout::below(block, style::h_tile), title_at = layout::top(text, title_h), help_at = layout::bottom(text, help_h);
+    /// Rien à montrer : ce qui manque, puis quoi faire ; reading : la clé se lit, l'anneau tourne à la place de l'icône
+    void empty_state(ui::Canvas &c, const img::Resource &icon, const ui::Text &title, const ui::Text &help, bool reading = false, uint8_t spin = 0) {
+        constexpr Rect16 disc = layout::centered(layout::top(grid_empty(), style::h_tile), style::h_tile, style::h_tile);
+        constexpr Rect16 text = layout::below(grid_empty(), style::h_tile), title_at = layout::top(text, style::line_h(style::font_title)), help_at = layout::bottom(text, 2 * style::line_h(style::font_body));
         c.round(disc, style::pill(disc.Height()), style::tile);
-        c.icon(point_i16_t { int16_t(disc.Left() + (disc.Width() - icon.w) / 2), int16_t(disc.Top() + (disc.Height() - icon.h) / 2) }, icon);
+        if (reading) {
+            ui::spinner(c, grid_ring(false), spin);
+        } else {
+            c.icon(point_i16_t { int16_t(disc.Left() + (disc.Width() - icon.w) / 2), int16_t(disc.Top() + (disc.Height() - icon.h) / 2) }, icon);
+        }
         ui::label(c, title_at, title, ui::fit(c, title, text.Width()), style::text_strong, Align_t::Center());
         ui::paragraph(c, help_at, help, style::font_body, style::text_soft, 2, Align_t::Center());
     }
@@ -112,11 +114,16 @@ namespace {
 void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     c.background(ui::Ground::page);
     if (m.usb && m.wait != FileGridModel::Wait::none) { // dans un sous-dossier, « Retour » au-dessus
+        const bool reading = m.wait == FileGridModel::Wait::reading;
         if (m.count) {
-            const Rect16 free = layout::bottom(style::page, style::page.Height() / 2);
-            ui::label(c, layout::centered(free, free.Width(), style::line_h(style::font_title)), wait_text(m.wait), ui::fit(c, wait_text(m.wait), free.Width()), style::text_soft, Align_t::Center());
+            const int16_t h = style::line_h(style::font_title);
+            const Rect16 line = reading ? layout::bottom(grid_wait(), h) : layout::centered(grid_wait(), grid_wait().Width(), h);
+            ui::label(c, line, wait_text(m.wait), ui::fit(c, wait_text(m.wait), line.Width()), style::text_soft, Align_t::Center());
+            if (reading) {
+                ui::spinner(c, grid_ring(true), m.chrome.spin);
+            }
         } else {
-            empty_state(c, img::usb_20x16, wait_text(m.wait), wait_help(m.wait));
+            empty_state(c, img::usb_20x16, wait_text(m.wait), wait_help(m.wait), reading, m.chrome.spin);
         }
     } else if (m.count == 0) {
         if (m.usb) {

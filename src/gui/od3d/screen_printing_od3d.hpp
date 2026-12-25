@@ -95,7 +95,7 @@ private:
 
     void update();
     void update_state();
-    void update_pen(); ///< fichier stylo (T129) : pastille, « Stylo 1 sur 2 : Noir », appui (stylo_gui::printing)
+    void update_pen(); ///< fichier stylo (T129) : pastille, « 1/2 · Noir », appui (stylo_gui::printing)
     void update_buttons();
     void update_info();
     void update_status(bool force); ///< force : relire op_status même sans changement

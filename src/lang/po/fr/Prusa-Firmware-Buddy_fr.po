@@ -12309,7 +12309,7 @@ msgstr "Imprimer à nouveau"
 #: src/gui/od3d/screen_printing_od3d.cpp
 #, c-format
 msgid "Next change in %s"
-msgstr "Prochaine intervention dans %s"
+msgstr "Intervention dans %s"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Options"
@@ -13036,11 +13036,6 @@ msgstr "Échec : %s"
 #: src/gui/od3d/status_sheet_od3d.cpp
 msgid "During: %s"
 msgstr "Pendant : %s"
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
-msgid "Pen %d of %d: %s"
-msgstr "Stylo %d sur %d : %s"
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format

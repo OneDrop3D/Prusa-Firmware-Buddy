@@ -24,32 +24,54 @@ namespace {
         ui::paragraph(c, layout::lines(text, lines), label, style::font_body, ui::skin(look, st, c.ground()).fg, lines);
     }
 
-    /// « Préréglé », puis l'icône et la valeur de chaque consigne d'un préréglage prioritaire sur le fichier ; rien sinon.
-    /// Le libellé traduit : 8 caractères au plus, sinon la 3e valeur ne tient plus (plateau à 100°)
-    void preset_line(ui::Canvas &c, Rect16 line, const PrintingModel &m) {
-        static constexpr const img::Resource *icons[] = { &img::nozzle_16x16, &img::heatbed_16x16, &img::enclosure_16x16 };
-        const auto write = [&](const ui::Text &t, Color fg) {
-            ui::label(c, line, t, style::font_body, fg);
-            line = layout::after(line, ui::width(c.frame().chars(t)), style::gap_s);
-        };
-        bool named = false;
-        for (uint8_t i = 0; i < m.preset.size() && c.touches(line); ++i) {
-            if (!m.preset[i][0]) {
-                continue;
-            }
-            if (!named) {
-                write(ui::tr(N_("Preset:")), style::text_muted);
-                named = true;
-            }
-            c.icon({ line.Left(), line.Top() }, *icons[i]);
-            line = layout::after(line, style::icon, style::gap_s / 2);
-            write(ui::raw(m.preset[i].data()), style::text_strong);
+    /// Le bandeau au repos : l'information, sans boîte (rien à toucher). À droite, la suite quand c'est fini (« Retirez la pièce »),
+    /// sinon « Préréglé », l'icône et la valeur de chaque consigne d'un préréglage prioritaire sur le fichier : sans le mot si la
+    /// place manque, rien à côté d'un message plus long
+    void info_line(ui::Canvas &c, const PrintingModel &m) {
+        Rect16 line = layout::lines(layout::before(layout::after(printing_status(), style::pad, 0), style::pad, 0), 1);
+        if (!c.touches(line)) {
+            return;
         }
+        const ui::Text info = ui::raw(m.status.text);
+        if (m.last_line[0] && !m.pen) {
+            const ui::Text next = ui::raw(m.last_line.data());
+            ui::label(c, line, next, style::font_body, style::text_strong, Align_t::RightCenter());
+            ui::label(c, layout::before(line, ui::width(c.frame().chars(next)), style::pad), info, style::font_body, style::text_soft);
+            return;
+        }
+        static constexpr const img::Resource *icons[] = { &img::nozzle_16x16, &img::heatbed_16x16, &img::enclosure_16x16 };
+        constexpr int16_t beside = style::ring; // une icône et sa valeur, serrées comme dans l'en-tête
+        int16_t values = 0;
+        for (const auto &v : m.preset) {
+            values += v[0] ? int16_t(style::icon + beside + ui::width(c.frame().chars(ui::raw(v.data()))) + style::pad_min) : 0;
+        }
+        if (values) {
+            const ui::Text word = ui::tr(N_("Preset:"));
+            const int16_t word_w = int16_t(ui::width(c.frame().chars(word)) + style::pad_min);
+            const int16_t room = int16_t(line.Width() - ui::width(c.frame().chars(info)) - style::pad + style::pad_min);
+            Rect16 at = layout::right(line, int16_t(values + (room >= values + word_w ? word_w : 0) - style::pad_min));
+            if (at.Width() > values) {
+                ui::label(c, at, word, style::font_body, style::text_muted);
+                at = layout::after(at, word_w, 0);
+            }
+            for (uint8_t i = 0; i < m.preset.size() && room >= values; ++i) {
+                if (m.preset[i][0]) {
+                    const ui::Text v = ui::raw(m.preset[i].data());
+                    c.icon(at.TopLeft(), *icons[i]);
+                    at = layout::after(at, style::icon, beside);
+                    ui::label(c, at, v, style::font_body, style::text_strong);
+                    at = layout::after(at, ui::width(c.frame().chars(v)), style::pad_min);
+                }
+            }
+        }
+        ui::label(c, line, info, style::font_body, style::text_soft);
     }
+
     /// Le grand nombre : les chiffres en font_hero, « h », « min », « ~ » plus petits, posés sur la même ligne. Rend la place à
-    /// sa droite, à la hauteur de ces lettres
+    /// sa droite, pour un texte posé sur cette ligne aussi
     Rect16 big_number(ui::Canvas &c, Rect16 line, const PrintingModel &m) {
-        const int16_t letters = int16_t(line.Top() + style::ink_bottom(style::font_hero) - style::ink_bottom(style::font_value)); // la même ligne de base
+        const int16_t base = int16_t(line.Top() + style::ink_bottom(style::font_hero)); // la ligne de base
+        const int16_t letters = int16_t(base - style::ink_bottom(style::font_value));
         int16_t x = line.Left();
         for (uint8_t i = 0; i < m.hero.size(); ++i) {
             const ui::Text t = ui::raw(m.hero[i].data());
@@ -61,7 +83,8 @@ namespace {
             c.text(r, t, font, style::text_strong);
             x = int16_t(x + r.Width() + style::ring);
         }
-        return Rect16::fromLTRB(x, letters, int16_t(line.Left() + line.Width()), int16_t(letters + style::line_h(style::font_value)));
+        const int16_t top = int16_t(base - style::ink_bottom(style::font_body));
+        return Rect16::fromLTRB(int16_t(x + style::gap_s), top, int16_t(line.Left() + line.Width()), int16_t(top + style::line_h(style::font_body)));
     }
 } // namespace
 
@@ -75,28 +98,28 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     if (!m.image && m.pen) {
         stylo_page::picto(c, layout::inset(well, style::pad), m.pen_colour); // un fichier stylo sans vignette : un stylo
     } else if (!m.image && c.touches(well)) {
-        c.icon(point_i16_t { int16_t(well.Left() + (well.Width() - style::icon) / 2), int16_t(well.Top() + (well.Height() - style::icon) / 2) }, img::print_16x16, ui::IconLook::dimmed);
+        c.icon(layout::centered(well, style::icon, style::icon).TopLeft(), img::print_16x16, ui::IconLook::dimmed);
     }
 
     // La colonne : « Reste » et la bobine en cours, le temps en grand et la hauteur, l'heure de fin et « 47 % »
-    const Rect16 col = printing_column();
-    ui::body(c, col, ui::skin(ui::Look::card, {}, c.ground()));
+    ui::body(c, printing_column(), ui::skin(ui::Look::card, {}, c.ground()));
     const Rect16 head = printing_head(), at = printing_spool();
     ui::label(c, head, m.head, style::font_body, style::text_muted);
-    if (m.pen) { // la pastille du stylo à la place de la bobine
-        if (m.pen_colour && c.touches(at)) {
-            c.round(at, style::pill(at.Height()), *m.pen_colour);
-            c.border(at, style::pill(at.Height()), style::text_muted, style::line_w); // un stylo noir se voit sur la carte
-        }
-    } else if (m.has_spool) {
-        c.spool({ at.Left(), at.Top() }, m.spool, at.Width());
-        ui::label(c, layout::after(head, ui::width(c.frame().chars(m.head)), style::gap), ui::raw(m.spool_label.data()), style::font_body, style::text_soft, Align_t::RightCenter());
+    const bool disc = m.pen ? m.pen_colour.has_value() : m.has_spool;
+    if (disc && m.pen) { // la pastille du stylo à la place de la bobine
+        c.round(at, style::pill(at.Height()), *m.pen_colour);
+        c.border(at, style::pill(at.Height()), style::text_muted, style::line_w); // un stylo noir se voit sur la carte
+    } else if (disc) {
+        c.spool(at.TopLeft(), m.spool, at.Width());
     }
-    const bool last = m.last_line[0] || m.preset[0][0] || m.preset[1][0] || m.preset[2][0];
-    const Rect16 height = big_number(c, printing_hero(last), m);
+    if (m.pen || disc) {
+        const Rect16 name = layout::after(disc ? layout::before(head, at.Width()) : head, ui::width(c.frame().chars(m.head)));
+        ui::label(c, name, ui::raw(m.pen ? m.last_line.data() : m.spool_label.data()), style::font_body, style::text_soft, Align_t::RightCenter());
+    }
+    const Rect16 height = big_number(c, printing_hero(), m);
     ui::label(c, height, ui::raw(m.height.data()), style::font_body, style::text_soft, Align_t::RightCenter());
 
-    const Rect16 state_line = printing_state(last);
+    const Rect16 state_line = printing_state();
     const int16_t share_w = ui::width(c.frame().chars(ui::raw(m.share.data())), style::font_value);
     ui::label(c, state_line, ui::raw(m.share.data()), style::font_value, style::text_strong, Align_t::RightCenter());
     const Rect16 end = layout::before(state_line, share_w, style::gap);
@@ -104,20 +127,18 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     const bool wide = ui::width(c.frame().chars(state_text), style::font_value) > end.Width();
     ui::label(c, end, state_text, wide ? style::font_body : style::font_value, style::text_strong);
 
-    if (m.last_line[0]) {
-        ui::label(c, printing_last_line(), ui::raw(m.last_line.data()), style::font_body, style::text_soft);
-    } else {
-        preset_line(c, printing_last_line(), m);
-    }
-
-    // La frise : piste de h_track, faite en accent, curseur blanc
+    // La frise : la piste, faite en accent, curseur blanc
     const Rect16 strip = printing_strip();
-    ui::bar(c, layout::centered(strip, strip.Width(), style::h_track), m.percent);
+    ui::bar(c, strip, m.percent);
     // DESIGN-20 : à 0 %, pas à x − 1 (hors de la frise, la colonne restait blanche)
     const int16_t cursor = int16_t(std::clamp<int>(strip.Left() + strip.Width() * m.percent / 100 - 1, strip.Left(), strip.Left() + strip.Width() - style::marker_h));
     c.fill(Rect16(cursor, strip.Top(), style::marker_h, strip.Height()), style::text_strong);
 
-    ui::status_band(c, printing_status(), m.status, ui::state(m.chrome.focus, Tag::tag_status));
+    if (m.status.kind == ui::Status::Kind::info) {
+        info_line(c, m);
+    } else {
+        ui::status_band(c, printing_status(), m.status, ui::state(m.chrome.focus, Tag::tag_status));
+    }
 
     // Les blocs
     const auto state = [&m](uint8_t tag, bool on) { return ui::state(m.chrome.focus, tag, on); };

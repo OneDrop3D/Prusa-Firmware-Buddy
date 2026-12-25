@@ -303,8 +303,7 @@ bool printing(Printing &out) {
     out.colour = v.couleur == stylo::sans_couleur ? std::nullopt : std::optional(Color::from_raw(v.couleur)); // style: couleur du stylo (M2021 C)
     out.pen[0] = '\0';
     if (v.stylo > 0) {
-        StringViewUtf8Parameters<32> params;
-        _("Pen %d of %d: %s").formatted(params, int(v.stylo), int(v.stylos), stylo::nom()).copyToRAM(out.pen.data(), out.pen.size());
+        snprintf(out.pen.data(), out.pen.size(), "%d/%d \xC2\xB7 %s", int(v.stylo), int(v.stylos), stylo::nom());
     }
     out.pressure = stylo::appui_total();
     const bool trace = stylo::trace() && v.etape == Etape::aucune; // pas pendant le guide (calage, porte)

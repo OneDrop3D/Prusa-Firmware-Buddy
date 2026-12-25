@@ -191,7 +191,7 @@ PrintingModel pen_printing(const char *pressure, bool tracing) {
     m.stop_icon = &img::stop_16x16;
     m.pen = true;
     m.pen_colour = Color::from_raw(0xE53935); // style: couleur d'un stylo d'exemple
-    say_into(m.last_line, N_("Pen %d of %d: %s"), 2, 3, "Rouge");
+    put(m.last_line, "2/3 \xC2\xB7 Rouge");
     put(m.pressure, pressure);
     put(m.speed, "100 %");
     m.speed_on = true; // essai du 11/12 : la vitesse revient, comme pour une impression
@@ -225,7 +225,7 @@ PreviewModel pen_preview(uint8_t pens, std::array<std::array<char, 32>, 8> &labe
     m.name = ui::raw("Carte de voeux");
     m.duration = ui::raw("12 min");
     say_into(amounts, N_("Pens: %d"), int(pens));
-    m.amounts = ui::raw(amounts.data());
+    m.grams = ui::raw(amounts.data());
     constexpr const char *names[] = { "Noir", "Rouge", "Feutre bleu fin", "Vert", "Or", "Violet", "Gris", "Rose" };
     constexpr uint32_t colours[] = { 0x000000, 0xE53935, 0x1E5BD6, 0x2E9E5B, 0xD4A017, 0x7B3FB0, 0x8A8E94, 0xF06292 };
     for (uint8_t k = 0; k < pens; ++k) {

@@ -665,14 +665,18 @@ void Canvas::spool(point_i16_t at_, const spool::Look &look, uint8_t d, std::opt
     const auto [left, top, right, bottom] = Edges(v);
     for (int y = top; y <= bottom; ++y) {
         uint8_t *p = at(left, y);
+        const int dy = 2 * (y - box.Top()) + 1 - out; // en demi-points, les carrés restent entiers
         for (int x = left; x <= right; ++x, p += 3) {
-            const Color under = get(p);
-            if (!ring) {
-                put(p, disc.pixel(x - at_.x, y - at_.y, under));
-                continue;
+            const int dx = 2 * (x - box.Left()) + 1 - out, square = dx * dx + dy * dy;
+            if (square >= (out + 1) * (out + 1)) {
+                continue; // un coin, hors du disque
             }
-            const float r = spool::radius_in_square(x - box.Left(), y - box.Top(), out);
-            put(p, disc.at_radius(r, spool::edge_color(r, out / 2, *ring, under)));
+            const float r = std::sqrt(float(square)) * 0.5f;
+            Color under = get(p);
+            if (ring && r + 0.5f >= d / 2) {
+                under = spool::edge_color(r, out / 2, *ring, under);
+            }
+            put(p, disc.at_radius(r, under));
         }
     }
     if (const auto angle = motion::turn_angle(box)) { // son filament se charge ou se décharge : trois rayons tournent

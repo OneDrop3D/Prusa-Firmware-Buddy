@@ -4,6 +4,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -39,7 +40,7 @@ inline uint8_t beyond_quarters(float r, float edge) {
 }
 
 /// inner pour 4 - q quarts, outer pour q quarts (q de 0 à 4)
-inline Color mix_quarters(Color inner, Color outer, uint8_t q) {
+[[gnu::always_inline]] inline Color mix_quarters(Color inner, Color outer, uint8_t q) {
     if (q == 0 || inner == outer) {
         return inner;
     }
@@ -66,24 +67,30 @@ inline Color edge_color(float r, float edge, Color inside, Color outside) {
 /// (2 px de la couleur, 1 px plus sombre), moyeu. Chaque bord de bande est anticrénelé.
 class Disc {
 public:
+    static constexpr int max_diameter = 104; ///< style::spool_hero
+
     Disc(const Look &look, uint8_t diameter);
 
     /// Couleur du pixel (x, y) du carré d × d ; back hors du disque, mélangé au bord de la jante
     Color pixel(int x, int y, Color back) const;
 
-    /// Même chose à la distance r du centre (déjà calculée par l'appelant)
-    Color at_radius(float r, Color back) const;
+    /// Même chose à la distance r du centre (déjà calculée par l'appelant). En ligne : cinq bobines de l'atelier, ce sont
+    /// 20 000 points par page
+    [[gnu::always_inline]] Color at_radius(float r, Color back) const {
+        // Le bord de bande le plus proche (les bandes ont des rayons entiers) : mélange des deux bandes qui le bordent
+        const float s = r + 0.5f;
+        const int edge = static_cast<int>(s);
+        return mix_quarters(band(edge - 1, back), band(edge, back), static_cast<uint8_t>((s - edge) * 4 + 0.5f));
+    }
 
 private:
-    /// Couleur de la bande au rayon entier rho (centre du pixel entre rho et rho + 1), back au-delà du disque
-    Color band(int rho, Color back) const;
+    /// Couleur au rayon entier rho (centre du pixel entre rho et rho + 1), back au-delà du disque
+    [[gnu::always_inline]] Color band(int rho, Color back) const {
+        return rho >= radius ? back : bands[rho + 1];
+    }
 
-    Color filament;
-    Color filament_dark;
-    bool has_filament;
-    uint8_t d;
-    // Rayon intérieur de chaque bande [px], de l'extérieur vers le centre
-    uint8_t rim, flange, flange_edge, winding, hub_edge, hub, hub_ring, hole;
+    int radius;
+    std::array<Color, max_diameter / 2 + 1> bands; ///< du centre vers le bord, un pixel chacune ; la première : rho = -1
 };
 
 /// Anneau sombre de l'enroulement : chaque canal × 0,72 (maquette : shade(c, -0.28))

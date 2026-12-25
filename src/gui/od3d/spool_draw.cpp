@@ -26,60 +26,39 @@ namespace {
 } // namespace
 
 Disc::Disc(const Look &look, uint8_t diameter)
-    : filament(look.filament.value_or(empty_color))
-    , filament_dark(shade(filament))
-    , has_filament(look.filament.has_value())
-    , d(diameter) {
-    const int r = d / 2;
+    : radius(std::min<int>(diameter, max_diameter) / 2) {
+    const int r = radius;
+    const Color filament = look.filament.value_or(empty_color), filament_dark = shade(filament);
     // Bandes de la maquette en % du rayon ; les bords fins gardent au moins 1 px
-    rim = std::max(0, std::min(pct(96, r), r - 1));
-    flange = pct(87, r);
-    flange_edge = std::max(0, std::min(pct(84, r), flange - 1));
-    hub_edge = pct(33, r);
+    const int rim = std::max(0, std::min(pct(96, r), r - 1));
+    const int flange = pct(87, r);
+    const int flange_edge = std::max(0, std::min(pct(84, r), flange - 1));
+    const int hub_edge = pct(33, r);
     // Bord de l'enroulement : 34 % (vide) à 82 % (pleine) du rayon
-    const int edge_pct = has_filament ? 34 + (48 * std::max<int>(8, std::min<int>(100, look.fill_percent)) + 50) / 100 : 34;
-    winding = std::max<int>(hub_edge, std::min<int>(pct(edge_pct, r), flange_edge));
-    hub = std::max(0, std::min(pct(30, r), hub_edge - 1));
-    hub_ring = pct(19, r);
-    hole = std::max(0, std::min(pct(15, r), hub_ring - 1));
+    const int edge_pct = look.filament ? 34 + (48 * std::max<int>(8, std::min<int>(100, look.fill_percent)) + 50) / 100 : 34;
+    const int winding = std::max<int>(hub_edge, std::min<int>(pct(edge_pct, r), flange_edge));
+    const int hub = std::max(0, std::min(pct(30, r), hub_edge - 1));
+    const int hub_ring = pct(19, r);
+    const int hole = std::max(0, std::min(pct(15, r), hub_ring - 1));
+    for (int rho = -1; rho < r; ++rho) {
+        bands[rho + 1] = rho >= rim ? rim_color
+            : rho >= flange         ? flange_color
+            : rho >= flange_edge    ? flange_edge_color
+            : rho >= winding        ? empty_color
+            // Anneaux depuis le bord : 2 px de la couleur, 1 px sombre ; sous Ø20 ils tomberaient sous le pixel
+            : rho >= hub_edge ? (r >= 10 && (winding - 1 - rho) % 3 == 2 ? filament_dark : filament)
+            : rho >= hub      ? hub_edge_color
+            : rho >= hub_ring ? hub_color
+            : rho >= hole     ? hub_ring_color
+                              : hole_color;
+    }
 }
 
 Color Disc::pixel(int x, int y, Color back) const {
-    if (x < 0 || y < 0 || x >= d || y >= d) {
+    if (x < 0 || y < 0 || x >= 2 * radius || y >= 2 * radius) {
         return back;
     }
-    return at_radius(radius_in_square(x, y, d), back);
-}
-
-Color Disc::at_radius(float r, Color back) const {
-    // Le bord de bande le plus proche (les bandes ont des rayons entiers) : mélange des deux bandes qui le bordent
-    const int edge = static_cast<int>(r + 0.5f);
-    const uint8_t q = beyond_quarters(r, edge);
-    return q == 0 ? band(edge - 1, back) : mix_quarters(band(edge - 1, back), band(edge, back), q);
-}
-
-Color Disc::band(int rho, Color back) const {
-    if (rho >= d / 2) {
-        return back;
-    } else if (rho >= rim) {
-        return rim_color;
-    } else if (rho >= flange) {
-        return flange_color;
-    } else if (rho >= flange_edge) {
-        return flange_edge_color;
-    } else if (rho >= winding) {
-        return empty_color;
-    } else if (rho >= hub_edge) {
-        // Anneaux depuis le bord : 2 px de la couleur, 1 px sombre ; sous Ø20 ils tomberaient sous le pixel
-        return (d >= 20 && (winding - 1 - rho) % 3 == 2) ? filament_dark : filament;
-    } else if (rho >= hub) {
-        return hub_edge_color;
-    } else if (rho >= hub_ring) {
-        return hub_color;
-    } else if (rho >= hole) {
-        return hub_ring_color;
-    }
-    return hole_color;
+    return at_radius(radius_in_square(x, y, 2 * radius), back);
 }
 
 Color shade(Color c) {

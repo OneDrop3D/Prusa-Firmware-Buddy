@@ -2,6 +2,7 @@
 #include "status_sheet_od3d.hpp"
 
 #include "atelier_od3d.hpp"
+#include "gesture_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
 #include "screen_printing_od3d.hpp"
 #include "spinner_od3d.hpp"
@@ -348,6 +349,10 @@ void OperationSheet::set_phase(uint16_t next) {
     responses = {};
     serial = op_status::serial();
     show(asks(phase) ? question_model(phase, responses) : step_model(phase));
+    if (!model.busy) {
+        asked_ms = ticks_ms();
+        gesture::screen_epoch.changed(); // un toucher posé avant ne vise pas cette question (audit du 25/12, B14)
+    }
     if (!model.busy || !was_step) {
         zones[default_button(false)].SetFocus(); // une question : sa première réponse qui n'est pas « Stop »
     }
@@ -372,6 +377,9 @@ void OperationSheet::windowEvent(window_t *sender, GUI_event_t event, void *para
     }
     if (event == GUI_event_t::CHILD_CLICK) {
         const uint8_t tag = uint8_t(reinterpret_cast<uintptr_t>(param));
+        if (!model.busy && asked_ms && ticks_diff(ticks_ms(), asked_ms) < 400) {
+            return; // le doigt visait l'étape : « Annuler » serait devenu « Oui, continuer » (B14 ; même garde que le guide du stylo)
+        }
         if (model.busy && tag == 0) {
             op_status::cancel(); // la feuille reste : « Annulation... » jusqu'à la fin
         } else if (!model.busy && tag < model.count && responses[tag] != Response::_none) {

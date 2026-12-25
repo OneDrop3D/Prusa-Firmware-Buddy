@@ -56,13 +56,14 @@ struct Work {
             if (thumb_store::state(key, time, big ? ThumbSize::printing : ThumbSize::grid) != thumb_store::State::absent) {
                 result = Result::done;
             } else if (source.begin(path.data())) {
-                stage = big || give_up ? Stage::open : Stage::infos;
+                stage = big ? Stage::open : Stage::infos;
             } else {
                 result = give_up ? Result::done : Result::unreadable; // la clé elle-même ne répond pas : rien à en garder
             }
             return;
         case Stage::infos:
-            if (const Step step = source.infos(us, info); step == Step::unreadable) {
+            // Image abandonnée : ce qui se lit des métadonnées est gardé quand même (audit du 25/12, B11)
+            if (const Step step = source.infos(us, info); step == Step::unreadable && !give_up) {
                 result = Result::unreadable;
             } else if (step != Step::more) {
                 stage = Stage::open;

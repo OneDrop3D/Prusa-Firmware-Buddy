@@ -260,6 +260,10 @@ void ScreenStylo::windowEvent(window_t *sender, GUI_event_t event, void *param) 
 
 namespace od3d::stylo_gui {
 
+bool is_open() {
+    return Screens::Access()->IsScreenOpened<ScreenStylo>();
+}
+
 void step() {
     if (gui_get_nesting() != 1) {
         return; // sous une boîte de message : plus tard

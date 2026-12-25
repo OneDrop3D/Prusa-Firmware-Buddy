@@ -889,7 +889,7 @@ void prepare() {
     }
     GcodeSuite::G28_no_parser(true, true, true, { .only_if_needed = true, .precise = false });
     if (!axes_need_homing() && !planner.draining()) {
-        do_blocking_move_to(X_BED_SIZE / 2, Y_BED_SIZE / 2, Z_SIZE / 2);
+        do_blocking_move_to(X_BED_SIZE / 2, Y_BED_SIZE / 2, accel::measure_height());
     }
 #endif
 }

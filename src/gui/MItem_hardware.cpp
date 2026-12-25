@@ -4,6 +4,7 @@
 #include "window_msgbox.hpp"
 #include "marlin_client.hpp"
 #include <common/sys.hpp>
+#include <common/data_exchange.hpp>
 #include <option/has_15gt_belts.h>
 #include <option/has_toolchanger.h>
 #include <option/has_side_fsensor_remap.h>
@@ -70,6 +71,7 @@ bool printer_type_changed_since_boot = false;
 /// The detection/type change only apply at boot
 void offer_restart_after_printer_type_change() {
     if (MsgBoxQuestion(_("The printer type change takes full effect after a restart. Restart now?"), { Response::Yes, Response::No }) == Response::Yes) {
+        data_exchange::set_thumb_guard(false); // OneDrop3D : redémarrage voulu, pas un plantage (audit du 25/12, B10)
         sys_reset();
     }
 }
@@ -181,6 +183,7 @@ bool MI_PRINTER_VARIANT::on_item_selected(const OnItemSelectedArgs &args) {
     }
 
     if (apply_printer_variant_defaults(variant)) {
+        data_exchange::set_thumb_guard(false); // OneDrop3D : redémarrage voulu, pas un plantage (audit du 25/12, B10)
         sys_reset();
     }
     return true;

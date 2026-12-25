@@ -192,7 +192,7 @@ static PhasesInputShaperCalibration parking(Context &context) {
     mapi::ensure_tool_with_accelerometer_picked();
 
     // Ensure consistent measurement
-    do_blocking_move_to(X_BED_SIZE / 2, Y_BED_SIZE / 2, Z_SIZE / 2);
+    do_blocking_move_to(X_BED_SIZE / 2, Y_BED_SIZE / 2, od3d::accel::measure_height()); // OneDrop3D : Z_SIZE / 2, au-dessus d'une pièce restée là
 
 #if HAS_PHASE_STEPPING()
     // Ensure phase stepping is disabled throughout the calibration as we manipulate steps directly

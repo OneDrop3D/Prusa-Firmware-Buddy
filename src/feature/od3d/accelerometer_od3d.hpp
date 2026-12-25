@@ -65,6 +65,10 @@ bool ready();
 /// accéléromètre clipsé : la vitesse de l'assistant de Prusa). false : arrêt demandé ou pas d'origine
 bool move_to(float x, float y, float speed);
 
+/// Hauteur des mesures au centre du plateau : mi-course, jamais plus bas que maintenant ni qu'une pièce restée sur le plateau
+/// (audit du 25/12, B3 : l'assistant y descendait la buse)
+float measure_height();
+
 /// Une tête peut mesurer : INDX, une tête prise ou un dock calibré (sinon rien à prendre : refus « calibrez d'abord les
 /// docks », avant tout mouvement) ; ailleurs, toujours
 bool head_available();

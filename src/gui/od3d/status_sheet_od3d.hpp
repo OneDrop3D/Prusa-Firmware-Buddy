@@ -62,6 +62,7 @@ private:
     std::array<Response, 3> responses {}; ///< d'une question
     uint8_t serial; ///< op_status::serial() de ce qui est montré
     uint32_t spin_ms = 0;
+    uint32_t asked_ms = 0; ///< la question est apparue à la place d'une étape
     ui::Zone zones[3];
 };
 

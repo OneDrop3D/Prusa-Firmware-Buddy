@@ -365,6 +365,7 @@ namespace {
 struct FakeUsb {
     bool opens = true, reads = true, has_image = true;
     int image_reads = 0; ///< tranches d'image lues
+    bool image_damaged = false; ///< métadonnées lisibles, vignette abîmée
 } usb;
 
 struct FakeSource {
@@ -381,6 +382,9 @@ struct FakeSource {
                                                            : Step::done;
     }
     Step image(ThumbSize size, uint32_t, Sink &out) {
+        if (usb.image_damaged) {
+            return Step::unreadable;
+        }
         if (!usb.reads || !usb.has_image) {
             return usb.reads ? Step::no_image : Step::unreadable;
         }
@@ -456,6 +460,14 @@ TEST_CASE("thumb_work : pas de vignette, fichier abîmé, clé muette, flash en 
     CHECK(state(2, 10, ThumbSize::grid) == State::absent); // un seul échec ne condamne pas le fichier
     CHECK(prepare(2, false, true) == TestWork::Result::done);
     CHECK(state(2, 10, ThumbSize::grid) == State::no_image);
+
+    // Seule la vignette est abîmée : l'icône à sa place, mais la durée et les matières restent (audit du 25/12, B11)
+    usb = { .image_damaged = true };
+    CHECK(prepare(5, false) == TestWork::Result::unreadable);
+    CHECK(prepare(5, false, true) == TestWork::Result::done);
+    print_info::FileInfo info;
+    CHECK(state(5, 10, ThumbSize::grid, &info) == State::no_image);
+    CHECK(info.seconds == 77);
 
     usb = { .opens = false };
     CHECK(prepare(3, false) == TestWork::Result::unreadable);

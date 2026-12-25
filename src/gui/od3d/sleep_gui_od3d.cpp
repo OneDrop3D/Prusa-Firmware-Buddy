@@ -10,6 +10,7 @@
 
 #include <feature/activity_tracker/activity_tracker.hpp>
 #include <feature/od3d/sleep_od3d.hpp>
+#include <feature/od3d/stylo_od3d.hpp>
 
 #include <ScreenHandler.hpp>
 #include <gui.hpp>
@@ -98,7 +99,8 @@ namespace {
             .door_open = buddy::door_sensor().state() == buddy::DoorSensor::State::door_open,
 #endif
             .fsm_dim = top && top->fsm_type != ClientFSM::Load_unload ? fsm : uint8_t(0),
-            .needs_user = op_status::now().active && op_status::now().need != op_status::Need::none,
+            // Le guide du stylo n'ouvre ni machine à états ni alerte : écran éteint, il attendait dans le noir (audit du 25/12, B12)
+            .needs_user = (op_status::now().active && op_status::now().need != op_status::Need::none) || stylo::attend_utilisateur(),
         };
     }
 

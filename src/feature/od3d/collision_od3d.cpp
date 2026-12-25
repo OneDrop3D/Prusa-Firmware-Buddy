@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include <async_job/async_job.hpp>
 #include <common/marlin_server.hpp>
 #include <common/marlin_vars.hpp>
 #include <config_store/store_instance.hpp>
@@ -83,10 +84,16 @@ namespace {
     };
     std::array<Row, 12> rows;
     uint8_t row_count = 0;
+    /// Écrit les lignes ; Marlin n'y touche pas pendant ce temps. Une clé muette bloque 25 s, le chien de garde coupe à 4 s (B1)
+    AsyncJob writer;
 
     /// Garde la ligne ; journal plein : elle remplace la plus faible si elle est plus forte (les plus fortes servent
     /// à régler les seuils)
     void keep_row(const Row &row) {
+        if (writer.is_active()) {
+            lost.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
         if (row_count < rows.size()) {
             rows[row_count++] = row;
             return;
@@ -260,8 +267,8 @@ void step() {
     }
 
     // La clé seulement à l'arrêt (pause, fin, essai) : jamais pendant un mouvement de l'impression
-    if (row_count && marlin_server::printer_idle()) {
-        write_csv();
+    if (!writer.is_active() && row_count && marlin_server::printer_idle() && marlin_vars().media_inserted && !pause_reason::is_media(pause_reason::shown())) {
+        writer.issue([](AsyncJobExecutionControl &) { write_csv(); });
     }
 }
 

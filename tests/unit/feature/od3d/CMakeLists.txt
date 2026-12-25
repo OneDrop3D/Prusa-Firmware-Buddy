@@ -27,6 +27,10 @@ target_include_directories(
 target_link_libraries(print_info_od3d_tests buddy_utils)
 add_catch_test(print_info_od3d_tests)
 
+add_executable(fast_float_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/fast_float_test.cpp)
+target_include_directories(fast_float_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/lib/Marlin/Marlin/src)
+add_catch_test(fast_float_od3d_tests)
+
 add_executable(object_map_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/object_map_test.cpp)
 target_include_directories(object_map_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(object_map_od3d_tests)

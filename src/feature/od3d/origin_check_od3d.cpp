@@ -206,7 +206,7 @@ void run() {
     if (hot) {
         mapi::extruder_move(-retract_mm, retract_mm_s);
     }
-    do_blocking_move_to_z(lifted, z_mm_s);
+    do_blocking_move_to_z(lifted, z_mm_s, Segmented::yes); // porte ouverte : arrêt entre deux pas (B4)
     if (!planner.draining()) {
         check();
     }
@@ -217,7 +217,7 @@ void run() {
         return;
     }
     do_blocking_move_to_xy(back.x, back.y, travel_mm_s);
-    do_blocking_move_to_z(back.z, z_mm_s);
+    do_blocking_move_to_z(back.z, z_mm_s, Segmented::yes);
     if (hot && !planner.draining()) {
         mapi::extruder_move(retract_mm, retract_mm_s);
         planner.synchronize();

@@ -18,6 +18,7 @@ static void update_main_board(bool update_older, const char *sfn) {
 
     queue.ok_to_send();
     HAL_Delay(10);
+    data_exchange::set_thumb_guard(false); // OneDrop3D : redémarrage voulu, pas un plantage (audit du 25/12, B10)
     sys_reset();
 }
 

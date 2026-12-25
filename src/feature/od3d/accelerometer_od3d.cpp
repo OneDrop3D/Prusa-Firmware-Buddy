@@ -1,6 +1,7 @@
 /// @file
 #include "accelerometer_od3d.hpp"
 
+#include <algorithm>
 #include <cstdint>
 
 #include <Marlin/src/Marlin.h>
@@ -39,6 +40,10 @@ bool move_to(float x, float y, [[maybe_unused]] float speed) {
     do_blocking_move_to_xy(x, y, speed);
     return !planner.draining();
 #endif
+}
+
+float measure_height() {
+    return std::max(current_position.z, std::min(std::max(Z_SIZE / 2.f, planner.max_printed_z + 5.f), soft_endstop.max.z - 1.f));
 }
 
 bool head_available() {

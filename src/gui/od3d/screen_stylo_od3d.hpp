@@ -78,6 +78,7 @@ private:
 namespace od3d::stylo_gui {
 /// Boucle de l'interface (gui.cpp) : ouvre l'écran quand le guide attend l'utilisateur, le ferme ensuite
 void step();
+bool is_open();
 /// L'impression en cours est un fichier stylo : out rempli ; sinon false
 bool printing(Printing &out);
 /// « Appui » : sa feuille (éditeur de valeur, − et +, ± 0,5 mm par 0,05), appliqué pas à pas par les babysteps de Prusa,
@@ -91,6 +92,7 @@ bool band(std::span<char> out);
 
 namespace od3d::stylo_gui {
 inline void step() {}
+inline bool is_open() { return false; }
 inline bool printing(Printing &) { return false; }
 inline void open_pressure() {}
 inline bool band(std::span<char>) { return false; }

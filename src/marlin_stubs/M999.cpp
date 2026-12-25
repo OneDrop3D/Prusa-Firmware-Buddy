@@ -4,6 +4,7 @@
 #include "../../lib/Marlin/Marlin/src/gcode/queue.h"
 #include "PrusaGcodeSuite.hpp"
 #include <common/sys.hpp>
+#include "data_exchange.hpp"
 
 /** \addtogroup G-Codes
  * @{
@@ -19,6 +20,7 @@
 void PrusaGcodeSuite::M999() {
     queue.ok_to_send();
     osDelay(1000);
+    data_exchange::set_thumb_guard(false); // OneDrop3D : redémarrage voulu, pas un plantage (audit du 25/12, B10)
     sys_reset();
 }
 

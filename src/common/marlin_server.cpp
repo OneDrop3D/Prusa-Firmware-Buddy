@@ -1802,6 +1802,7 @@ void print_abort(void) {
     case State::PowerPanic_AwaitingResume:
 #endif
     case State::Printing:
+    case State::Pausing_Begin: // OneDrop3D (audit du 25/12, B6) : rien n'est encore garé ; noté pour plus tard, l'arrêt attendait la fin d'un changement de bobine bloqué
     case State::Paused:
     case State::MediaErrorRecovery_BufferData:
     case State::Resuming_BufferData:
@@ -1825,8 +1826,7 @@ void print_abort(void) {
         server.print_state = State::Aborting_Preview;
         break;
 
-    case State::Pausing_Begin: // OneDrop3D (audit du 22/12, n° 13)
-    case State::Pausing_WaitIdle:
+    case State::Pausing_WaitIdle: // OneDrop3D (audit du 22/12, n° 13)
     case State::Pausing_ParkHead:
     case State::Resuming_Begin:
     case State::Resuming_ExecutingGCodeInterrupt:

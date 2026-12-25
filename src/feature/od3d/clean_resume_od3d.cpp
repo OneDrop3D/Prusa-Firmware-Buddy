@@ -118,7 +118,7 @@ void before_unpark(float resume_z, float resume_e) {
     }
 
     // 2. Descente sur le remplissage, filament toujours rétracté
-    do_blocking_move_to_z(plan.z, NOZZLE_PARK_Z_FEEDRATE);
+    do_blocking_move_to_z(plan.z, NOZZLE_PARK_Z_FEEDRATE, Segmented::yes); // porte ouverte : arrêt entre deux pas (B4)
     if (planner.draining()) {
         return;
     }
@@ -137,7 +137,7 @@ void before_unpark(float resume_z, float resume_e) {
 
     // 5. Rétraction, remontée : unpark_head_XY rejoint le point de reprise, unpark_head_ZE descend et désrétracte
     mapi::extruder_move(-plan.retract, fr::current_extruder(fr::Extruder::retract));
-    do_blocking_move_to_z(traverse_z, NOZZLE_PARK_Z_FEEDRATE);
+    do_blocking_move_to_z(traverse_z, NOZZLE_PARK_Z_FEEDRATE, Segmented::yes);
     planner.synchronize();
     if (planner.draining()) {
         return;

@@ -191,7 +191,11 @@ void safe_delay_keep_alive(uint16_t t) {
     //    manage_inactivity(true);
     //    ui.update();
     // shouldn't we call idle() instead? At least the MMU communication can be run even during waiting for temperature
-    idle(true);
+    // OneDrop3D (audit du 25/12, B16) : t était ignoré ; la seconde sans courant de PowerCycle() durait un tour de boucle
+    const uint32_t start = millis();
+    do {
+        idle(true);
+    } while (millis() - start < t);
 }
 
 void Enable_E0() {

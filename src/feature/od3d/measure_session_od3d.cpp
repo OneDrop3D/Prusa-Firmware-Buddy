@@ -353,6 +353,8 @@ Result Session::heat_bed(int16_t bed, int16_t nozzle_probe) {
     if (bed <= 0) {
         return Result::ok; // CAL-5 : matière sans plateau chauffé, rien à attendre (sinon 12 min puis échec)
     }
+    // Encore chaud de l'impression d'avant (ASA à 110 °C, mesure à 60) : enceinte fermée, il redescend bien moins vite (audit du 25/12, B5)
+    const bool cooling = thermalManager.degBed() > float(bed) + 2.f;
     const uint32_t start = ticks_ms();
     std::optional<uint32_t> inside_since;
     while (true) {
@@ -365,7 +367,7 @@ Result Session::heat_bed(int16_t bed, int16_t nozzle_probe) {
             return Result::heating;
         }
         const bool inside = std::fabs(thermalManager.degBed() - float(target)) <= 2.f;
-        live::set(N_("Bed heating to %d\xC2\xB0""C: %d\xC2\xB0""C"), target, int(std::lround(thermalManager.degBed())));
+        live::set(cooling ? N_("Bed cooling to %d\xC2\xB0""C: %d\xC2\xB0""C") : N_("Bed heating to %d\xC2\xB0""C: %d\xC2\xB0""C"), target, int(std::lround(thermalManager.degBed())));
         const uint32_t now = ticks_ms();
         if (!inside) {
             inside_since.reset();
@@ -374,7 +376,7 @@ Result Session::heat_bed(int16_t bed, int16_t nozzle_probe) {
         } else if (now - *inside_since >= 2000) {
             return Result::ok;
         }
-        if (now - start > bed_timeout_ms) {
+        if (now - start > (cooling ? 4 : 1) * bed_timeout_ms) {
             return Result::heating;
         }
         idle(true);

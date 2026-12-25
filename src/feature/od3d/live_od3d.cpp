@@ -6,6 +6,9 @@
 #include <atomic>
 #include <cstdarg>
 #include <cstdio>
+#include <mutex>
+
+#include <freertos/mutex.hpp>
 
 namespace od3d::live {
 
@@ -61,7 +64,9 @@ Line value() {
 namespace od3d::force_probe {
 
 int csv_printf(FILE *file, const char *format, ...) {
-    static char line[256]; // hors de la pile de Marlin (seul fil qui écrit les CSV)
+    static char line[256]; // hors de la pile de Marlin
+    static freertos::Mutex mutex; // le bilan, les pauses et les chocs s'écrivent en tâche de fond (B1)
+    std::lock_guard guard { mutex };
     va_list args;
     va_start(args, format);
     const int n = vsnprintf(line, sizeof(line), format, args);

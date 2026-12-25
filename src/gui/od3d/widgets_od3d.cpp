@@ -5,6 +5,7 @@
 #include "screen_files_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
 #include "screen_printing_od3d.hpp"
+#include "screen_stylo_od3d.hpp"
 #include "screen_themes_od3d.hpp"
 #include "screen_temperatures_od3d.hpp"
 #include "gesture_od3d.hpp"
@@ -28,6 +29,7 @@
 #include <cstring>
 #include <display.hpp>
 #include <feature/od3d/mesh_memory_od3d.hpp>
+#include <feature/od3d/stylo_od3d.hpp>
 #include <feature/od3d/ui_sounds_od3d.hpp>
 #include <display_helper.h>
 #include <feature/prusa/MMU2/mmu2_state.h>
@@ -914,14 +916,17 @@ std::optional<point_ui16_t> finger_on([[maybe_unused]] const window_t *parent) {
 
 void loop_until_closed_or_fsm() {
     // asked : une question refermée avant d'ouvrir la feuille ne la ferme pas ; la même, posée de nouveau, si
-    Screens::Access()->gui_loop_until_dialog_closed([opened_over = fsm_top_type(), asked = waiting_phase()]() mutable {
+    // pen : le guide du stylo n'est pas une machine à états ; sa demande ferme aussi la feuille, sauf posée depuis le guide (audit du 25/12, B13)
+    Screens::Access()->gui_loop_until_dialog_closed([opened_over = fsm_top_type(), asked = waiting_phase(), pen = stylo::attend_utilisateur()]() mutable {
         // UI-05 : fermée par une autre machine à états, ou par une question ou une erreur de Prusa qui arrive (sous une
         // feuille, DialogHandler ne tourne pas) ; plus par un changement d'outil, qui fermait l'éditeur de valeur
         const auto waiting = waiting_phase();
-        if (fsm_top_type() != opened_over || (waiting && waiting != asked)) {
+        const bool pen_waits = stylo::attend_utilisateur();
+        if (fsm_top_type() != opened_over || (waiting && waiting != asked) || (pen_waits && !pen && !stylo_gui::is_open())) {
             Screens::Access()->close_dialog(); // DialogHandler::Loop ouvre l'écran de Prusa ou la feuille au tour suivant
         }
         asked = waiting;
+        pen = pen_waits;
     });
 }
 

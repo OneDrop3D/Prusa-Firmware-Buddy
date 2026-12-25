@@ -26,9 +26,13 @@
 #include <module/stepper.h>
 #include <module/temperature.h>
 #include <nozzle_cleaner_lite.hpp>
+#include <option/has_emergency_stop.h>
 #include <printers.h>
 #include <timing.h>
 #include <tool_index.hpp>
+#if HAS_EMERGENCY_STOP()
+    #include <feature/emergency_stop/emergency_stop.hpp>
+#endif
 
 namespace od3d::wiper {
 
@@ -68,7 +72,16 @@ namespace {
         if (planner.draining()) {
             return false;
         }
-        line_to_machine_pos(current_machine_position().with_z(z), z_mm_s);
+        // Par petits pas, comme Prusa : porte ouverte, l'arrêt se fait entre deux. En un seul mouvement, plus de 2 mm parcourus
+        // passaient pour une coupure de courant et l'imprimante redémarrait (audit du 25/12, B4)
+        const auto from = current_machine_position();
+        int steps = 1;
+#if HAS_EMERGENCY_STOP()
+        steps = std::max(1, int(std::ceil(std::fabs(z - from.z) / buddy::EmergencyStop::max_segment_z_mm)));
+#endif
+        for (int i = 1; i <= steps && !planner.draining(); ++i) {
+            line_to_machine_pos(from.with_z(i == steps ? z : from.z + (z - from.z) * i / steps), z_mm_s);
+        }
         planner.synchronize();
         return !planner.draining();
     }
@@ -203,7 +216,7 @@ namespace {
             return Result::failed;
         }
         do_blocking_move_to_xy(back.x, back.y, travel_mm_s);
-        do_blocking_move_to_z(back.z, z_mm_s);
+        do_blocking_move_to_z(back.z, z_mm_s, Segmented::yes);
         if (hot && !planner.draining()) {
             mapi::extruder_move(retract_mm, retract_mm_s);
             planner.synchronize();

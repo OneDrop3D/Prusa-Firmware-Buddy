@@ -161,6 +161,7 @@ private:
     bool ready_logged = false; ///< metric « ready » envoyée pour cette page
     uint32_t step_ms = 0; ///< cran de molette pas encore à l'écran (metric « step »), 0 sans
     uint32_t last_input_ms = 0; ///< dernière molette, clic ou toucher
+    uint32_t changed_ms = 0; ///< dernier changement de dossier
     uint32_t shown_ms = 0; ///< page affichée (metric « ready »)
 
     // Doigt posé sur la grille

@@ -544,6 +544,7 @@ void ScreenFiles::scroll_to(int new_first) {
 }
 
 void ScreenFiles::change_dir(Place at) {
+    changed_ms = ticks_ms();
     first = at.first;
     aim.first = -1;
     load(); // first ramené dans le dossier relu
@@ -912,7 +913,9 @@ void ScreenFiles::windowEvent(window_t *sender, GUI_event_t event, void *param) 
     case GUI_event_t::CHILD_CLICK:
         // Une carte touchée ou cliquée : son fichier ou son dossier
         if (const size_t tag = reinterpret_cast<uintptr_t>(param); tag < tiles_count) {
-            open(tiles[tag]);
+            if (ticks_diff(ticks_ms(), changed_ms) >= 400) { // double appui : le second visait la carte d'avant (audit du 25/12, B15)
+                open(tiles[tag]);
+            }
             return;
         }
         break;
@@ -1076,7 +1079,8 @@ void ScreenPreview::load_info() {
         thumb_prep::want({});
     }
     model.waiting = thumb.waiting();
-    const bool absent = !stamp || thumb.absent();
+    // Préparation coupée (thumb_prep::off) : rien ne viendra, le fichier se lit ici (audit du 25/12, B9)
+    const bool absent = !stamp || thumb.absent() || (thumb_prep::off() && !cached_file_info(path.data(), stamp));
     unread = absent && print_uses_usb();
     if (absent) {
         info = read_file_info(path.data(), stamp);

@@ -1,6 +1,8 @@
 /// @file
 #include "planner_stats_od3d.hpp"
 
+#include <async_job/async_job.hpp>
+#include <common/heap.h>
 #include <feature/od3d/e_skips_od3d.hpp>
 #include <feature/od3d/force_probe_od3d.hpp>
 #include <feature/od3d/mesh_memory_od3d.hpp>
@@ -21,6 +23,8 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <new>
 
 namespace od3d::planner_stats {
 
@@ -120,6 +124,59 @@ void step() {
     timeline.add(dt_ms, phase_of(print_status_message().current_message().message.type), toolchange_in_progress());
 }
 
+namespace {
+    /// La ligne d'une impression, relevée dans le fil de Marlin et écrite en tâche de fond : une clé muette bloque 25 s,
+    /// le chien de garde coupe à 4 s (B1)
+    struct Row {
+        Counts counts;
+        Timeline timeline;
+        origin_check::Report origin;
+        mesh_memory::Highest bed;
+        uint32_t minutes = 0;
+        uint32_t e_skips = 0;
+        long e_front_max = 0;
+        uint16_t toolchanges = 0;
+        bool finished = false;
+        std::array<char, 96> name {};
+    };
+
+    void write_csv(const Row &r) {
+        static constexpr const char *path = "/usb/OD3D_PLAN.CSV";
+        FILE *probe = fopen(path, "r");
+        const bool fresh = !probe;
+        if (probe) {
+            fclose(probe);
+        }
+        FILE *f = fopen(path, "a");
+        if (!f) {
+            return; // pas de clé : rien à garder
+        }
+        // En morceaux : csv_printf s'arrête à 255 caractères. Colonnes nouvelles toujours à la fin : un fichier commencé par
+        // une version d'avant garde son en-tête (l'effacer pour repartir d'un en-tête complet)
+        if (fresh) {
+            force_probe::csv_printf(f, "firmware,finished,minutes,blocks,unoptimized,unoptimized_permille,stalls,file,");
+            force_probe::csv_printf(f, "start_s,heat_s,soak_s,home_s,probe_s,clean_s,other_s,later_s,toolchanges,toolchange_s,");
+            force_probe::csv_printf(f, "bed_bump_um,bed_bump_kept,e_skips,e_front_max,origin_checks,origin_failed,origin_fixed,origin_um\n");
+        }
+        const Counts &c = r.counts;
+        force_probe::csv_printf(f, "%s,%d,%lu,%lu,%lu,%lu,%lu,\"%s\",", version::project_version_full, r.finished ? 1 : 0,
+            static_cast<unsigned long>(r.minutes), static_cast<unsigned long>(c.blocks),
+            static_cast<unsigned long>(c.unoptimized), static_cast<unsigned long>(unoptimized_permille(c)),
+            static_cast<unsigned long>(c.stalls), r.name.data());
+        const Timeline &t = r.timeline;
+        force_probe::csv_printf(f, "%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%u,%lu,", static_cast<unsigned long>((t.start_ms + 500) / 1000),
+            static_cast<unsigned long>(t.seconds(Phase::heat)), static_cast<unsigned long>(t.seconds(Phase::soak)),
+            static_cast<unsigned long>(t.seconds(Phase::home)), static_cast<unsigned long>(t.seconds(Phase::probe)),
+            static_cast<unsigned long>(t.seconds(Phase::clean)), static_cast<unsigned long>(t.seconds(Phase::other)),
+            static_cast<unsigned long>((t.later_ms + 500) / 1000), unsigned(r.toolchanges),
+            static_cast<unsigned long>((t.toolchange_ms + 500) / 1000));
+        force_probe::csv_printf(f, "%d,%d,%lu,%ld,", int(r.bed.um), r.bed.kept ? 1 : 0, static_cast<unsigned long>(r.e_skips), r.e_front_max);
+        const origin_check::Report &o = r.origin;
+        force_probe::csv_printf(f, "%u,%u,%u,%ld\n", unsigned(o.checks), unsigned(o.failed), unsigned(o.fixed), std::lround(o.largest_mm * 1000));
+        fclose(f);
+    }
+} // namespace
+
 void on_print_end(bool finished) {
     if (!armed) {
         return;
@@ -129,49 +186,32 @@ void on_print_end(bool finished) {
     if (c.blocks == 0) {
         return; // arrêtée avant le premier mouvement
     }
-    static constexpr const char *path = "/usb/OD3D_PLAN.CSV";
-    FILE *probe = fopen(path, "r");
-    const bool fresh = !probe;
-    if (probe) {
-        fclose(probe);
+    static AsyncJob writer;
+    void *const block = writer.is_active() ? nullptr : malloc_fallible(sizeof(Row)); // active : clé muette depuis l'impression d'avant
+    if (!block) {
+        return;
     }
-    FILE *f = fopen(path, "a");
-    if (!f) {
-        return; // pas de clé : rien à garder
-    }
-    std::array<char, 96> name;
-    marlin_vars().media_LFN.copy_to(name.data(), name.size());
-    for (char &ch : name) {
+    Row *const row = new (block) Row {
+        .counts = c,
+        .timeline = timeline,
+#if HAS_NOZZLE_CLEANER_LITE()
+        .origin = origin_check::report(),
+#endif
+        .bed = mesh_memory::highest_point(),
+        .minutes = uint32_t(print_job_timer.duration() / 60),
+        .e_skips = e_skips::journal.count(),
+        .e_front_max = std::lround(e_skips::journal.highest_front()),
+        .toolchanges = uint16_t(toolchange_count() - toolchanges_at_start),
+        .finished = finished,
+    };
+    marlin_vars().media_LFN.copy_to(row->name.data(), row->name.size());
+    for (char &ch : row->name) {
         ch = (ch == '"') ? '\'' : ch; // le nom reste un seul champ CSV
     }
-    // En morceaux : csv_printf s'arrête à 255 caractères. Colonnes nouvelles toujours à la fin : un fichier commencé par
-    // une version d'avant garde son en-tête (l'effacer pour repartir d'un en-tête complet)
-    if (fresh) {
-        force_probe::csv_printf(f, "firmware,finished,minutes,blocks,unoptimized,unoptimized_permille,stalls,file,");
-        force_probe::csv_printf(f, "start_s,heat_s,soak_s,home_s,probe_s,clean_s,other_s,later_s,toolchanges,toolchange_s,");
-        force_probe::csv_printf(f, "bed_bump_um,bed_bump_kept,e_skips,e_front_max,origin_checks,origin_failed,origin_fixed,origin_um\n");
-    }
-    force_probe::csv_printf(f, "%s,%d,%lu,%lu,%lu,%lu,%lu,\"%s\",", version::project_version_full, finished ? 1 : 0,
-        static_cast<unsigned long>(print_job_timer.duration() / 60), static_cast<unsigned long>(c.blocks),
-        static_cast<unsigned long>(c.unoptimized), static_cast<unsigned long>(unoptimized_permille(c)),
-        static_cast<unsigned long>(c.stalls), name.data());
-    const Timeline &t = timeline;
-    force_probe::csv_printf(f, "%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%u,%lu,", static_cast<unsigned long>((t.start_ms + 500) / 1000),
-        static_cast<unsigned long>(t.seconds(Phase::heat)), static_cast<unsigned long>(t.seconds(Phase::soak)),
-        static_cast<unsigned long>(t.seconds(Phase::home)), static_cast<unsigned long>(t.seconds(Phase::probe)),
-        static_cast<unsigned long>(t.seconds(Phase::clean)), static_cast<unsigned long>(t.seconds(Phase::other)),
-        static_cast<unsigned long>((t.later_ms + 500) / 1000), unsigned(uint16_t(toolchange_count() - toolchanges_at_start)),
-        static_cast<unsigned long>((t.toolchange_ms + 500) / 1000));
-    const mesh_memory::Highest bed = mesh_memory::highest_point();
-    force_probe::csv_printf(f, "%d,%d,%lu,%ld,", int(bed.um), bed.kept ? 1 : 0, static_cast<unsigned long>(e_skips::journal.count()),
-        std::lround(e_skips::journal.highest_front()));
-#if HAS_NOZZLE_CLEANER_LITE()
-    const origin_check::Report o = origin_check::report();
-#else
-    const origin_check::Report o;
-#endif
-    force_probe::csv_printf(f, "%u,%u,%u,%ld\n", unsigned(o.checks), unsigned(o.failed), unsigned(o.fixed), std::lround(o.largest_mm * 1000));
-    fclose(f);
+    writer.issue([row](AsyncJobExecutionControl &) {
+        write_csv(*row);
+        free(row);
+    });
 }
 
 } // namespace od3d::planner_stats

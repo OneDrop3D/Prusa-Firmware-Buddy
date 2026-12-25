@@ -9,6 +9,7 @@
 #include <initializer_list>
 #include <utility>
 
+#include <async_job/async_job.hpp>
 #include <common/marlin_server.hpp>
 #include <common/marlin_vars.hpp>
 #include <feature/od3d/force_probe_od3d.hpp>
@@ -51,6 +52,8 @@ namespace {
     };
     std::array<Row, 4> rows; ///< pleine : les plus anciennes restent, ce sont elles qui expliquent les suivantes
     uint8_t row_count = 0;
+    /// Écrit les lignes ; Marlin n'y touche pas pendant ce temps. Une clé muette bloque 25 s, le chien de garde coupe à 4 s (B1)
+    AsyncJob writer;
 
     Stage stage_of(State s) {
         switch (s) {
@@ -105,7 +108,7 @@ namespace {
     }
 
     [[gnu::noinline]] void note(const char *by) {
-        if (row_count == rows.size()) {
+        if (writer.is_active() || row_count == rows.size()) {
             return;
         }
         auto &vars = marlin_vars();
@@ -152,6 +155,8 @@ namespace {
             if (fresh) {
                 csv_printf(f, "time,reason,by,gcode,percent,x_mm,y_mm,z_mm,nozzle_c,mmu_state,slot,next_slot,mmu_progress,mmu_error,finda,usb,file\n");
             }
+            std::array<char, 128> file; // FAT refuse les guillemets
+            marlin_vars().media_LFN.copy_to(file.data(), file.size());
             for (uint8_t i = 0; i < row_count; ++i) {
                 const Row &r = rows[i];
                 if (r.time != time_tools::invalid_time) {
@@ -162,7 +167,7 @@ namespace {
                 csv_printf(f, ",\"%s\",%s,%c%d,%u,%.1f,%.1f,%.2f,%d,", text(r.reason), r.by, r.letter, int(r.code), unsigned(r.percent),
                     double(r.pos[0]), double(r.pos[1]), double(r.pos[2]), int(r.nozzle));
                 csv_printf(f, "%u,%u,%u,%u,0x%04x,%d,%d,\"%s\"\n", unsigned(r.mmu_state), unsigned(r.slot), unsigned(r.next_slot), unsigned(r.mmu_progress),
-                    unsigned(r.mmu_error), int(r.finda), int(r.usb), marlin_vars().media_LFN.get_ptr()); // FAT refuse les guillemets
+                    unsigned(r.mmu_error), int(r.finda), int(r.usb), file.data());
             }
             fclose(f);
         }
@@ -241,9 +246,9 @@ void step(State state) {
     const Reason r = tracker.reason();
     current = r == Reason::button ? Reason::none : r;
 
-    // Au repos seulement ; pas tant que Prusa essaie de relire la clé : un fopen sur une clé muette bloquerait Marlin
-    if (row_count && marlin_server::printer_idle() && !marlin_server::is_processing() && marlin_vars().media_inserted && !is_media(r)) {
-        write_csv();
+    // Au repos seulement ; pas tant que Prusa essaie de relire la clé, par la même tâche de fond
+    if (!writer.is_active() && row_count && marlin_server::printer_idle() && !marlin_server::is_processing() && marlin_vars().media_inserted && !is_media(r)) {
+        writer.issue([](AsyncJobExecutionControl &) { write_csv(); });
     }
 }
 

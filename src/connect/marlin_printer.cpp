@@ -27,6 +27,7 @@
 #include <state/printer_state.hpp>
 #include <transfers/transfer_file_check.hpp>
 #include <common/sys.hpp>
+#include <common/data_exchange.hpp>
 #include <common/unique_file_ptr.hpp>
 #include <raii/scope_guard.hpp>
 #include <config_store/store_instance.hpp>
@@ -692,6 +693,7 @@ bool MarlinPrinter::set_printer_ready(bool ready) {
 }
 
 void MarlinPrinter::reset_printer() {
+    data_exchange::set_thumb_guard(false); // OneDrop3D : redémarrage voulu, pas un plantage (audit du 25/12, B10)
     sys_reset();
 }
 

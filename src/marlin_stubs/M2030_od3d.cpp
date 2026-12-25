@@ -89,6 +89,7 @@ namespace {
             return eta.left_ms(ticks_ms(), thermalManager.degBed(), thermalManager.degTargetBed()) <= clean_lead_ms;
         };
         if (near()) {
+            Temperature::set_print_fan_speed(0); // refait après une pause, il tournait encore pendant le palpage (audit du 25/12, B8)
             return;
         }
         buddy::SafetyTimerBlocker keep_heating;

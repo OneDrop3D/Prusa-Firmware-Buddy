@@ -18,6 +18,7 @@
         gui_reset_loop_timer();
         gui_redraw_timer.reset();
         if (finger) {
+            od3d::knob_marker::touch(); // le repère de la molette s'éteint
             od3d::motion::finish(); // un nouveau contact : tout à sa place finale
         }
     } else if (second && ticks_ms() - finger_ms >= 30) {

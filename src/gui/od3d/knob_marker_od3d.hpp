@@ -4,6 +4,8 @@
 /// leur en-tête et leurs onglets). Éteint, l'élément garde le focus : le premier geste de la molette le rallume et ne fait rien
 /// d'autre ; un toucher agit sans déplacer le repère (PageScreen::windowEvent). Les listes, les feuilles et les écrans de
 /// Prusa gardent le leur allumé.
+/// 25/12 (« pourquoi la 3 est grise ») : plus clair veut dire molette, rien d'autre. Éteint au démarrage et dès qu'un doigt se
+/// pose ; seule la molette le rallume.
 #pragma once
 
 #include <cstdint>
@@ -30,9 +32,12 @@ public:
         return on && now_ms - last_ms >= hide_ms && std::exchange(on, false);
     }
 
+    /// Un doigt se pose ; vrai : il vient de s'éteindre
+    constexpr bool touch() { return std::exchange(on, false); }
+
 private:
     uint32_t last_ms = 0;
-    bool on = true;
+    bool on = false;
 };
 
 /// Éteint, sur la page à l'écran : ce qui prend le focus ne se montre pas
@@ -40,6 +45,9 @@ bool hidden();
 
 /// La page à l'écran suit le repère (pas une liste, ni sous une feuille ou un dialogue)
 void gui_step();
+
+/// Un doigt se pose sur l'écran : le repère s'éteint
+void touch();
 
 /// Rallumé avec l'écran, par le geste qui réveille l'imprimante
 void light();

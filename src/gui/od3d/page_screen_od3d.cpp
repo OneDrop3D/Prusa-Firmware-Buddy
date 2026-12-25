@@ -642,6 +642,12 @@ void gui_step() {
     }
 }
 
+void touch() {
+    if (marker.touch()) {
+        show(false);
+    }
+}
+
 void light() {
     if (marker.wake(ticks_ms())) {
         show(true);

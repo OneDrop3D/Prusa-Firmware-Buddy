@@ -537,8 +537,9 @@ void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param)
         }
         if (const bool hidden = knob_marker::hidden(); hidden != std::exchange(knob_hidden, hidden)) { // un doigt se pose, ou la molette reprend
             const int top = list->scroll_offset();
-            if (const auto focused = list->focused_item_index(); !hidden && focused && (*focused < top || *focused >= top + list->current_items_on_screen_count())) {
-                // Le doigt a fait défiler la liste : la molette repart d'une ligne qu'on voit. Le clic ouvrait celle hors de l'écran
+            if (const auto focused = list->focused_item_index(); !hidden && list->IsFocused() && (!focused || *focused < top || *focused >= top + list->current_items_on_screen_count())) {
+                // Le doigt a fait défiler la liste : la molette repart d'une ligne qu'on voit. Le clic ouvrait celle hors de l'écran, ou
+                // rien (une liste virtuelle l'a oubliée)
                 list->move_focus_to_index(top, gui_event::FocusInEvent::Reason::forward_focus_chain);
             }
             if (const auto focused = list->focused_item_index()) {

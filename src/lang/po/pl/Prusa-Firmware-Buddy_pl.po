@@ -13385,14 +13385,6 @@ msgstr ""
 "Zdejmij go i zacznij od nowa."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"Raise the bed up to the tip.\n"
-"Stop as soon as it touches."
-msgstr ""
-"Podnieś stół do końcówki.\n"
-"Zatrzymaj, gdy dotknie."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid ""
 "Too much pressure: %d g.\n"
@@ -13407,7 +13399,7 @@ msgid ""
 "It would hit the door glass."
 msgstr ""
 "Wyjmij śrubę pisaka.\n"
-"Uderzyłaby w szybę drzwi."
+"Uderzyłaby w drzwi."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -13431,7 +13423,7 @@ msgid ""
 msgstr ""
 "Wyjmij śrubę pisaka.\n"
 "Gorąca dysza.\n"
-"Śruba uderzyłaby w szybę."
+"Śruba uderzyłaby w drzwi."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Rub test"
@@ -14997,11 +14989,6 @@ msgstr ""
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
-msgid "The pen sticks out %d mm. This drawing needs %d. Pull it out further."
-msgstr "Pisak wystaje %d mm. Ten rysunek wymaga %d. Wysuń go bardziej."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
 msgid ""
 "Too much pressure: %d g.\n"
 "The tip was raised.\n"
@@ -15102,10 +15089,6 @@ msgstr "Wyłączone"
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "turned off"
 msgstr "wyłączone"
-
-#: src/gui/od3d/page_move_od3d.cpp
-msgid "where to?"
-msgstr "dokąd?"
 
 #: src/gui/od3d/page_move_od3d.cpp
 msgid "Position unknown: touch here to home"
@@ -17037,14 +17020,6 @@ msgstr ""
 
 #: src/gui/od3d/stylo_steps_od3d.hpp
 msgid ""
-"Crash detected: drawing stopped.\n"
-"Remove the pen. Check that nothing blocks the head, then start the file again."
-msgstr ""
-"Wykryto uderzenie: rysowanie zatrzymane.\n"
-"Wyjmij pisak. Sprawdź, czy nic nie blokuje głowicy, i uruchom plik ponownie."
-
-#: src/gui/od3d/stylo_steps_od3d.hpp
-msgid ""
 "The sensor no longer answers: drawing stopped.\n"
 "Start the file again to redo it."
 msgstr ""
@@ -17083,15 +17058,6 @@ msgid ""
 msgstr ""
 "Kartka jest o %d mm wyżej niż oczekiwano.\n"
 "Czy leży płasko? Sprawdź i spróbuj ponownie."
-
-#: src/gui/od3d/stylo_steps_od3d.hpp
-#, c-format
-msgid ""
-"Sheet not felt %d mm below the expected height.\n"
-"Check that the pen has not moved, then try again."
-msgstr ""
-"Nie wyczuto kartki %d mm niżej niż oczekiwano.\n"
-"Sprawdź, czy pisak się nie przesunął, i spróbuj ponownie."
 
 #: src/gui/od3d/stylo_steps_od3d.hpp
 msgid "Try again"
@@ -17158,38 +17124,12 @@ msgstr ""
 "Waha się o %d g przy nacisku %d g."
 
 #: src/gui/od3d/stylo_steps_od3d.hpp
-#, c-format
-msgid ""
-"The sensor answers badly.\n"
-"%d readings in %d ms."
-msgstr ""
-"Czujnik źle odpowiada.\n"
-"%d pomiarów w %d ms."
-
-#: src/gui/od3d/stylo_steps_od3d.hpp
 msgid ""
 "The sensor answers badly.\n"
 "Its value no longer changes."
 msgstr ""
 "Czujnik źle odpowiada.\n"
 "Jego wartość się nie zmienia."
-
-#: src/gui/od3d/stylo_steps_od3d.hpp
-#, c-format
-msgid ""
-"Pen not felt %d mm below the expected contact.\n"
-"It may have moved. The sensor test and the search start again."
-msgstr ""
-"Nie wyczuto pisaka %d mm pod oczekiwanym kontaktem.\n"
-"Mógł się przesunąć. Test czujnika i szukanie ruszą od nowa."
-
-#: src/gui/od3d/stylo_steps_od3d.hpp
-msgid ""
-"Pen not felt, less than 1 mm below the expected contact.\n"
-"It may have moved. The sensor test and the search start again."
-msgstr ""
-"Nie wyczuto pisaka, nawet do 1 mm niżej niż oczekiwano.\n"
-"Mógł się przesunąć. Test czujnika i szukanie ruszą od nowa."
 
 #: src/gui/od3d/stylo_steps_od3d.hpp
 msgid ""
@@ -18026,3 +17966,85 @@ msgstr "Temperatura"
 #: src/gui/od3d/page_preview_od3d.cpp
 msgid "Mesh ready"
 msgstr "Zmierzony"
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"As soon as they touch, press \"It touches\"."
+msgstr ""
+"Podnieś stół do końcówki.\n"
+"Gdy dotknie, naciśnij \"Dotyka\"."
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+#, c-format
+msgid ""
+"The pen sticks out %d mm.\n"
+"This drawing needs %d mm.\n"
+"Pull it out further."
+msgstr ""
+"Pisak wystaje %d mm.\n"
+"Ten rysunek wymaga %d mm.\n"
+"Wysuń go bardziej."
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+#, c-format
+msgid ""
+"Sheet not felt.\n"
+"The tip went %d mm lower than expected.\n"
+"Check that the pen has not moved, then try again."
+msgstr ""
+"Nie wyczuto kartki.\n"
+"Końcówka zjechała %d mm niżej niż oczekiwano.\n"
+"Sprawdź, czy pisak się nie przesunął, i spróbuj ponownie."
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+#, c-format
+msgid ""
+"The sensor answers badly.\n"
+"Too few readings: %d in %d ms."
+msgstr ""
+"Czujnik źle odpowiada.\n"
+"Za mało pomiarów: %d w %d ms."
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+#, c-format
+msgid ""
+"Pen not felt.\n"
+"The tip went %d mm lower than expected.\n"
+"Has the pen moved?\n"
+"The sensor test and the search start again."
+msgstr ""
+"Nie wyczuto pisaka.\n"
+"Końcówka zjechała %d mm niżej niż oczekiwano.\n"
+"Czy pisak się przesunął?\n"
+"Test czujnika i szukanie ruszą od nowa."
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+msgid ""
+"Pen not felt.\n"
+"The tip went a little lower than expected.\n"
+"Has the pen moved?\n"
+"The sensor test and the search start again."
+msgstr ""
+"Nie wyczuto pisaka.\n"
+"Końcówka zjechała nieco niżej niż oczekiwano.\n"
+"Czy pisak się przesunął?\n"
+"Test czujnika i szukanie ruszą od nowa."
+
+#: src/gui/od3d/page_stylo_od3d.cpp
+msgid "Height"
+msgstr "Wysokość"
+
+#: src/gui/od3d/page_move_od3d.cpp
+msgid "Touch here"
+msgstr "Dotknij tu"
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+msgid ""
+"Crash detected: drawing stopped.\n"
+"Remove the pen.\n"
+"Check that nothing blocks the head, then start the file again."
+msgstr ""
+"Wykryto uderzenie: rysowanie zatrzymane.\n"
+"Wyjmij pisak.\n"
+"Sprawdź, czy nic nie blokuje głowicy, i uruchom plik ponownie."

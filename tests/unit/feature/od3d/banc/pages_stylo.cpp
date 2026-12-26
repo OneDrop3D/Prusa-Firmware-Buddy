@@ -41,7 +41,7 @@ struct Step {
     uint8_t phase = 0; ///< de la flèche
     uint8_t focus = M::tag_foot0;
     uint8_t pas = 1;
-    const char *z = "Z 51.0";
+    const char *z = "51.0 mm";
     bool moving = false;
     uint8_t blocked = 0;
 };
@@ -62,6 +62,7 @@ struct Example {
         std::array<char, 192> full {};
         stylo_page::format(c, v, s.nom, full);
         stylo_page::split(full.data(), title, text);
+        stylo_page::even(m, title, text);
         CHECK(std::strlen(full.data()) + 1 < full.size()); // les tampons de l'écran ont la même taille
         CHECK(std::strlen(text.data()) + 1 < text.size());
         m.title = title.data();
@@ -110,6 +111,12 @@ void show(const Step &s) {
     INFO(s.name << " : " << title << " + " << text << " lignes");
     CHECK(title <= stylo_page::title_lines);
     CHECK(title * style::line_h(style::font_title) + (text ? style::gap_s : 0) + text * style::line_h(style::font_body) <= zone.Height());
+    // La flèche avance sans sortir de ce que l'écran repeint
+    if (const Rect16 arrow = stylo_page::arrow(e.m); !arrow.IsEmpty() && !s.phase) {
+        M last = e.m;
+        last.phase = 3;
+        banc::only_changes(stylo_page_draw, e.m, last, { arrow });
+    }
 }
 
 // ---- « Essuyeur de buse » et « Climat de la chambre » : leurs lignes (des menus de Prusa, dessinés par ui::list) ----
@@ -382,6 +389,24 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         CHECK(std::strcmp(e.title.data(), "Seul") == 0);
         CHECK(e.text[0] == '\0');
     }
+    // Une phrase par ligne quand elle y tient, sinon des lignes de longueurs proches
+    {
+        Example e({ .etape = Etape::doigt, .valeurs = { 40 } });
+        put(e.title, "Poussez la pointe du stylo vers le haut.");
+        put(e.text, "Test du capteur : jusqu'\xC3\xA0 40 g, puis l\xC3\xA2"
+                    "chez. La pointe, pas la buse.");
+        stylo_page::even(e.m, e.title, e.text);
+        CHECK(std::string(e.title.data()) == "Poussez la pointe du\nstylo vers le haut.");
+        CHECK(std::string(e.text.data()) == "Test du capteur :\njusqu'\xC3\xA0 40 g, puis l\xC3\xA2"
+                                            "chez.\nLa pointe, pas la buse.");
+    }
+    // Ce que l'écran repeint quand la hauteur change : sa carte, rien d'autre
+    {
+        const Example e({ .etape = Etape::calage_z });
+        M higher = e.m;
+        higher.z = "50.0 mm";
+        banc::only_changes(stylo_page_draw, e.m, higher, { stylo_page::force(e.m) });
+    }
     // Les cibles ne se chevauchent pas, et le pied prend deux colonnes quand le second bouton manque
     {
         Example e({ .etape = Etape::calage_xy });
@@ -456,15 +481,15 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         { .name = "stylo-premier-calage", .etape = Etape::auto_z, .valeurs = { 1 }, .force = 12 },
         { .name = "stylo-auto-xy", .etape = Etape::auto_xy, .force = 34 },
         { .name = "stylo-auto-feuille", .etape = Etape::auto_feuille, .force = 8 },
-        { .name = "stylo-gravite", .etape = Etape::gravite, .nom = "Bleu" },
-        { .name = "stylo-gravite-fleche", .etape = Etape::gravite, .nom = "Bleu", .phase = 3 },
+        { .name = "stylo-gravite", .etape = Etape::gravite, .nom = "Bleu", .couleur = 0x1E5BD6 }, // style: couleur d'un stylo d'exemple
+        { .name = "stylo-gravite-fleche", .etape = Etape::gravite, .nom = "Bleu", .couleur = 0x1E5BD6, .phase = 3 }, // style: couleur d'un stylo d'exemple
         { .name = "stylo-e7-calage-xy", .etape = Etape::calage_xy, .force = 2, .focus = M::tag_x_plus },
         { .name = "stylo-placer-rond", .etape = Etape::placer_rond, .force = 2, .focus = M::tag_x_plus },
         { .name = "stylo-placer-rond-loin", .etape = Etape::placer_rond, .valeurs = { 1 }, .force = 2, .focus = M::tag_x_plus },
         { .name = "stylo-placer-rond-butee", .etape = Etape::placer_rond, .valeurs = { 1 }, .force = 2, .focus = M::tag_x_plus, .blocked = 1u << M::tag_bed_up },
         { .name = "stylo-e7b-garder", .etape = Etape::garder_xy },
-        { .name = "stylo-e8-calage-z", .etape = Etape::calage_z, .force = 41, .phase = 1, .focus = M::tag_bed_up, .pas = 2, .z = "Z 18.4" },
-        { .name = "stylo-e8-pas-en-cours", .etape = Etape::calage_z, .force = 41, .phase = 1, .focus = M::tag_bed_up, .pas = 2, .z = "Z 18.4", .moving = true },
+        { .name = "stylo-e8-calage-z", .etape = Etape::calage_z, .force = 41, .phase = 1, .focus = M::tag_bed_up, .pas = 2, .z = "18.4 mm" },
+        { .name = "stylo-e8-pas-en-cours", .etape = Etape::calage_z, .force = 41, .phase = 1, .focus = M::tag_bed_up, .pas = 2, .z = "18.4 mm", .moving = true },
         { .name = "stylo-r6-rond", .etape = Etape::refus_rond },
         { .name = "stylo-capteur", .etape = Etape::refus_capteur },
         { .name = "stylo-capteur-loin", .etape = Etape::refus_capteur, .valeurs = { 0, 1 } },

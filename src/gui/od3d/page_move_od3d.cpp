@@ -1,14 +1,15 @@
 /// @file
 #include "page_move_od3d.hpp"
 
+#include <cstdlib>
 #include <iterator>
 
 namespace od3d {
 
 namespace move {
 
-    // style-debut: chevrons tracés au trait (inventaire §1.3 : 13 × 8 px, trait de 2 px ; d'angle : 9 px), centrés sur at
-    constexpr int16_t chevron_w = 13, chevron_h = 8; ///< l'encre d'un chevron vers le haut ou le bas ; vers un côté, l'inverse
+    // style-debut: chevrons tracés au trait (inventaire §1.3 : 13 × 9 px, trait de 2 px ; d'angle : 9 px), centrés sur at
+    constexpr int16_t chevron_w = 13, chevron_h = 9; ///< l'encre d'un chevron vers le haut ou le bas ; vers un côté, l'inverse
     void chevron(ui::Canvas &c, point_i16_t at, Arrow a, Color color) {
         if (a >= Arrow::up_left) {
             const int sx = (a == Arrow::up_left || a == Arrow::down_left) ? -1 : 1;
@@ -20,29 +21,25 @@ namespace move {
         }
         const bool vertical = a == Arrow::up || a == Arrow::down;
         const int s = (a == Arrow::down || a == Arrow::right) ? 1 : -1; // côté de la pointe
-        for (int k = 0; k <= 6; ++k) {
-            for (int side = -1; side <= 1; side += 2) {
-                if (vertical) {
-                    c.fill(Rect16(int16_t(at.x + side * (6 - k)), int16_t(at.y - 3 * s + k * s), 1, 2), color);
-                } else {
-                    c.fill(Rect16(int16_t(at.x - 3 * s + k * s), int16_t(at.y + side * (6 - k)), 2, 1), color);
-                }
-            }
+        constexpr uint8_t edge = 200; // ce qu'un trait de 2 px à 45° couvre de ses points de bord (Canvas::line, que le contrôle des marges ne voit pas)
+        for (int k = -6; k <= 6; ++k) {
+            const int along = s * (3 - std::abs(k));
+            const point_i16_t dot = vertical ? point_i16_t { int16_t(at.x + k), int16_t(at.y + along) } : point_i16_t { int16_t(at.x + along), int16_t(at.y + k) };
+            c.fill(vertical ? Rect16(dot.x, int16_t(dot.y - 1), 1, 3) : Rect16(int16_t(dot.x - 1), dot.y, 3, 1), color, edge);
+            c.fill(Rect16(dot.x, dot.y, 1, 1), color);
         }
     }
     // style-fin
 
-    void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, const ui::Text &label, bool label_above, ui::State st, bool accent) {
+    void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, const ui::Text &label, bool label_above, ui::State st) {
         if (!c.touches(r)) {
             return;
         }
         ui::button(c, r, {}, st);
         const ui::Skin s = ui::skin(ui::Look::raised, st, c.ground());
-        const Color arrow_color = st.disabled ? style::text_faint : accent ? style::accent
-                                                                           : s.fg;
         const int16_t cx = int16_t(r.Left() + r.Width() / 2);
         if (label.empty()) {
-            chevron(c, { cx, int16_t(r.Top() + r.Height() / 2) }, a, arrow_color);
+            chevron(c, { cx, int16_t(r.Top() + r.Height() / 2) }, a, s.fg);
             return;
         }
         // Au milieu ensemble, d'après ce qu'on voit : l'encre du chevron, pad_s, celle du libellé
@@ -50,7 +47,7 @@ namespace move {
         const int16_t top = int16_t(r.Top() + (r.Height() - arrow_h - style::pad_s - label_h) / 2);
         const int16_t arrow_top = label_above ? int16_t(top + label_h + style::pad_s) : top;
         const int16_t label_top = label_above ? top : int16_t(top + arrow_h + style::pad_s);
-        chevron(c, { cx, int16_t(arrow_top + (arrow_h - 1) / 2) }, a, arrow_color);
+        chevron(c, { cx, int16_t(arrow_top + arrow_h / 2) }, a, s.fg);
         ui::label(c, Rect16(r.Left(), int16_t(label_top - style::ink_top(style::font_body)), r.Width(), style::line_h(style::font_body)), label, style::font_body, s.fg, Align_t::Center());
     }
 
@@ -58,12 +55,13 @@ namespace move {
         if (!c.touches(r)) {
             return;
         }
-        arrow_key(c, r, up ? Arrow::up : Arrow::down, {}, false, st);
-        const ui::Skin s = ui::skin(ui::Look::raised, st, c.ground());
-        const int16_t cx = int16_t(r.Left() + r.Width() / 2), cy = int16_t(r.Top() + r.Height() / 2);
-        const int16_t w = int16_t(2 * style::icon);
-        const int16_t y = up ? int16_t(cy + style::icon / 2 + style::gap_s) : int16_t(cy - style::icon / 2 - style::gap_s - style::border_w);
-        c.fill(Rect16(int16_t(cx - w / 2), y, uint16_t(w), style::border_w), st.disabled ? style::text_faint : s.fg);
+        ui::button(c, r, {}, st);
+        const Color fg = ui::skin(ui::Look::raised, st, c.ground()).fg;
+        // Au milieu ensemble : le chevron, pad_s, le plateau derrière lui
+        const Rect16 both = layout::centered(r, 2 * style::icon, chevron_h + style::pad_s + style::border_w);
+        const Rect16 arrow = up ? layout::top(both, chevron_h) : layout::bottom(both, chevron_h);
+        chevron(c, { int16_t(r.Left() + r.Width() / 2), int16_t(arrow.Top() + chevron_h / 2) }, up ? Arrow::up : Arrow::down, fg);
+        c.fill(up ? layout::bottom(both, style::border_w) : layout::top(both, style::border_w), fg);
     }
 
 } // namespace move
@@ -114,7 +112,7 @@ namespace {
         }
         const ui::Text label = !k.label ? ui::Text {} : k.translated ? ui::tr(k.label)
                                                                      : ui::raw(k.label);
-        move::arrow_key(c, r, k.arrow, label, k.label_above, st, tag == M::tag_extrude);
+        move::arrow_key(c, r, k.arrow, label, k.label_above, st);
     }
 
     /// Le plan du plateau : puits, grille tous les 50 mm en X et 55 mm en Y, réticule, légende si elle tient, point. Sans
@@ -142,13 +140,15 @@ namespace {
         }
         c.fill(move::crosshair_column(m.head), style::crosshair);
         c.fill(move::crosshair_row(m.head), style::crosshair);
-        // La légende en bas à gauche, entière ou pas du tout (plutôt que coupée au milieu d'un mot) ; aucun trait ne la barre
-        const ui::Text hint = ui::tr(N_("where to?"));
+        // La légende en bas à gauche, entière ou pas du tout (plutôt que coupée au milieu d'un mot) ; aucun trait ne la barre, ni ne
+        // dépasse dessous
+        const ui::Text hint = ui::tr(N_("Touch here"));
         const int16_t hint_w = ui::width(c.frame().chars(hint));
         if (const Rect16 hint_line = layout::above(layout::bottom(inner, style::line_h(style::font_body) + style::gap_s), style::gap_s, 0); hint_w <= hint_line.Width()) {
-            const Rect16 hint_rect = layout::left(hint_line, hint_w);
-            c.fill(hint_rect, style::thumb_back);
-            ui::label(c, hint_rect, hint, style::font_body, style::text_muted);
+            for (const Rect16 line : { hint_line, layout::bottom(inner, style::gap_s) }) {
+                c.fill(layout::left(line, hint_w + style::gap_s), style::thumb_back);
+            }
+            ui::label(c, hint_line, hint, style::font_body, style::text_muted);
         }
         const Rect16 dot = move::dot(m.head);
         c.round(dot, style::pill(dot.Height()), style::text_strong);

@@ -41,7 +41,7 @@ struct MoveModel {
 
     ui::Chrome chrome {}; ///< chrome.focus : la touche ciblée (Tag)
     std::array<char, 12> z_text {}; ///< « Z 12.3 », « Z -- »
-    std::array<char, 12> e_text {}; ///< « 5.0 mm » poussés, « froide »
+    std::array<char, 16> e_text {}; ///< « E 5.0 mm » poussés, « trop froid »
     bool cold = false; ///< buse froide : E en avertissement, Extruder et Rétracter grisées (elles disent pourquoi)
     std::array<char, 24> position {}; ///< « X125.0 Y110.0 »
     uint8_t step = 2; ///< pas choisi (0.1, 1, 10, 50 mm)
@@ -132,13 +132,12 @@ namespace move {
         up_right,
         down_left,
         down_right };
-    /// Chevron tracé au trait (13 × 7 px, trait de 2 px ; d'angle : 9 px), centré sur at
+    /// Chevron tracé au trait (13 × 9 px, trait de 2 px ; d'angle : 9 px), centré sur at
     void chevron(ui::Canvas &c, point_i16_t at, Arrow a, Color color);
     /// Touche à chevron (croix, colonnes Z et E ; calage du mode stylo) : le chevron et son libellé centrés ensemble, ou
-    /// le chevron seul (label vide). label_above : le libellé au-dessus (Y-, Z-). Inactive : grisée mais ciblable ;
-    /// accent : chevron en accent (Extruder)
-    void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, const ui::Text &label, bool label_above, ui::State st, bool accent = false);
-    /// Touche du plateau (colonne Z de « Déplacer » et du calage du mode stylo) : le chevron et, du côté où il va, le
+    /// le chevron seul (label vide). label_above : le libellé au-dessus (Y-, Z-). Inactive : grisée mais ciblable
+    void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, const ui::Text &label, bool label_above, ui::State st);
+    /// Touche du plateau (colonne Z de « Déplacer » et du calage du mode stylo) : le chevron et, derrière lui, le
     /// plateau (un trait épais) ; up : le plateau monte vers la buse
     void bed_key(ui::Canvas &c, Rect16 r, bool up, ui::State st);
 

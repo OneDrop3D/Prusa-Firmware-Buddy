@@ -1,12 +1,12 @@
 /// @file
 /// OneDrop3D (mode stylo, PLAN_2026-12-10_stylo.md §2 et §6, fiche T129) : le guide du mode stylo en page.
-/// - Guide : un schéma à gauche (vue de dessus du plateau et de la base, stylo vu de côté, porte), le texte à droite
+/// - Guide : un schéma à gauche (plateau et base vus de dessus, stylo vu de côté, imprimante vue de face), le texte à droite
 ///   (marqueur, titre gras, consigne, valeur en direct ou réglages du calage), puis le pied de 3 boutons : le principal
 ///   en bas à gauche (sur deux colonnes s'il est seul), le second, « Arrêter » à droite.
-/// - Calage X/Y à la main (E7) : la croix de « Déplacer » (page_move_od3d.hpp), le rond au milieu, la colonne Z, la
-///   force et les pas ; calage Z à la main (E8) : la poche vue de côté à la place de la croix.
-/// L'écran (screen_stylo_od3d.hpp) traduit les textes et les coupe en titre et consigne (split()), remplit le modèle et
-/// pose une cible par bouton (target()).
+/// - Calage X/Y à la main (E7) : la croix de « Déplacer » (page_move_od3d.hpp), le rond au milieu, les deux touches du
+///   plateau, la force et la hauteur, les pas ; calage Z à la main (E8) : la poche vue de côté à la place de la croix.
+/// L'écran (screen_stylo_od3d.hpp) traduit les textes et les coupe en titre et consigne (split()), puis en lignes (even()),
+/// remplit le modèle et pose une cible par bouton (target()).
 #pragma once
 
 #include "layout_od3d.hpp"
@@ -24,13 +24,14 @@ namespace od3d {
 struct StyloModel {
     enum class Layout : uint8_t {
         guide,
-        cross, ///< E7 : croix, colonne Z, force, pas
-        depth, ///< E8 : la poche vue de côté, colonne Z, force, pas
+        cross, ///< E7 : croix, touches du plateau, force et hauteur, pas
+        depth, ///< E8 : la poche vue de côté, le reste comme E7
     };
-    /// Le schéma : vue de dessus du plateau (vide ; base et feuille ; feuille, rond ou poche en évidence), stylo vu de
+    /// Le schéma : vue de dessus du plateau (à vider ; base et feuille ; feuille, rond ou poche en évidence), stylo vu de
     /// côté (dépassement ; à retirer ; glissé dans la bague jusqu'à la tôle : gravity ; sa pointe en évidence, ou poussée
-    /// vers le haut : tip, push), la buse sans stylo, poche vue de côté (E8), porte ouverte ou fermée, tête qui se déplace
-    enum class Pic : uint8_t { none, bed, base, sheet, disc, pocket, pen, pen_out, plate, door_open, door_closed, gravity, bed_out, tip, push, nozzle, moving };
+    /// vers le haut : tip, push), la buse sans stylo, poche vue de côté (E8) ; l'imprimante de face, porte ouverte ou fermée,
+    /// ou tête qui se déplace ; le porte-stylo de près, sa vis à retirer, ou sa vis contre la porte
+    enum class Pic : uint8_t { none, base, sheet, disc, pocket, pen, pen_out, plate, door_open, door_closed, gravity, bed_out, tip, push, nozzle, moving, holder, screw, screw_door };
     /// Devant le titre : rien, l'icône du ton, l'anneau d'attente, la pastille du stylo
     enum class Marker : uint8_t { none, tone, spinner, pen };
     /// Où en est le travail, pour le bandeau du bas (none : hors d'un travail, pas de bandeau)
@@ -59,10 +60,10 @@ struct StyloModel {
     style::Tone tone = style::Tone::neutral; ///< le marqueur, et la partie du schéma en défaut
     Color pen {}; ///< Marker::pen : la couleur du stylo (M2021 C)
     uint8_t phase = 0; ///< la flèche du schéma avance (0 à 3)
-    const char *title = ""; ///< coupés en lignes au dessin
+    const char *title = ""; ///< coupés en lignes par stylo_page::even
     const char *text = "";
-    ui::Text force {}; ///< « 12 g » : la carte « Force » ; vide : pas de carte
-    const char *z = ""; ///< « Z 21.3 » (calages à la main)
+    ui::Text force {}; ///< « 12 g » : la carte « Pression » ; vide : pas de carte
+    const char *z = ""; ///< « 21.3 mm » : la hauteur, dans la même carte (calages à la main)
     uint8_t step = 1; ///< pas choisi : 0 (5 mm), 1 (1 mm), 2 (0.1 mm)
     bool moving = false; ///< un pas en cours : les touches X, Y et du plateau, et le bouton principal attendent, grisés
     uint8_t blocked = 0; ///< touches au bout de leur course, un bit par Tag de tag_y_plus à tag_bed_down
@@ -92,14 +93,15 @@ namespace stylo_page {
     constexpr Rect16 half(const M &m, uint8_t i) {
         return layout::share(body(m), { 4, 5 }, i);
     }
-    /// Calages à la main : la croix de « Déplacer » (ou la poche), sa colonne Z, puis le texte, la force et les pas
+    /// Calages à la main : la croix de « Déplacer » (ou la poche), les touches du plateau dans sa colonne Z, puis le texte, la
+    /// force et la hauteur, les pas
     inline constexpr Rect16 square = move::cross;
     constexpr Rect16 pic(const M &m) {
         return m.layout == M::Layout::depth ? square : half(m, 0);
     }
     inline constexpr Rect16 hand_side = layout::after(move::columns, move::column(0).Width());
     inline constexpr Rect16 steps_row = layout::bottom(hand_side, style::h_button_s);
-    inline constexpr Rect16 hand_force = layout::bottom(layout::above(hand_side, style::h_button_s), style::h_button);
+    inline constexpr Rect16 hand_force = layout::bottom(layout::above(hand_side, style::h_button_s), style::h_tile);
     /// E6 : le mode de calage, puis la rangée « - Seuil 30 g + » (calage à la main : le mode seul, en bas) ; toujours dans un travail
     inline constexpr Rect16 settings = layout::share(move::body, { 4, 5 }, 1);
     inline constexpr Rect16 threshold_row = layout::bottom(settings, style::h_button_s);
@@ -121,9 +123,9 @@ namespace stylo_page {
         return m.layout != M::Layout::guide ? hand_side : m.pic == M::Pic::none ? body(m) : half(m, 1);
     }
     constexpr int16_t under_text(const M &m) {
-        return m.layout != M::Layout::guide ? style::h_button_s + style::gap + style::h_button
+        return m.layout != M::Layout::guide ? style::h_button_s + style::gap + style::h_tile
             : m.settings                    ? (m.sensor ? 2 * style::h_button_s + style::gap_s : style::h_button_s)
-            : !m.force.empty()              ? style::h_button
+            : !m.force.empty()              ? style::h_tile
                                             : 0;
     }
     /// Le marqueur, le titre et la consigne
@@ -142,9 +144,9 @@ namespace stylo_page {
     Words words(const M &m);
     /// Le marqueur : une icône sur la première ligne du titre
     Rect16 marker(const M &m);
-    /// La carte « Force » (guide : sous le texte)
+    /// La carte « Pression » (guide : sous le texte) ; calages à la main : la hauteur à côté
     constexpr Rect16 force(const M &m) {
-        return m.layout != M::Layout::guide ? hand_force : layout::bottom(column(m), style::h_button);
+        return m.layout != M::Layout::guide ? hand_force : layout::bottom(column(m), style::h_tile);
     }
 
     /// Le bouton i du pied : le principal prend aussi la colonne du second quand il n'y en a pas ; sans « Arrêter », toute la
@@ -161,7 +163,7 @@ namespace stylo_page {
     constexpr Rect16 target(const M &m, uint8_t tag) {
         constexpr uint8_t cells[] = { 1, 3, 5, 7 }; // Y+, X-, X+, Y- dans la croix de « Déplacer »
         return tag < M::tag_bed_up ? move::cross_key(cells[tag])
-            : tag < M::tag_step0   ? move::column_key(0, tag - M::tag_bed_up)
+            : tag < M::tag_step0   ? layout::row(move::column(0), 2, tag - M::tag_bed_up)
             : tag < M::tag_mode    ? step(tag - M::tag_step0)
             : tag == M::tag_mode   ? mode(m)
             : tag == M::tag_less   ? less
@@ -181,8 +183,11 @@ namespace stylo_page {
     inline constexpr uint8_t title_lines = 3;
 
     /// Coupe un texte traduit en titre (jusqu'au premier '\n', sinon jusqu'à la fin de la première phrase) et consigne
-    /// (le reste) ; la page les coupe en lignes au dessin (ui::paragraph)
+    /// (le reste)
     void split(const char *full, std::span<char> title, std::span<char> text);
+    /// Coupe title et text en lignes, m rempli : autant que la place en demande, mais après une phrase quand c'est possible, et
+    /// de longueurs proches (pas de mot seul sur la dernière)
+    void even(const M &m, std::span<char> title, std::span<char> text);
 
     /// Le pictogramme d'un stylo couché, au milieu de r, capuchon de sa couleur (nullopt : neutre) : l'image d'un fichier
     /// stylo sans vignette (écran Impression, « Avant l'impression »)

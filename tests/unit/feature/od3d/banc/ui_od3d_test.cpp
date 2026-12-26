@@ -197,6 +197,28 @@ TEST_CASE("od3d canvas: a tinted icon takes the tint, within() keeps its clip") 
     CHECK(inner.ground() == w.canvas.ground());
 }
 
+TEST_CASE("od3d canvas: Prusa's orange takes the theme's accent, Classic keeps every point") {
+    const style::Palette kept = style::palette;
+    const auto count = [](Color wanted) {
+        Band b(Rect16(0, 0, 16, 16), style::surface);
+        b.canvas.icon(point_i16_t { 0, 0 }, img::nozzle_16x16);
+        int n = 0;
+        for (int i = 0; i < 16 * 16; ++i) {
+            n += b.at(i % 16, i / 16) == wanted;
+        }
+        return n;
+    };
+    const Color prusa = Color::from_raw(0xFF6633); // tel que l'icône le garde, 4 bits par canal
+    style::palette = style::classic;
+    const int orange = count(prusa);
+    CHECK(orange > 20);
+    CHECK(count(style::accent) == 0);
+    style::palette = theme::get(theme::Id::ferrari).palette;
+    CHECK(count(prusa) == 0);
+    CHECK(count(style::accent) == orange);
+    style::palette = kept;
+}
+
 TEST_CASE("od3d ui: the print image greys what is not printed yet") {
     const Color under = style::thumb_back, part = Color::from_raw(0xF28A2E);
     CHECK(ui::print_point(part, under, 60, 50) == part); // sous la hauteur atteinte : imprimé

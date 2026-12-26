@@ -163,7 +163,7 @@ public:
     void text(Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
     /// La même avec des octets UTF-8 (une partie d'un texte : la 2e ligne de chars())
     void text(Rect16 r, std::span<const char> utf8, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
-    /// Icône de qoi.data, son coin haut gauche en at, mélangée par son alpha
+    /// Icône de qoi.data, son coin haut gauche en at, mélangée par son alpha ; l'orange de Prusa y devient l'accent du thème
     void icon(point_i16_t at, const img::Resource &icon, IconLook look = IconLook::plain);
     /// La même, teintée : chaque point prend tint × sa luminance (une icône blanche devient tint), mélangé par son alpha.
     /// Onglet actif ou estompé, avertissement jaune, échec rouge, coche verte

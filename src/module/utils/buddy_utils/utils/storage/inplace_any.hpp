@@ -17,7 +17,11 @@ struct InplaceAnyRTTI {
 template <typename T, typename Base = void>
 consteval const InplaceAnyRTTI<Base> *inplace_any_rtti() {
     static constexpr InplaceAnyRTTI<Base> result {
-        .destructor = [](void *data) { std::destroy_at<T>(reinterpret_cast<T *>(data)); },
+        .destructor = [](void *data) {
+            if constexpr (requires(Base *base) { base->before_destruction(); }) { // OneDrop3D: see IWindowMenuItem
+                static_cast<Base *>(reinterpret_cast<T *>(data))->before_destruction();
+            }
+            std::destroy_at<T>(reinterpret_cast<T *>(data)); },
         .base_cast = [](void *data) { return static_cast<Base *>(reinterpret_cast<T *>(data)); },
     };
     return &result;

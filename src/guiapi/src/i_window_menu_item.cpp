@@ -91,7 +91,7 @@ IWindowMenuItem::IWindowMenuItem(const string_view_utf8 &label, Rect16::Width_t 
     , id_icon(id_icon) {
 }
 
-IWindowMenuItem::~IWindowMenuItem() {
+void IWindowMenuItem::before_destruction() {
     if (focused_menu_item == this) {
         focused_menu_item = nullptr;
         focused_menu_item_edited = false;

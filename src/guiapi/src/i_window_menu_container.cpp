@@ -1,6 +1,28 @@
 #include "i_window_menu_container.hpp"
 #include <bsod/bsod.h>
 
+void IWinMenuContainer::before_destruction() {
+    if (IWindowMenuItem *item = IWindowMenuItem::focused_item(); item && GetRawIndex(*item) != GetRawCount()) {
+        item->before_destruction();
+    }
+}
+
+IWindowMenuItem *IWinMenuContainer::GetItemByRawIndex(int pos) const {
+    if (pos < 0 || pos >= GetRawCount()) {
+        return nullptr;
+    }
+    // const_cast: the items of WinMenuContainer are mutable
+    return reinterpret_cast<IWindowMenuItem *>(const_cast<std::byte *>(reinterpret_cast<const std::byte *>(this)) + layout[pos + 1]);
+}
+
+int IWinMenuContainer::GetRawIndex(IWindowMenuItem &item) const {
+    int pos = 0;
+    while (pos < GetRawCount() && GetItemByRawIndex(pos) != &item) {
+        ++pos;
+    }
+    return pos;
+}
+
 IWinMenuContainer::Node IWinMenuContainer::FindFirstVisible() const {
     for (int i = 0; i < GetRawCount(); ++i) {
         IWindowMenuItem *item = GetItemByRawIndex(i);

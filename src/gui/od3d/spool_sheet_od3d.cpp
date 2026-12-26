@@ -150,7 +150,7 @@ namespace {
         } else if (loaded && type) {
             // Sans MMU, l'outil 0 est toujours choisi : sans matière, c'est un chargement (Prusa demande la matière)
             main_choice = Choice::unload;
-            main = { .label = ui::tr(N_("Unload")), .icon = &img::arrow_left_16x16, .look = ui::Look::primary };
+            main = { .label = ui::tr(N_("Unload")), .icon = &img::nozzle_16x16, .look = ui::Look::primary };
         } else {
             main_choice = Choice::load;
             main = { .label = ui::tr(N_("Load to nozzle")), .icon = &img::nozzle_16x16, .look = ui::Look::primary };

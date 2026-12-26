@@ -82,7 +82,7 @@ void MI_SPOOL_JOIN_SLOTS::click(IWindowMenu &) {
 #endif
 
 MI_PAIR_PRINTFORGE::MI_PAIR_PRINTFORGE()
-    : IWindowMenuItem(_("Pair PrintForge\n6-digit code to pair PrintForge"), &img::connect_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Pair PrintForge\n6-digit code to pair PrintForge"), &img::transfer_icon_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_PAIR_PRINTFORGE::click(IWindowMenu &) {
     // PrintForge reçoit le mot de passe PrusaLink : sans lui, il n'y a rien à transmettre.

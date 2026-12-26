@@ -100,19 +100,20 @@ namespace shelf {
     }
     /// L'aide du choix d'une bobine, une ligne en haut de la page
     inline constexpr Rect16 help = layout::top(style::page, style::line_h(style::font_body));
-    /// Les cartes : au-dessus des raccourcis ; dans le choix d'une bobine, sous l'aide, de la même hauteur
-    constexpr Rect16 cards(bool pick, uint8_t shortcut_count) {
-        const Rect16 r = layout::above(style::page, shortcuts(shortcut_count).Height(), style::gap_s);
-        return pick ? layout::top(layout::below(style::page, help.Height()), r.Height()) : r;
+    /// Les cartes : au-dessus des raccourcis ; dans le choix d'une bobine, sous l'aide : de la même hauteur au-dessus de la paire
+    /// (paired), jusqu'en bas sinon
+    constexpr Rect16 cards(bool pick, uint8_t shortcut_count, bool paired = false) {
+        const Rect16 r = layout::above(style::page, shortcuts(shortcut_count).Height(), style::gap_s), under = layout::below(style::page, help.Height());
+        return !pick ? r : paired ? layout::top(under, r.Height()) : under;
     }
     /// La carte i sur tools (une ou deux rangées) : le corps et la cible, chargée ou non
-    constexpr Rect16 card(bool pick, uint8_t shortcut_count, uint8_t tools, uint8_t i) {
-        return layout::spool_cell(cards(pick, shortcut_count), tools, style::gap_s, i < tools ? i : 0);
+    constexpr Rect16 card(bool pick, uint8_t shortcut_count, uint8_t tools, uint8_t i, bool paired = false) {
+        return layout::spool_cell(cards(pick, shortcut_count, paired), tools, style::gap_s, i < tools ? i : 0);
     }
     /// Choix pour un outil du fichier : les titres et la paire, sous les cartes
     inline constexpr Rect16 pair = layout::bottom(style::page, style::h_button);
     inline constexpr Rect16 pair_titles = layout::bottom(layout::above(style::page, style::h_button, style::ring), style::line_h(style::font_body));
-    static_assert(pair_titles.Top() >= cards(true, ShelfModel::max_shortcuts).Top() + cards(true, ShelfModel::max_shortcuts).Height(), "sous les cartes");
+    static_assert(pair_titles.Top() >= cards(true, ShelfModel::max_shortcuts, true).Top() + cards(true, ShelfModel::max_shortcuts, true).Height(), "sous les cartes");
 
 } // namespace shelf
 

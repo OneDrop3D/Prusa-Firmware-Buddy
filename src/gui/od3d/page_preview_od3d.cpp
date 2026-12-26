@@ -177,7 +177,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     // Le pied
     main_button(c, preview::print(m.mesh_offered, m.map_offered), ui::tr(N_("Print now")), m);
     if (m.mesh_offered) {
-        ui::value(c, preview::mesh(m.map_offered), { .label = ui::tr(N_("Bed")), .value = ui::tr(m.mesh_reuse ? N_("Already measured") : N_("To be measured")), .look = ui::Look::raised }, ui::state(m.chrome.focus, P::tag_mesh));
+        ui::value(c, preview::mesh(m.map_offered), { .label = ui::tr(N_("Bed")), .value = ui::tr(m.mesh_reuse ? N_("Mesh ready") : N_("To measure")), .look = ui::Look::raised }, ui::state(m.chrome.focus, P::tag_mesh));
     }
     if (m.map_offered) {
         ui::button(c, preview::map(m.mesh_offered), { .label = ui::tr(N_("Map colors")) }, ui::state(m.chrome.focus, P::tag_map, m.can_map));

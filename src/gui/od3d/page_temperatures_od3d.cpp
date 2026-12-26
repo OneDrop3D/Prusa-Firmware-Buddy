@@ -45,7 +45,7 @@ namespace {
         return ly == k.target_y ? k.target : under;
     }
 
-    void curve(ui::Canvas &c, Rect16 r, const M::Heater &h) {
+    void curve(ui::Canvas &c, Rect16 r, const M::Heater &h, bool on) {
         if (!c.touches(r)) {
             return;
         }
@@ -64,7 +64,7 @@ namespace {
             hi = mid + 5;
         }
         const int ch = r.Height() - 2;
-        Curve k { h.history.data(), lo, hi, h.target_c > 0 ? ch - (h.target_c - lo) * ch / (hi - lo) : -1, r, style::accent, style::target };
+        Curve k { h.history.data(), lo, hi, h.target_c > 0 ? ch - (h.target_c - lo) * ch / (hi - lo) : -1, r, on ? style::accent : style::text_faint, style::target };
         c.pixels(r, curve_point, &k);
     }
     // style-fin
@@ -102,7 +102,7 @@ namespace {
         }
         ui::label(c, line, h.state, style::font_body, st.disabled ? style::text_faint : marked ? style::text
                                                                                                : style::text_muted);
-        curve(c, temps::graph(i), h);
+        curve(c, temps::graph(i), h, !st.disabled);
     }
 
     void fan(ui::Canvas &c, uint8_t i, const M::Fan &f, ui::State st) {
@@ -132,7 +132,7 @@ void draw_temperatures(ui::Canvas &c, const TemperaturesModel &m) {
     for (uint8_t i = 0; i < m.fans.size(); ++i) {
         fan(c, i, m.fans[i], ui::state(m.chrome.focus, uint8_t(M::tag_fan + i), m.fans[i].enabled));
     }
-    ui::button(c, temps::action(0), { .label = ui::tr(N_("Preheat...")), .icon = &img::preheat_white_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, M::tag_preheat, m.idle));
+    ui::button(c, temps::action(0), { .label = ui::tr(N_("Preheat")), .icon = &img::preheat_white_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, M::tag_preheat, m.idle));
     ui::button(c, temps::action(1), { .label = ui::tr(N_("Filaments")) }, ui::state(m.chrome.focus, M::tag_presets));
     ui::button(c, temps::action(2), { .label = ui::tr(N_("Cool down")) }, ui::state(m.chrome.focus, M::tag_cooldown, m.idle));
 }

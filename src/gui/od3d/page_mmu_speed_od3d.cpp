@@ -31,8 +31,8 @@ void draw_mmu_speed(ui::Canvas &c, const MmuSpeedModel &m) {
     ui::label(c, gain, ui::raw(m.gain.data()), style::font_body, style::text_soft, Align_t::RightCenter());
 
     // Les paliers : une colonne par cycle, sa vitesse (la vérification en accent) et sa durée
-    constexpr Rect16 title = line(p::levels, style::middle(p::levels, 2 * lh + style::line_h(style::font_title), style::font_body, style::font_title), style::font_body);
-    constexpr Rect16 speeds = line(p::levels, int16_t(title.Top() + lh), style::font_body), times = line(p::levels, int16_t(speeds.Top() + lh), style::font_title);
+    constexpr Rect16 title = line(p::levels, style::middle(p::levels, 2 * lh + style::gap_s + style::line_h(style::font_title), style::font_body, style::font_title), style::font_body);
+    constexpr Rect16 speeds = line(p::levels, int16_t(title.Top() + lh + style::gap_s), style::font_body), times = line(p::levels, int16_t(speeds.Top() + lh), style::font_title);
     ui::panel(c, p::levels, {});
     ui::label(c, title, ui::tr(N_("Tests (mm/s), time (s), then a check")), style::font_body, style::text_muted);
     for (uint8_t i = 0; i < m.cycles && i < MmuSpeedModel::max_cycles; ++i) {

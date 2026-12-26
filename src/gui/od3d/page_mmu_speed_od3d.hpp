@@ -43,8 +43,8 @@ struct MmuSpeedModel {
 namespace mmu_speed_page {
     inline constexpr Rect16 body = measure_body(MmuSpeedModel::note_lines);
     /// Le panneau de la vitesse, puis celui des paliers
-    inline constexpr Rect16 speed = layout::share_rows(body, { 4, 5 }, 0);
-    inline constexpr Rect16 levels = layout::share_rows(body, { 4, 5 }, 1);
+    inline constexpr Rect16 speed = layout::share_rows(body, { 4, 5 }, 0, style::gap_s);
+    inline constexpr Rect16 levels = layout::share_rows(body, { 4, 5 }, 1, style::gap_s);
 } // namespace mmu_speed_page
 
 void draw_mmu_speed(ui::Canvas &c, const MmuSpeedModel &m);

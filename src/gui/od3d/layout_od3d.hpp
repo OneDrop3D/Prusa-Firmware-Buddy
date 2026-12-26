@@ -326,9 +326,9 @@ inline constexpr int16_t list_track_w = style::gap_s; ///< piste du curseur de d
 
 /// Zone d'une liste sous l'en-tête, jusqu'au trait des onglets : 5 lignes de h_row, puis le haut de la 6e (coupée net)
 inline constexpr Rect16 list = Rect16::fromLTRB(style::page.Left(), style::top, style::page.Left() + style::page.Width() + style::ring + list_track_w, style::tab_line.Top());
-/// La même jusqu'en bas de l'écran : le dialogue de choix n'a pas d'onglets
-inline constexpr Rect16 list_tall = Rect16::fromLTRB(list.Left(), list.Top(), list.Left() + list.Width(), style::screen_h);
-static_assert(list == Rect16(8, 46, 470, 229) && list_tall.Height() == 274);
+/// La même jusqu'à la marge du bas de l'écran : le dialogue de choix et le préchauffage n'ont pas d'onglets
+inline constexpr Rect16 list_tall = Rect16::fromLTRB(list.Left(), list.Top(), list.Left() + list.Width(), style::screen_h - style::margin);
+static_assert(list == Rect16(8, 46, 470, 229) && list_tall.Height() == 266);
 
 /// Pas des lignes (trait compris) d'une liste de count lignes sur height px : style::h_row quand elle défile ; si elle
 /// tient entière au pas h_row_min ou plus, elle remplit sa hauteur, jusqu'à h_row_max (une liste de 6 lignes tient : 38)
@@ -342,7 +342,7 @@ static_assert(row_pitch(20, list.Height()) == style::h_row && row_pitch(7, list.
 static_assert(row_pitch(6, list.Height()) == 38 && row_pitch(5, list.Height()) == 45 && row_pitch(4, list.Height()) == 57
         && row_pitch(1, list.Height()) == 60,
     "une liste qui tient remplit sa hauteur (6 lignes : 38 px, sans défiler)");
-static_assert(row_pitch(7, list_tall.Height()) == 39 && row_pitch(8, list_tall.Height()) == style::h_row);
+static_assert(row_pitch(7, list_tall.Height()) == 38 && row_pitch(8, list_tall.Height()) == style::h_row);
 
 /// La place slot (0 : en haut) d'une liste au pas pitch : la largeur de la page, haute de pitch (trait du haut compris)
 constexpr Rect16 list_row(Rect16 list, int16_t pitch, int slot) {

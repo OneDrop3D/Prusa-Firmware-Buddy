@@ -45,6 +45,11 @@ namespace {
     };
     static_assert(std::size(field_names) == fp::field_count);
 
+    /// Son nom sur sa ligne : sous le titre « Buse », « Température », pas « Buse » une deuxième fois
+    string_view_utf8 row_name(uint8_t field) {
+        return _(field == fp::nozzle || field == fp::bed || field == fp::chamber_target ? N_("Temperature") : field_names[field]);
+    }
+
     /// Une case par valeur, qui la nomme (retour du 20/12 : trois cases au même texte semblaient valoir pour tout)
     constexpr const char *priority_names[] = {
         N_("Nozzle has priority\nOff: the file decides"),
@@ -222,7 +227,7 @@ void MI_PRESET_FIELD::Loop() {
 // Nom, puis « Valeur Prusa », ou « modifié · Prusa 20 °C »
 void MI_PRESET_FIELD::update_label() {
     char name[24], note[32];
-    _(field_names[field]).copyToRAM(name, sizeof(name));
+    row_name(field).copyToRAM(name, sizeof(name));
     noted = differs();
     if (noted) {
         char changed[16], prusa[12];
@@ -308,7 +313,7 @@ MI_PRESET_RESET::MI_PRESET_RESET(uint8_t field)
         SetLabel(_("Whole preset\nAll values back to Prusa's"));
     } else {
         char name[24], prusa[12];
-        _(field_names[field]).copyToRAM(name, sizeof(name));
+        row_name(field).copyToRAM(name, sizeof(name));
         format_value(prusa, prusa_values()[field]);
         snprintf(label.data(), label.size(), "%s\nPrusa %s", name, prusa);
         SetLabel(string_view_utf8::MakeRAM(label.data()));

@@ -15,7 +15,7 @@ void draw_spool_calib(ui::Canvas &c, const SpoolCalibModel &m) {
     if (c.touches(p::card)) {
         const ui::Skin skin = ui::skin(ui::Look::card, {}, c.ground());
         ui::body(c, p::card, skin);
-        ui::value_lines(c, p::card, { .label = ui::raw(m.line.data()), .value = ui::raw(m.temperature.data()), .big = true }, m.has_temperature ? skin : unmeasured(c), true);
+        ui::value_lines(c, p::card, { .label = ui::raw(m.line.data()), .value = ui::raw(m.temperature.data()), .big = true, .absent = !m.has_temperature }, skin, true);
     }
 
     // Puits de la courbe : son titre, l'étendue des paliers, le seuil et le résultat ; la courbe est une fenêtre directe de l'écran

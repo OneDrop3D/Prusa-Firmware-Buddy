@@ -144,9 +144,9 @@ MeasureFoot with_prusa(MeasureFoot f, bool active) {
 
 void fans() {
     const char *not_measured = say(N_("Not measured"));
-    show("calib-ventilateur", fan(not_measured, "0.4 s", "", with_start(foot(say(N_("Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead.")), fan_lines)), 0));
+    show("calib-ventilateur", fan(not_measured, "0.4 s", "", with_start(foot(say(N_("Runs the print fan at full speed for about 8 s, without heating.\nThen sets the fan lead.")), fan_lines)), 0));
     show("calib-ventilateur-mesure", fan(not_measured, "0.4 s", "", with_start(busy(say(N_("Measuring the print fan... %d%%"), 45), fan_lines, 45)), 0.45f));
-    show("calib-ventilateur-fini", fan("0.42 s", "0.7 s", "6850 RPM", with_start(foot(say(N_("Good: already applied.\nFan lead: from %s to %s."), "0.4 s", "0.7 s"), fan_lines, Tone::ok)), 1));
+    show("calib-ventilateur-fini", fan("0.42 s", "0.7 s", keep(say(N_("%d RPM"), 6850)), with_start(foot(say(N_("Good: already applied.\nFan lead: from %s to %s."), "0.4 s", "0.7 s"), fan_lines, Tone::ok)), 1));
     show("calib-ventilateur-echec", fan(not_measured, "0.4 s", "", with_start(foot(say(N_("No fan speed read: fan lead unchanged.\nCheck that the fan turns, then start again.")), fan_lines, Tone::danger)), 0));
 }
 
@@ -391,7 +391,7 @@ void pas() {
     show("calib-pa-inutilise", pa("0.0350", say(N_("Reliable: %d%%"), 87), "", true, true, foot(say(N_("%s\nK = %s. Curves on the USB drive."), say(N_("Good, but not used: Printer PA is off.")), "0.0350"), pa_lines, Tone::warning)));
     show("calib-pa-peu-sur", pa("0.0350", say(N_("Unsure: %d%%"), 41), N_("Slicer PA used"), true, false, foot(say(N_("%s\nK = %s. Curves on the USB drive."), say(N_("Unsure: not used. Pick a line.")), "0.0350"), pa_lines, Tone::warning)));
     show("calib-pa-echec", pa("", "", "", true, false, foot(say(N_("Unsure result (K = %s).\nPick the best line by eye."), "0.0610"), pa_lines, Tone::warning)));
-    show("calib-pa-perime", pa("", say(N_("Other nozzle/type")), "", false, false, foot(say(N_("Nozzle or filament changed: measure again.")), pa_lines, Tone::warning)));
+    show("calib-pa-perime", pa("", "", "", false, false, foot(say(N_("Nozzle or filament changed: measure again.")), pa_lines, Tone::warning)));
 
     PaLinesModel l { .chrome = chrome_of(say(N_("Slot %d \xC2\xB7 Best line"), 2), 2), .count = 15, .saved = 6 };
     l.help = ui::raw(keep(say(N_("Line 1 is at the front; count the ticks right of each line (long tick = 5). Pick the line with the most even width.")), pa_help_lines));

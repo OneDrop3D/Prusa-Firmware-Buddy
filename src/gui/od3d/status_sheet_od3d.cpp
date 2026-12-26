@@ -90,7 +90,14 @@ namespace {
         op_status::failure_text(out);
         const std::span<char> rest = out.subspan(strlen(out.data()));
         if (off && rest.size() > 2) {
-            _(off).copyToRAM(rest.data() + 1, rest.size() - 1);
+            if (off == ui::why::printing) { // « Réessayer · après l'impression » : seul, « Indisponible » ne disait pas quoi
+                StringViewUtf8Parameters<24> params;
+                std::array<char, 24> retry;
+                _("Retry").copyToRAM(retry);
+                _("%s \xC2\xB7 after the print").formatted(params, retry.data()).copyToRAM(rest.data() + 1, rest.size() - 1);
+            } else {
+                _(off).copyToRAM(rest.data() + 1, rest.size() - 1);
+            }
             std::ranges::replace(rest.subspan(1), '\n', ' '); // deux lignes dans l'en-tête, une ici
             rest[0] = '\n';
         }

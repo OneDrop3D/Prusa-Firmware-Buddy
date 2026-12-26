@@ -565,7 +565,7 @@ msgstr "Automatisches Einziehen"
 
 #: src/gui/screen/screen_filament_change.cpp:54
 msgid "Auto-retracting filament"
-msgstr "Automatischer Einzug des Filaments"
+msgstr "Auto-Einzug"
 
 #. //MSG_PROGRESS_FEED_NOZZLE c=20
 #: src/gui/screen/screen_filament_change.cpp:65
@@ -6807,7 +6807,7 @@ msgstr "Druckkopf"
 
 #: src/gui/screen/screen_cancel_objects.cpp:17
 msgid "Printing"
-msgstr "Drucke"
+msgstr "Druck läuft"
 
 #: src/gui/screen/openprinttag/screen_opt_info.cpp:196
 msgid "Printing Parameters"
@@ -10337,10 +10337,6 @@ msgid "Filtration"
 msgstr "Filterung"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Preheat..."
-msgstr "Vorheizen..."
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Presets"
 msgstr "Voreinst."
 
@@ -10684,7 +10680,7 @@ msgstr "Fast leer"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Net weight (new)"
-msgstr "Nettogew. (neu)"
+msgstr "Nettogewicht (neu)"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Low-spool alert"
@@ -10747,15 +10743,15 @@ msgstr "Homing fehlgeschlagen."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Critical speeds"
-msgstr "Kritische Tempi"
+msgstr "Kritische Tempos"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid ""
 "Critical speeds\n"
 "Speeds that make the printer vibrate"
 msgstr ""
-"Kritische Tempi\n"
-"Tempi, die den Drucker vibrieren lassen"
+"Kritische Tempos\n"
+"Tempos, die den Drucker vibrieren lassen"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "X axis"
@@ -11278,7 +11274,7 @@ msgstr "T min"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Speeds"
-msgstr "Tempi"
+msgstr "Tempos"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Damping"
@@ -11622,7 +11618,7 @@ msgstr "Zyklen bis Ringing auf 5% (geschätzt):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Critical speeds:"
-msgstr "Kritische Tempi:"
+msgstr "Kritische Tempos:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MPC model:"
@@ -11701,16 +11697,12 @@ msgstr "Drehzahl"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
-msgstr "Drucklüfter-Antwort"
+msgstr "Lüfter-Antwort"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
 msgid "Measuring the print fan... %d%%"
 msgstr "Messe Drucklüfter... %d%%"
-
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
-msgstr "Drucklüfter mit Vollgas gestartet, ohne Filament und Heizung (ca. 8 s). Stellt den Lüfter-Vorlauf ein."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid ""
@@ -12558,7 +12550,7 @@ msgstr "Objekte abbrechen"
 
 #: src/gui/od3d/screen_objects_od3d.cpp
 msgid "Cancel this object"
-msgstr "Dieses Objekt abbr."
+msgstr "Objekt abbrechen"
 
 #: src/gui/od3d/screen_objects_od3d.cpp
 msgid "Printing now"
@@ -12586,7 +12578,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Sound settings"
-msgstr "Soundeinstell."
+msgstr "Soundeinstellungen"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Speed %d%%"
@@ -12634,7 +12626,7 @@ msgstr "Pausiert..."
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Resume printing"
-msgstr "Weiter drucken"
+msgstr "Fortsetzen"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Resuming"
@@ -13405,10 +13397,6 @@ msgstr "Jetzt"
 msgid "Recipes"
 msgstr "Rezepte"
 
-#: src/gui/od3d/screen_climate_od3d.hpp
-msgid "Slow cool-down"
-msgstr "Sanftes Abkühlen"
-
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Loading %d"
 msgstr "Laden %d"
@@ -14138,7 +14126,7 @@ msgstr "Ignorieren"
 
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "View print"
-msgstr "Druck ansehen"
+msgstr "Ansehen"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skipped: the previous calibration still applies."
@@ -16067,7 +16055,7 @@ msgstr "Flach und fest"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "How fast it stops"
-msgstr "Wie schnell sie enden"
+msgstr "Vibrationen klingen ab"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Those that vibrate"
@@ -16269,7 +16257,7 @@ msgstr "Fehler wiederholen"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "See the summary"
-msgstr "Bilanz ansehen"
+msgstr "Ergebnisse"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "I have it"
@@ -16390,7 +16378,7 @@ msgid ""
 "2. Check that its cable is plugged in."
 msgstr ""
 "Keine Antwort vom Sensor\n"
-"1. Prüfen, ob der Beschleunigungsmesser an der Düse sitzt.\n"
+"1. Prüfen, ob er an der Düse sitzt.\n"
 "2. Prüfen, ob sein Kabel eingesteckt ist."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -18233,3 +18221,24 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "knapp"
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+msgid ""
+"Runs the print fan at full speed for about 8 s, without heating.\n"
+"Then sets the fan lead."
+msgstr ""
+"Lässt den Drucklüfter ca. 8 s voll laufen, ohne Heizung.\n"
+"Stellt dann den Lüfter-Vorlauf ein."
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+#, c-format
+msgid "%d RPM"
+msgstr "%d U/min"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid "Temperature"
+msgstr "Temperatur"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Mesh ready"
+msgstr "Gemessen"

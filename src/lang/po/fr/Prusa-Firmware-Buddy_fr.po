@@ -3299,7 +3299,7 @@ msgstr "CHANGEMENT DE CONFIGURATION DES MÉTRIQUES DU G-CODE"
 
 #: src/gui/MItem_hardware.hpp:35
 msgid "G-Code Checks"
-msgstr "Vérifications du fichier"
+msgstr "Compatibilité du fichier"
 
 #: src/common/hw_check.cpp:8
 msgid "G-Code Compatibility"
@@ -4683,7 +4683,7 @@ msgstr "Délai de chargement expiré"
 #: src/gui/screen/screen_filament_change.cpp:161
 #: src/mmu2/mmu2_progress_converter.cpp:24
 msgid "Loading filament"
-msgstr "Chargement du filament"
+msgstr "Chargement"
 
 #: tmp_error_headers/error_list_mmu.hpp:60
 msgid ""
@@ -5322,7 +5322,7 @@ msgstr "Déplacement en cours."
 #: src/gui/screen/screen_filament_change.cpp:81
 #: src/mmu2/mmu2_progress_converter.cpp:34
 msgid "Moving selector"
-msgstr "Déplacement du sélecteur"
+msgstr "Sélecteur en marche"
 
 #: src/gui/MItem_print.cpp:184
 msgid "N/A"
@@ -5971,7 +5971,7 @@ msgstr "Décalage %c"
 
 #: src/gui/MItem_tools.cpp:871
 msgid "Ok"
-msgstr "Ok"
+msgstr "OK"
 
 #: src/gui/MItem_tools.cpp:978
 msgid "On Idle"
@@ -6502,7 +6502,7 @@ msgstr "Le bloc d'alimentation fonctionne en dehors des spécifications."
 
 #: src/gui/screen_home.cpp:138
 msgid "Preheat"
-msgstr "Préchauffage"
+msgstr "Préchauffer"
 
 #: src/gui/screen_menu_error_test.cpp:84
 msgid "Preheat Error"
@@ -7512,7 +7512,7 @@ msgstr "Sélection du filament"
 
 #: src/gui/screen/screen_filament_change.cpp:72
 msgid "Selecting filament slot"
-msgstr "Sélection du filament"
+msgstr "Choix de la bobine"
 
 #: src/gui/wizard/selftest_frame_loadcell.cpp:95
 msgid "Selecting tool"
@@ -9398,7 +9398,7 @@ msgstr "Déchargement"
 #: src/gui/screen/screen_filament_change.cpp:163
 #: src/mmu2/mmu2_progress_converter.cpp:23
 msgid "Unloading filament"
-msgstr "Déchargement du filament"
+msgstr "Déchargement"
 
 #. //MSG_PROGRESS_DISENGAGE_IDLER c=20
 #: src/gui/screen/screen_filament_change.cpp:60
@@ -9501,7 +9501,7 @@ msgstr "Contrôle de validité"
 
 #: src/gui/MItem_tools.hpp:514
 msgid "Verify GCode"
-msgstr "Vérifier le fichier avant l'impression"
+msgstr "Chercher un fichier abîmé"
 
 #: src/gui/menu_item/menu_item_cyphal_node_status.cpp:32
 msgid "Verifying"
@@ -10207,10 +10207,6 @@ msgid "Filtration"
 msgstr "Filtration"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Preheat..."
-msgstr "Préchauffer..."
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Presets"
 msgstr "Préréglages"
 
@@ -10471,7 +10467,7 @@ msgstr "Remettre à zéro"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Motor music"
-msgstr "Musique des moteurs"
+msgstr "Musique"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "File"
@@ -10987,7 +10983,9 @@ msgstr "Charge la bobine, puis imprime des lignes devant."
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Calibrate PA"
-msgstr "Mesurer l'avance PA"
+msgstr ""
+"Avance PA\n"
+"à mesurer"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "Automatic PA\nShort test before printing"
@@ -11233,7 +11231,7 @@ msgstr "Mettre à jour le MMU par l'USB avant\nMicro-USB du MMU sur le port avan
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU via front USB"
-msgstr "MMU par l'USB avant"
+msgstr "MMU par l'USB"
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Install"
@@ -11424,16 +11422,12 @@ msgstr "Régime"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
-msgstr "Réponse ventilateur"
+msgstr "Test ventilateur"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
 msgid "Measuring the print fan... %d%%"
 msgstr "Mesure du ventilateur... %d %%"
-
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
-msgstr "Ventilateur lancé à fond, sans filament ni chauffe (8 s environ). Règle la ventilation anticipée."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response\nMeasured, sets the fan lead"
@@ -11581,7 +11575,7 @@ msgstr "Pas de vitesse plus rapide passée"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Not measured: Prusa speed"
-msgstr "Pas mesurée : vitesse de Prusa"
+msgstr "Pas encore mesurée"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
@@ -12107,7 +12101,9 @@ msgstr ""
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "Remeasure PA"
-msgstr "Remesurer l'avance PA"
+msgstr ""
+"Avance PA\n"
+"à remesurer"
 
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
@@ -12116,7 +12112,7 @@ msgstr "Emplacement %d : avance PA peu sûre (K = %s), celle du trancheur sert"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Slicer PA used"
-msgstr "Avance trancheur"
+msgstr "Le trancheur décide"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
@@ -12991,10 +12987,6 @@ msgstr "Maintenant"
 msgid "Recipes"
 msgstr "Recettes"
 
-#: src/gui/od3d/screen_climate_od3d.hpp
-msgid "Slow cool-down"
-msgstr "Baisse douce"
-
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Loading %d"
 msgstr "Chargement %d"
@@ -13258,7 +13250,7 @@ msgstr "Appuyez sur Démarrer, puis choisissez la bobine."
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Rubbing noted: %d"
-msgstr "Frottement noté : %d"
+msgstr "Frottements : %d"
 
 #: src/gui/od3d/page_mmu_rub_od3d.cpp
 msgid "I hear rubbing"
@@ -13348,7 +13340,7 @@ msgstr "Test terminé."
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "After cycle %d, the filament did not come back to the MMU. Unload it."
-msgstr "Après le cycle %d, le filament n'est pas revenu au MMU. Déchargez-le."
+msgstr "Cycle %d : déchargez le filament, puis recommencez."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Enable the MMU in MMU settings."
@@ -13473,7 +13465,7 @@ msgid ""
 "Off: the file decides"
 msgstr ""
 "Imposer ma température de buse\n"
-"Coupé : celle du fichier"
+"Sinon : celle du fichier"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid ""
@@ -13481,7 +13473,7 @@ msgid ""
 "Off: the file decides"
 msgstr ""
 "Imposer ma température de plateau\n"
-"Coupé : celle du fichier"
+"Sinon : celle du fichier"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid ""
@@ -13489,7 +13481,7 @@ msgid ""
 "Off: the file decides"
 msgstr ""
 "Imposer ma température de chambre\n"
-"Coupé : celle du fichier"
+"Sinon : celle du fichier"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #, c-format
@@ -13607,7 +13599,7 @@ msgstr "Comme Prusa"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Spool temperatures"
-msgstr "Températures des bobines"
+msgstr "Temp. des bobines"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid ""
@@ -13796,7 +13788,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "After print"
-msgstr "À la fin"
+msgstr "Après impression"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 #, c-format
@@ -15102,7 +15094,7 @@ msgstr "Tête à l'écart"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Reaching temperature"
-msgstr "Mise en température"
+msgstr "Mise en chauffe"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Getting ready"
@@ -17085,7 +17077,7 @@ msgid ""
 "Every N layers, if there is room"
 msgstr ""
 "Pendant l'impression\n"
-"Toutes les N couches, si possible"
+"Couches entre deux nettoyages"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""
@@ -17607,7 +17599,7 @@ msgstr "Garder la mesure"
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Slot %d · PA value"
-msgstr "Bobine %d · Avance PA"
+msgstr "Bobine %d · Avance"
 
 #: src/gui/od3d/page_files_od3d.cpp
 msgid "Reading the USB drive..."
@@ -17730,7 +17722,7 @@ msgstr "Essai court"
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
 msgid "Slot %d · Min. temp"
-msgstr "Bobine %d · Temp. mini"
+msgstr "Bobine %d · Temp."
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid ""
@@ -17797,3 +17789,24 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "limite"
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+msgid ""
+"Runs the print fan at full speed for about 8 s, without heating.\n"
+"Then sets the fan lead."
+msgstr ""
+"Fait tourner le ventilateur à fond 8 s, sans chauffer.\n"
+"Puis règle la ventilation anticipée."
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+#, c-format
+msgid "%d RPM"
+msgstr "%d tr/min"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid "Temperature"
+msgstr "Température"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Mesh ready"
+msgstr "Déjà mesuré"

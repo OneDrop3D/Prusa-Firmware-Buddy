@@ -251,6 +251,7 @@ Skin skin(Look look, State st, Ground ground) {
         s.border = style::warning;
         s.border_w = style::border_w;
         s.fg = style::warning;
+        s.icon = IconLook::black; // son icône de la même couleur (skin_icon)
         break;
     case Look::danger:
         s.fill_alpha = 0;
@@ -266,7 +267,8 @@ Skin skin(Look look, State st, Ground ground) {
     if (st.focused && look == Look::primary) {
         s.frame = true; // l'accent reste plein : éclairci, le bouton ciblé avait l'air éteint
     } else if (st.focused && look != Look::well) {
-        s.fill = s.fill_alpha ? style::focused(s.fill) : style::secondary; // un aspect sans corps prend le corps secondary
+        // Sans corps : celui d'un bouton ciblé, pas du voisin au repos ; le texte rouge ou jaune a besoin du fond plus sombre
+        s.fill = s.fill_alpha ? style::focused(s.fill) : look == Look::outline ? style::focused(style::secondary) : style::secondary;
         s.fill_alpha = 255;
         s.fg_soft = style::text_soft; // text_muted sur le relief éclairci : moins de 4,5:1
     }
@@ -436,7 +438,7 @@ void tile(Canvas &c, Rect16 r, const TileSpec &spec, State st) {
         return;
     }
     const Rect16 t = layout::centered(layout::left(layout::after(r, style::pad, 0), style::icon_tile), style::icon_tile, style::icon_tile);
-    c.round(t, style::radius_small, spec.tile);
+    c.round(t, style::radius_small, st.focused ? style::focused(spec.tile) : spec.tile); // sinon il se perd dans la tuile éclaircie
     if (spec.icon) {
         c.icon(layout::centered(t, spec.icon->w, spec.icon->h).TopLeft(), *spec.icon, st.disabled ? IconLook::dimmed : IconLook::plain);
     }
@@ -503,7 +505,7 @@ int16_t value_lines(Canvas &c, Rect16 r, const ValueSpec &spec, const Skin &s, b
         label(c, line_at(lx, y, w - (lx - x), style::font_body), spec.label, style::font_body, s.fg_soft);
     }
     const int vy = y + label_h;
-    label(c, line_at(x, vy, w, vf), spec.value, vf, off ? style::text_faint : spec.tone != Tone::neutral ? style::tone_text(spec.tone) : style::text_strong);
+    label(c, line_at(x, vy, w, vf), spec.value, vf, off ? style::text_faint : spec.absent ? style::text_muted : spec.tone != Tone::neutral ? style::tone_text(spec.tone) : style::text_strong);
     label(c, line_at(x, vy + vh, w, style::font_body), spec.sub, style::font_body, off ? style::text_faint : style::text_soft);
     if (acc_w) {
         const int ay = r.Top() + r.Height() / 2;
@@ -542,7 +544,7 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
     int lx = r.Left() + style::pad;
     if (spec.icon) {
         const Rect16 t(int16_t(lx), cy - style::icon_tile / 2, style::icon_tile, style::icon_tile);
-        c.round(t, style::radius_small, spec.tile);
+        c.round(t, style::radius_small, st.focused ? style::focused(spec.tile) : spec.tile);
         c.icon(point_i16_t { int16_t(t.Left() + (t.Width() - spec.icon->w) / 2), int16_t(t.Top() + (t.Height() - spec.icon->h) / 2) }, *spec.icon, st.disabled ? IconLook::dimmed : IconLook::plain);
         lx = r.Left() + layout::text_indent;
     }
@@ -577,7 +579,10 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
             n = 2;
         }
     }
-    const int y0 = layout::lines(inner, uint8_t(spec.cut ? 2 : n)).Top();
+    int y0 = layout::lines(inner, uint8_t(spec.cut ? 2 : n)).Top();
+    if (spec.cut) { // le bas des lettres aussi : « par » se lisait « nar »
+        y0 = std::max<int>(inner.Top(), std::min(y0, r.Top() + spec.cut - lh));
+    }
     put(c, line_at(lx, y0, lw, style::font_body), head, style::font_body, st.disabled ? style::text_faint : style::text);
     if (spec.edited) {
         label(c, line_at(lx, y0 + lh, lw, style::font_body), tr(N_("Knob: adjust, click: OK")), style::font_body, style::accent);
@@ -619,7 +624,9 @@ void list(Canvas &c, const ListSpec &spec) {
         spec.item(spec.ctx, i, it);
         switch (it.kind) {
         case ListItem::Kind::row:
-            it.row.cut = r.Top() + r.Height() > spec.rect.Top() + spec.rect.Height();
+            if (const int shown = spec.rect.Top() + spec.rect.Height() - r.Top(); shown < r.Height()) {
+                it.row.cut = int16_t(shown);
+            }
             row(in, r, it.row, it.state, it.edge);
             break;
         case ListItem::Kind::section:
@@ -790,9 +797,9 @@ void step_band(Canvas &c, Rect16 r, std::span<const StepSpec> list) {
         step_mark(c, mx, chip.Top() + (chip.Height() - style::icon) / 2, list[i].mark);
         const int tx = mx + style::icon + style::pad_s;
         label(c, Rect16(int16_t(tx), chip.Top(), uint16_t(std::max(0, chip.Left() + chip.Width() - style::pad_s - tx)), chip.Height()), list[i].text, style::font_body,
-            list[i].mark == StepSpec::Mark::done ? style::text_muted
+            now || list[i].mark == StepSpec::Mark::failed ? style::text
                 : list[i].mark == StepSpec::Mark::skipped ? style::text_faint // sautée : éteinte
-                                                          : style::text);
+                                                          : style::text_muted);
     }
 }
 
@@ -910,6 +917,7 @@ void sheet(Canvas &c, SheetSize size, const SheetSpec &spec) {
         return;
     }
     c.round(r, style::radius, style::surface, 255, MIC_TOP_LEFT | MIC_TOP_RIGHT);
+    c.within(r).border(Rect16(r.Left(), r.Top(), r.Width(), r.Height() + style::radius), style::radius, style::line, style::line_w); // du même gris que les cartes derrière elle
     const Rect16 handle(r.Left() + (r.Width() - handle_w) / 2, r.Top() + handle_dy, handle_w, handle_h);
     c.round(handle, style::pill(handle.Height()), style::handle);
     const bool marked = spec.busy || spec.tone != Tone::neutral;

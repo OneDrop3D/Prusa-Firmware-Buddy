@@ -55,7 +55,7 @@ namespace {
         ui::body(c, r, s);
         const layout::SpoolParts p = layout::spool_parts(r, style::radius_for(r.Height()), false);
         const ui::Text name = m.mmu_label ? ui::raw("MMU") : ui::tr(N_("Workshop"));
-        const bool named = m.mmu_label || ui::width(c.frame().chars(name)) <= r.Width();
+        const bool named = m.mmu_label || ui::width(c.frame().chars(name)) <= r.Width() - 2 * style::pad_s;
         const Rect16 t = layout::centered(named ? p.spool_image() : r, p.d, p.d);
         c.round(t, style::radius_small, style::tile_filament);
         c.icon(layout::centered(t, style::icon, style::icon).TopLeft(), img::user_filament_16x16, s.icon);

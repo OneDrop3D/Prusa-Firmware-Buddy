@@ -357,7 +357,7 @@ TEST_CASE("od3d banc: pen, nozzle wiper and chamber climate lists") {
     l.chrome = chrome_tab(N_("Chamber climate"), 3);
     l.items = {
         row_of(img::spool_16x16, N_("Material recipes\nChamber ceiling or slow cool-down"), nullptr, true, A::chevron),
-        section_of(N_("Slow cool-down")),
+        section_of(N_("Bed")),
         row_of(img::heatbed_16x16, N_("Slow cool-down\nBed drops in steps"), N_("Not running"), false),
         row_of(img::heatbed_16x16, N_("Start now\nFrom the current bed temperature"), nullptr),
         row_of(img::heatbed_16x16, N_("Step length\nMinutes between two steps"), "10 min"),

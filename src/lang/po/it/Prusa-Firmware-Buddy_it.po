@@ -556,7 +556,7 @@ msgstr "Retrazione automatica"
 
 #: src/gui/screen/screen_filament_change.cpp:54
 msgid "Auto-retracting filament"
-msgstr "Retrazione automatica filamento"
+msgstr "Retrazione auto"
 
 #. //MSG_PROGRESS_FEED_NOZZLE c=20
 #: src/gui/screen/screen_filament_change.cpp:65
@@ -6532,7 +6532,7 @@ msgstr "L'alimentatore sta lavorando fuori dalle specifiche."
 
 #: src/gui/screen_home.cpp:138
 msgid "Preheat"
-msgstr "Riscalda"
+msgstr "Preriscalda"
 
 #: src/gui/screen_menu_error_test.cpp:84
 msgid "Preheat Error"
@@ -10251,10 +10251,6 @@ msgid "Filtration"
 msgstr "Filtraggio"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Preheat..."
-msgstr "Preriscalda..."
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Presets"
 msgstr "Preset"
 
@@ -11619,14 +11615,6 @@ msgstr "Risposta ventola"
 #, c-format
 msgid "Measuring the print fan... %d%%"
 msgstr "Misura ventola... %d%%"
-
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid ""
-"Print fan started at full speed, no filament or heating (about 8 s). Sets "
-"the fan lead."
-msgstr ""
-"Ventola al massimo, senza filamento né riscaldo (circa 8 s). Regola "
-"l'anticipo ventola."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid ""
@@ -13334,10 +13322,6 @@ msgstr "Ora"
 msgid "Recipes"
 msgstr "Ricette"
 
-#: src/gui/od3d/screen_climate_od3d.hpp
-msgid "Slow cool-down"
-msgstr "Discesa lenta"
-
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Loading %d"
 msgstr "Carico %d"
@@ -13951,7 +13935,7 @@ msgstr "Come Prusa"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Spool temperatures"
-msgstr "Temperature delle bobine"
+msgstr "Temp. delle bobine"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid ""
@@ -14068,7 +14052,7 @@ msgstr "Ignora"
 
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "View print"
-msgstr "Vedi stampa"
+msgstr "Vedi"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skipped: the previous calibration still applies."
@@ -18157,3 +18141,24 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "limite"
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+msgid ""
+"Runs the print fan at full speed for about 8 s, without heating.\n"
+"Then sets the fan lead."
+msgstr ""
+"Fa girare la ventola al massimo per circa 8 s, senza riscaldare.\n"
+"Poi regola l'anticipo ventola."
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+#, c-format
+msgid "%d RPM"
+msgstr "%d giri/min"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid "Temperature"
+msgstr "Temperatura"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Mesh ready"
+msgstr "Già misurato"

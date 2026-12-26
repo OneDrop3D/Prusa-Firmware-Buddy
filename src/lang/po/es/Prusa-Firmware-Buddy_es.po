@@ -10259,10 +10259,6 @@ msgid "Filtration"
 msgstr "Filtrado"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Preheat..."
-msgstr "Precalentar..."
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Presets"
 msgstr "Preajustes"
 
@@ -11628,14 +11624,6 @@ msgstr "Resp. ventilador"
 #, c-format
 msgid "Measuring the print fan... %d%%"
 msgstr "Midiendo el ventilador... %d%%"
-
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid ""
-"Print fan started at full speed, no filament or heating (about 8 s). Sets "
-"the fan lead."
-msgstr ""
-"Ventilador a tope, sin filamento ni calor (unos 8 s). Ajusta la ventilación "
-"anticipada."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid ""
@@ -13339,10 +13327,6 @@ msgstr "Ahora"
 msgid "Recipes"
 msgstr "Recetas"
 
-#: src/gui/od3d/screen_climate_od3d.hpp
-msgid "Slow cool-down"
-msgstr "Enfriado lento"
-
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Loading %d"
 msgstr "Carga %d"
@@ -13954,7 +13938,7 @@ msgstr "Como Prusa"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Spool temperatures"
-msgstr "Temperaturas de bobinas"
+msgstr "Temp. de bobinas"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid ""
@@ -14071,7 +14055,7 @@ msgstr "Ignorar"
 
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "View print"
-msgstr "Ver impresión"
+msgstr "Ver"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skipped: the previous calibration still applies."
@@ -18164,3 +18148,24 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "límite"
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+msgid ""
+"Runs the print fan at full speed for about 8 s, without heating.\n"
+"Then sets the fan lead."
+msgstr ""
+"Pone el ventilador a tope unos 8 s, sin calentar.\n"
+"Luego ajusta la ventilación anticipada."
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+#, c-format
+msgid "%d RPM"
+msgstr "%d rpm"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid "Temperature"
+msgstr "Temperatura"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Mesh ready"
+msgstr "Ya medida"

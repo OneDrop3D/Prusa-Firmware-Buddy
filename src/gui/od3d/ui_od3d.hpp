@@ -144,6 +144,7 @@ struct ValueSpec {
     std::optional<Color> mark {}; ///< carré de légende avant l'étiquette : la couleur d'une courbe du puits voisin
     Tone tone = Tone::neutral;
     bool big = false; ///< valeur en font_value (sinon font_title)
+    bool absent = false; ///< pas de valeur (« Non mesuré ») : estompée, mais lisible ; le gris des boutons éteints ne l'était pas
     Accessory accessory = Accessory::none;
     Look look = Look::card;
 };
@@ -171,7 +172,7 @@ struct RowSpec {
     uint16_t value_w = 0; ///< largeur laissée vide à droite pour une valeur dessinée par Prusa
     bool edited = false; ///< en cours de réglage à la molette : fond choice, 2e ligne « Molette : régler, clic : OK »
     bool selected = false; ///< choix courant (dialogue de choix) : aspect selected et coche à droite
-    bool cut = false; ///< coupée en bas d'une liste (ui::list) : son titre remonte, on le lit en entier
+    int16_t cut = 0; ///< coupée en bas d'une liste (ui::list) : la hauteur qui se voit ; son titre remonte, on le lit en entier
 };
 /// Ligne de liste, pas style::h_row : trait du haut (sauf la première), tuile d'icône à pad, libellé sur 1 ou 2 lignes,
 /// valeur et accessoire calés à pad du bord droit. Une ligne coupée en bas d'une liste est simplement coupée par clip()

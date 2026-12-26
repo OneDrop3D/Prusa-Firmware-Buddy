@@ -286,8 +286,7 @@ void ScreenPa::show_values() {
     StringViewUtf8Parameters<4> params;
     (rec.has_k() && rec.source == pa::Record::chosen ? _("Chosen by eye")
             : rec.has_k()                            ? (rec.applies() ? _("Reliable: %d%%") : _("Unsure: %d%%")).formatted(params, int(rec.confidence)) // CALIB-22 : 17 caractères
-            : pa::stale(slot)                        ? _("Other nozzle/type") // audit du 22/12, n° 113 : mesuré, pour une autre
-                                                     : string_view_utf8::MakeNULLSTR())
+                                                     : string_view_utf8::MakeNULLSTR()) // périmée : la note le dit (audit du 22/12, n° 113)
         .copyToRAM(sub_text.data(), sub_text.size());
     atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
     alert_text[0] = '\0';

@@ -90,7 +90,7 @@ void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {
     if (c.touches(u::card)) {
         ui::body(c, u::card, ui::skin(ui::Look::card, {}, c.ground()));
         constexpr int16_t lh = style::line_h(style::font_body), vh = style::line_h(style::font_value), texts = style::spool_hero + style::gap;
-        const int16_t h = int16_t(texts + vh + 2 * lh + style::gap_s + (m.low ? lh + style::gap_s : 0));
+        const int16_t h = int16_t(texts + vh + 2 * lh + 2 * style::gap_s + (m.low ? lh + style::gap_s : 0));
         int16_t y = int16_t(u::card.Top() + (u::card.Height() - h) / 2);
         c.spool(point_i16_t { int16_t(u::card.Left() + (u::card.Width() - style::spool_hero) / 2), y }, m.look, style::spool_hero);
         y += texts;
@@ -98,7 +98,7 @@ void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {
             ui::label(c, Rect16(u::card.Left(), y, u::card.Width(), style::line_h(f)), t, f, fg, Align_t::Center());
             y += style::line_h(f) + gap;
         };
-        line(ui::raw(m.weight.data()), style::font_value, m.low ? style::tone_text(style::Tone::warning) : style::text_strong, 0);
+        line(ui::raw(m.weight.data()), style::font_value, m.low ? style::tone_text(style::Tone::warning) : style::text_strong, style::gap_s);
         line(ui::raw(m.detail.data()), style::font_body, style::text_soft, style::gap_s);
         line(ui::raw(m.name.data()), style::font_body, style::text_soft, style::gap_s);
         if (m.low) {

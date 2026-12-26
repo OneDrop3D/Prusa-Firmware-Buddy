@@ -347,8 +347,9 @@ List example_preheat() {
 List example_preset() {
     List l { .chrome = chrome_of(ui::raw("Filament PLA"), 3) };
     using A = ui::Accessory;
-    l.items = { line(&img::arrow_left_16x16, ui::tr(N_("Return")), A::none), section(N_("Nozzle")), line(&img::nozzle_16x16, ui::raw("Buse\nmodifi\xC3\xA9 \xC2\xB7 Prusa 215\xC2\xB0" "C"), A::none, "220\xC2\xB0" "C"),
-        line(&img::print_16x16, ui::tr(N_("Nozzle has priority\nOff: the file decides")), A::toggle_on), section(N_("Bed")), line(&img::print_16x16, ui::tr(N_("Bed has priority\nOff: the file decides")), A::toggle_off),
+    l.items = { section(N_("Nozzle")), line(&img::nozzle_16x16, ui::raw("Temp\xC3\xA9rature\nmodifi\xC3\xA9 \xC2\xB7 Prusa 215\xC2\xB0" "C"), A::none, "220\xC2\xB0" "C"),
+        line(&img::print_16x16, ui::tr(N_("Nozzle has priority\nOff: the file decides")), A::toggle_on), line(&img::nozzle_16x16, ui::raw("Buse en attente\nValeur Prusa"), A::none, "170\xC2\xB0" "C"),
+        section(N_("Bed")), line(&img::heatbed_16x16, ui::raw("Temp\xC3\xA9rature\nValeur Prusa"), A::none, "60\xC2\xB0" "C"), line(&img::print_16x16, ui::tr(N_("Bed has priority\nOff: the file decides")), A::toggle_off),
         line(&img::print_16x16, ui::tr(N_("Chamber has priority\nOff: the file decides")), A::toggle_off) };
     l.focus = 3;
     return l;

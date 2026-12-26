@@ -180,7 +180,7 @@ namespace {
         const Saved s = wiper::settings();
         const auto corner = [&](bool known, int16_t x, int16_t y) {
             if (known) {
-                snprintf(out.data(), out.size(), "%.1f %.1f", double(wiper::mm(x)), double(wiper::mm(y)));
+                snprintf(out.data(), out.size(), "X%.1f Y%.1f", double(wiper::mm(x)), double(wiper::mm(y)));
             } else {
                 _("To do").copyToRAM(out.data(), out.size());
             }
@@ -341,7 +341,7 @@ void MI_WIPER_PASSES::OnClick() {
 }
 
 MI_WIPER_TEST::MI_WIPER_TEST()
-    : IWindowMenuItem(_("Clean now\nStay near the power switch"), &img::ok_color_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : IWindowMenuItem(_("Clean now\nStay near the power switch"), &img::ok_16x16, is_enabled_t::yes, is_hidden_t::no) {}
 
 void MI_WIPER_TEST::click(IWindowMenu &) {
     // La garde d'abord : pas de question pour un nettoyage qui serait refusé. « Non » d'office (audit du 22/12, n° 8)

@@ -141,7 +141,7 @@ namespace {
         if (axis == E_AXIS) {
             if (!hot_enough()) {
                 // Le préchauffage de Prusa (liste des filaments), avec les gardes de « Préchauffer » de l'écran Températures
-                if (confirm(_("The nozzle is too cold to push filament.\nPreheat it?"), style::Tone::neutral, ui::tr(N_("Preheat...")), ui::tr(N_("Not now")))
+                if (confirm(_("The nozzle is too cold to push filament.\nPreheat it?"), style::Tone::neutral, ui::tr(N_("Preheat")), ui::tr(N_("Not now")))
                     && not_printing() && accelerometer_off_nozzle()) {
                     try_gcode("M1700 T-1");
                 }

@@ -2119,7 +2119,7 @@ msgstr "G-Code M112 aktivoval nouzové zastavení."
 
 #: src/gui/MItem_tools.cpp:791
 msgid "Empty"
-msgstr "Prázdná"
+msgstr "Volná"
 
 #: src/gui/MItem_tools.hpp:105 tmp_error_headers/error_list.hpp:1702
 msgid "Empty Nozzle Cleaner"
@@ -6399,7 +6399,7 @@ msgstr "Napájecí zdroj nepracuje v předepsaném rozsahu."
 
 #: src/gui/screen_home.cpp:138
 msgid "Preheat"
-msgstr "Předehřev"
+msgstr "Předehřát"
 
 #: src/gui/screen_menu_error_test.cpp:84
 msgid "Preheat Error"
@@ -10034,10 +10034,6 @@ msgid "Filtration"
 msgstr "Filtrace"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Preheat..."
-msgstr "Předehřev..."
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Presets"
 msgstr "Předvolby"
 
@@ -11397,10 +11393,6 @@ msgstr "Odezva vent. tisku"
 #, c-format
 msgid "Measuring the print fan... %d%%"
 msgstr "Měření vent. tisku... %d%%"
-
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
-msgstr "Ventilátor tisku se rozběhne naplno, bez filamentu a ohřevu (asi 8 s). Nastaví předstih ventilátoru."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid ""
@@ -13085,10 +13077,6 @@ msgstr "Nyní"
 msgid "Recipes"
 msgstr "Recepty"
 
-#: src/gui/od3d/screen_climate_od3d.hpp
-msgid "Slow cool-down"
-msgstr "Pomalé chlazení"
-
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Loading %d"
 msgstr "Zavádění %d"
@@ -13817,7 +13805,7 @@ msgstr "Ignorovat"
 
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "View print"
-msgstr "Zobrazit tisk"
+msgstr "Zobrazit"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skipped: the previous calibration still applies."
@@ -17896,3 +17884,24 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "mez"
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+msgid ""
+"Runs the print fan at full speed for about 8 s, without heating.\n"
+"Then sets the fan lead."
+msgstr ""
+"Roztočí ventilátor tisku naplno asi na 8 s, bez ohřevu.\n"
+"Pak nastaví předstih ventilátoru."
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+#, c-format
+msgid "%d RPM"
+msgstr "%d ot/min"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid "Temperature"
+msgstr "Teplota"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Mesh ready"
+msgstr "Už změřeno"

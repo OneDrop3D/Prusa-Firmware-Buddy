@@ -233,7 +233,7 @@ SheetOnShelf example_sheet(bool empty, bool alert) {
     } else {
         set(s.name, "Emplacement 2 \xC2\xB7 PLA blanc");
         set(s.status, "Charg\xC3\xA9 \xC2\xB7 ~640 g \xC2\xB7 215/60\xC2\xB0");
-        a[T::tag_main] = { .label = ui::tr(N_("Unload")), .icon = &img::arrow_left_16x16, .look = ui::Look::primary };
+        a[T::tag_main] = { .label = ui::tr(N_("Unload")), .icon = &img::nozzle_16x16, .look = ui::Look::primary };
     }
     s.focus = alert ? T::tag_usage : T::tag_main;
     return m;
@@ -261,10 +261,10 @@ PanelsModel example_music(bool playing) {
     sound.cell[1] = { .label = ui::raw("Vitesse 100%"), .first = 1 };
     sound.cell[2] = { .label = ui::raw("Hauteur +0"), .first = 2 };
     PanelsModel::Panel &play = m.panel[2];
-    play = { .title = ui::tr(N_("Playback")), .note = playing ? ui::tr(N_("Playing...")) : ui::Text {}, .columns = 3, .cells = 3 };
+    play = { .title = ui::tr(N_("Playback")), .note = playing ? ui::tr(N_("Playing...")) : ui::Text {}, .columns = 4, .cells = 3 };
     play.cell[0] = { .label = ui::tr(N_("Play")), .icon = &img::print_16x16, .look = ui::Look::primary, .enabled = !playing, .first = 0 };
     play.cell[1] = { .label = ui::tr(N_("Stop")), .icon = &img::cancel_16x16, .look = ui::Look::outline, .enabled = playing, .first = 1 };
-    play.cell[2] = { .label = ui::tr(N_("After print")), .first = 2, .accessory = ui::Accessory::toggle_on };
+    play.cell[2] = { .label = ui::tr(N_("After print")), .first = 2, .span = 2, .accessory = ui::Accessory::toggle_on };
     m.chrome.focus = playing ? panels::tag(2, 1) : panels::tag(2, 0);
     return m;
 }

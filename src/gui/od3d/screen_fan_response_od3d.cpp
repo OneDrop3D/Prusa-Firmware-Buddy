@@ -151,7 +151,8 @@ void ScreenFanResponse::show_values() {
     const fan_response::Result &res = fan_response::result();
     if (measured()) {
         snprintf(rise_buf.data(), rise_buf.size(), "%.2f s", static_cast<double>(res.rise.rise_s));
-        snprintf(rpm_buf.data(), rpm_buf.size(), "%u RPM", unsigned(std::lround(res.rise.rpm)));
+        StringViewUtf8Parameters<8> params;
+        _("%d RPM").formatted(params, int(std::lround(res.rise.rpm))).copyToRAM(rpm_buf);
     } else {
         _("Not measured").copyToRAM(rise_buf.data(), rise_buf.size());
         rpm_buf[0] = '\0';
@@ -177,7 +178,7 @@ void ScreenFanResponse::show_info() {
     switch (shown_status) {
     case Status::idle:
     case Status::running:
-        show_note(*this, model.foot, note_text, _("Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."));
+        show_note(*this, model.foot, note_text, _("Runs the print fan at full speed for about 8 s, without heating.\nThen sets the fan lead."));
         break;
     case Status::done: {
         char before[12];

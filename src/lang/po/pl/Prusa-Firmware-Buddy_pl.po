@@ -549,7 +549,7 @@ msgstr "Auto-retrakcja"
 
 #: src/gui/screen/screen_filament_change.cpp:54
 msgid "Auto-retracting filament"
-msgstr "Automatyczna retrakcja filamentu"
+msgstr "Autoretrakcja"
 
 #. //MSG_PROGRESS_FEED_NOZZLE c=20
 #: src/gui/screen/screen_filament_change.cpp:65
@@ -6468,7 +6468,7 @@ msgstr "Zasilacz działa niezgodnie ze specyfikacją."
 
 #: src/gui/screen_home.cpp:138
 msgid "Preheat"
-msgstr "Nagrzewanie"
+msgstr "Nagrzej"
 
 #: src/gui/screen_menu_error_test.cpp:84
 msgid "Preheat Error"
@@ -10084,7 +10084,7 @@ msgstr "do %s"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "%s left"
-msgstr "zost. %s"
+msgstr "Zostało %s"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid ""
@@ -10121,7 +10121,7 @@ msgstr "brak celu"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "stable"
-msgstr "stab."
+msgstr "stabilna"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "heating"
@@ -10129,7 +10129,7 @@ msgstr "grzanie"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "cooling"
-msgstr "chłodz."
+msgstr "chłodzenie"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Part fan"
@@ -10142,10 +10142,6 @@ msgstr "Wentylacja"
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Filtration"
 msgstr "Filtracja"
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "Preheat..."
-msgstr "Nagrzewanie..."
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Presets"
@@ -10430,7 +10426,7 @@ msgstr "Plik"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Playback"
-msgstr "Odtwarz."
+msgstr "Odtwarzanie"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Play"
@@ -11210,7 +11206,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Front PTFE"
-msgstr "PTFE prz."
+msgstr "Przedni PTFE"
 
 #: src/gui/od3d/screen_progress_od3d.cpp
 msgid "Stop purging"
@@ -11502,16 +11498,12 @@ msgstr "Obroty"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
-msgstr "Reakcja wentylatora"
+msgstr "Test wentylatora"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
 msgid "Measuring the print fan... %d%%"
 msgstr "Pomiar went. wydruku... %d%%"
-
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Print fan started at full speed, no filament or heating (about 8 s). Sets the fan lead."
-msgstr "Wentylator wydruku uruchomiony na pełną moc, bez filamentu i grzania (ok. 8 s). Ustawia wyprzedzenie wentylatora wydruku."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid ""
@@ -11595,7 +11587,7 @@ msgstr "dysza 250°C"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Safe jump"
-msgstr "Skok bezp"
+msgstr "Skok bezp."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Max filament accel."
@@ -12380,7 +12372,7 @@ msgstr "Anulować obiekt %s? Nie będzie już drukowany. Nie można tego cofną�
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Sound settings"
-msgstr "Ustaw. dźwięku"
+msgstr "Ustawienia dźwięku"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Speed %d%%"
@@ -12428,7 +12420,7 @@ msgstr "Pauzuję"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Resume printing"
-msgstr "Wznów druk"
+msgstr "Wznów"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Resuming"
@@ -13033,7 +13025,7 @@ msgstr "Moje motywy"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Import all"
-msgstr "Wszystkie"
+msgstr "Importuj wszystkie"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "Delete this theme from the printer?"
@@ -13196,10 +13188,6 @@ msgstr "Teraz"
 #: src/gui/od3d/screen_climate_od3d.hpp
 msgid "Recipes"
 msgstr "Przepisy"
-
-#: src/gui/od3d/screen_climate_od3d.hpp
-msgid "Slow cool-down"
-msgstr "Powolne chłodzenie"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Loading %d"
@@ -13930,7 +13918,7 @@ msgstr "Ignoruj"
 
 #: src/gui/od3d/page_home_od3d.cpp
 msgid "View print"
-msgstr "Pokaż wydruk"
+msgstr "Pokaż"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Skipped: the previous calibration still applies."
@@ -14021,7 +14009,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid "Print jobs"
-msgstr "Drukowanie"
+msgstr "Druk"
 
 #: src/gui/od3d/screen_skew_od3d.hpp
 msgid "Correction"
@@ -17828,7 +17816,7 @@ msgstr "Zachowaj pomiar"
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Slot %d · PA value"
-msgstr "Pozycja %d · PA"
+msgstr "Slot %d · PA"
 
 #: src/gui/od3d/page_files_od3d.cpp
 msgid "Reading the USB drive..."
@@ -17908,7 +17896,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Start all"
-msgstr "Wszystko"
+msgstr "Uruchom wszystko"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Live Z: - closer to the bed, + farther"
@@ -18017,3 +18005,24 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "granica"
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+msgid ""
+"Runs the print fan at full speed for about 8 s, without heating.\n"
+"Then sets the fan lead."
+msgstr ""
+"Uruchamia wentylator wydruku na pełną moc na ok. 8 s, bez grzania.\n"
+"Potem ustawia wyprzedzenie."
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+#, c-format
+msgid "%d RPM"
+msgstr "%d obr/min"
+
+#: src/gui/od3d/screen_filament_presets_od3d.cpp
+msgid "Temperature"
+msgstr "Temperatura"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid "Mesh ready"
+msgstr "Zmierzony"

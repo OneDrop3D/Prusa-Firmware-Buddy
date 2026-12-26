@@ -44,7 +44,7 @@ namespace spool_sheet {
     inline constexpr Rect16 inner = ui::sheet_inner(size);
     /// La tête : la bobine, le nom et l'état, puis « Fermer » en dernière colonne, comme dans nos autres feuilles
     inline constexpr Rect16 head = layout::top(inner, style::spool_xl);
-    inline constexpr int16_t close_w = 8 * style::char_w(style::font_body) + 2 * style::pad_s;
+    inline constexpr int16_t close_w = text::width("Schließen") + 2 * style::pad_s; ///< le plus long « Fermer »
     inline constexpr Rect16 under_head = layout::below(inner, head.Height());
     inline constexpr Rect16 main_row = layout::top(under_head, style::h_button);
     inline constexpr Rect16 under_main = layout::below(under_head, style::h_button);
@@ -56,9 +56,10 @@ namespace spool_sheet {
     constexpr Rect16 action(uint8_t tag) {
         using M = SpoolSheetModel;
         switch (tag) {
-        case M::tag_main:
+        case M::tag_main: // deux des trois colonnes des rangées du dessous
+            return layout::join(layout::column(main_row, 3, 0), layout::column(main_row, 3, 1));
         case M::tag_calibrate:
-            return layout::share(main_row, { 2, 1 }, tag - M::tag_main);
+            return layout::column(main_row, 3, 2);
         case M::tag_change:
         case M::tag_material:
         case M::tag_usage:
@@ -73,8 +74,8 @@ namespace spool_sheet {
     }
     /// Bobine, nom et état : à gauche de « Fermer »
     inline constexpr Rect16 identity = layout::before(head, close_w);
-    /// L'action principale quand elle est seule : toute la largeur, de la rangée principale à celle des trois actions
-    inline constexpr Rect16 main_alone = layout::top(under_head, int16_t(actions_row.Top() - under_head.Top() + actions_row.Height()));
+    /// L'action principale quand elle est seule : toute la largeur, haute de deux rangées, au milieu de la place des trois
+    inline constexpr Rect16 main_alone = layout::centered(layout::join(main_row, chips_row), main_row.Width(), 2 * style::h_button + style::gap);
 
 } // namespace spool_sheet
 

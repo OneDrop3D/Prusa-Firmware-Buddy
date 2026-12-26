@@ -58,9 +58,6 @@ void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range,
 /// après le premier '\n'
 void centred_text(ui::Canvas &c, Rect16 r, const ui::Text &t, Color fg, Align_t align = Align_t::LeftCenter(), std::optional<Color> soft = std::nullopt);
 
-/// La peau d'une valeur pas mesurée : éteinte ; son étiquette, la bobine, se lit
-ui::Skin unmeasured(ui::Canvas &c);
-
 /// La note et le pied
 void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome);
 
@@ -98,10 +95,10 @@ Rect16 note_ring(const MeasureFoot &f);
 /// Largeur d'une ligne de note (à droite de l'icône)
 inline constexpr int16_t note_w = style::page.Width() - layout::text_indent - style::pad;
 
-/// La place d'une courbe ou de barres dans un puits : sous la ligne de son titre, à pad des côtés et gap_s du bas
+/// La place d'une courbe ou de barres dans un puits : sous la ligne de son titre, à pad des côtés et pad_s du bas
 constexpr Rect16 chart_area(Rect16 well) {
     const Rect16 head = ui::panel_head(well);
-    return Rect16::fromLTRB(head.Left(), head.Top() + head.Height() + style::gap_s, head.Left() + head.Width(), well.Top() + well.Height() - style::gap_s);
+    return Rect16::fromLTRB(head.Left(), head.Top() + head.Height() + style::gap_s, head.Left() + head.Width(), well.Top() + well.Height() - style::pad_s);
 }
 
 /// La 2e ligne d'un puits, sous son titre : ses légendes

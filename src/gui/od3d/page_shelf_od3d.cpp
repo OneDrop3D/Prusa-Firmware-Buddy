@@ -147,7 +147,7 @@ void draw_shelf(ui::Canvas &c, const ShelfModel &m) {
     const uint8_t tools = std::clamp<uint8_t>(m.tools, 1, ShelfModel::max_cards);
     for (uint8_t i = 0; i < tools; ++i) {
         const ShelfModel::Card &k = m.cards[i];
-        card(c, shelf::card(pick, m.shortcut_count, tools, i), k, i, tools, ui::state(m.chrome.focus, uint8_t(ShelfModel::tag_card0 + i), k.enabled));
+        card(c, shelf::card(pick, m.shortcut_count, tools, i, m.pair), k, i, tools, ui::state(m.chrome.focus, uint8_t(ShelfModel::tag_card0 + i), k.enabled));
     }
     if (m.pair) {
         pair_titles(c, shelf::pair_titles);

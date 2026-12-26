@@ -2,6 +2,8 @@
 #include "page_calibrations_od3d.hpp"
 
 #include <algorithm>
+#include <cctype>
+#include <cstring>
 
 namespace od3d {
 
@@ -57,11 +59,11 @@ namespace {
 
     /// Une carte de valeur de deux lignes : ce qui la précise (sub) est à droite de la valeur, ou de l'étiquette s'il ne tient pas
     /// à côté d'elle
-    [[gnu::noinline]] void value_card(ui::Canvas &c, Rect16 r, const ui::ValueSpec &spec, const ui::Text &sub, ui::State st = {}) {
+    [[gnu::noinline]] void value_card(ui::Canvas &c, Rect16 r, const ui::ValueSpec &spec, const ui::Text &sub) {
         if (!c.touches(r)) {
             return;
         }
-        const ui::Skin s = ui::skin(ui::Look::card, st, c.ground());
+        const ui::Skin s = ui::skin(ui::Look::card, {}, c.ground());
         ui::body(c, r, s);
         constexpr style::FontRole big = style::font_value;
         const int16_t value_top = int16_t(r.Top() + ui::value_lines(c, r, spec, s, true) - style::line_h(big));
@@ -72,7 +74,7 @@ namespace {
             room = layout::after(sides(r), int16_t(ui::width(c.frame().chars(spec.label)) + style::pad)); // son carré de légende
             y = int16_t(value_top + style::line_w - lh);
         }
-        ui::label(c, Rect16(room.Left(), y, room.Width(), lh), sub, style::font_body, st.disabled ? style::text_faint : style::text_soft, Align_t::RightCenter());
+        ui::label(c, Rect16(room.Left(), y, room.Width(), lh), sub, style::font_body, style::text_soft, Align_t::RightCenter());
     }
 
 } // namespace
@@ -93,12 +95,6 @@ void centred_text(ui::Canvas &c, Rect16 r, const ui::Text &t, Color fg, Align_t 
     ui::paragraph(c, layout::lines(r, std::min(n, uint8_t(r.Height() / lh))), t, style::font_body, fg, UINT8_MAX, align, soft);
 }
 
-ui::Skin unmeasured(ui::Canvas &c) {
-    ui::Skin s = ui::skin(ui::Look::card, ui::State { .disabled = true }, c.ground());
-    s.fg_soft = style::text_muted;
-    return s;
-}
-
 uint8_t foot_has(const MeasureFoot &f) {
     uint8_t has = f.busy;
     for (uint8_t k = 0; k < f.buttons.size(); ++k) {
@@ -117,6 +113,16 @@ Rect16 note_rect(const char *text, uint8_t lines, bool bar) {
 void draw_note(ui::Canvas &c, const char *text, uint8_t lines, style::Tone tone, bool busy, int8_t percent, uint8_t spin) {
     if (!c.touches(note_slot(lines))) {
         return;
+    }
+    // « Le verdict. Le geste. » : la suite à la ligne, en texte doux comme après un '\n', si la note tient encore
+    std::array<char, 192> split;
+    if (const char *end = text && !busy && tone != style::Tone::neutral && !strchr(text, '\n') ? strstr(text, ". ") : nullptr;
+        end && (isupper(uint8_t(end[2])) || uint8_t(end[2]) >= 0x80) && strlen(text) < split.size()) { // une majuscule : pas une abréviation
+        strlcpy(split.data(), text, split.size());
+        split[size_t(end + 1 - text)] = '\n';
+        if (ui::line_count(split.data(), note_w) <= lines) {
+            text = split.data();
+        }
     }
     const Rect16 r = note_rect(text, lines, busy && percent >= 0);
     if (busy) {
@@ -148,10 +154,11 @@ void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome) {
 void draw_fan(ui::Canvas &c, const FanModel &m) {
     c.background(ui::Ground::page);
     // Le régime à 100 % est celui de la montée mesurée, à côté d'elle
-    value_card(c, layout::row(fan_values(), 2, 0), { .label = ui::tr(N_("Rise time")), .value = m.rise, .big = true }, m.rpm, ui::State { .disabled = c.frame().chars(m.rpm).empty() }); // éteinte : pas mesurée
+    const bool measured = !c.frame().chars(m.rpm).empty();
+    value_card(c, layout::row(fan_values(), 2, 0), { .label = ui::tr(N_("Rise time")), .value = m.rise, .big = true, .absent = !measured }, m.rpm);
     value_card(c, layout::row(fan_values(), 2, 1), { .label = ui::tr(N_("Fan lead")), .value = m.lead, .big = true }, {});
     const ui::Legend threshold[] = { { style::warning, ui::tr(N_("90% reached")) } };
-    well(c, fan_well(), ui::tr(N_("Print fan speed")), m.range, threshold);
+    well(c, fan_well(), ui::tr(N_("Print fan speed")), m.range, std::span(threshold).first(measured)); // le trait jaune n'est là qu'après la mesure
     if (!m.curve) {
         purpose(c, fan_curve(), N_("Starts the fan in time for bridges."));
     }
@@ -166,7 +173,8 @@ void draw_damping(ui::Canvas &c, const DampingModel &m) {
         ui::ValueSpec axis = m.axes[i];
         axis.mark = i ? style::curve_green : style::curve_blue; // la couleur de sa courbe, sa légende (DESIGN-2 : fixe, jamais l'accent)
         axis.sub = {};
-        value_card(c, layout::row(damping_values(), 2, i), axis, m.axes[i].sub, ui::State { .disabled = !m.measured[i] });
+        axis.absent = !m.measured[i];
+        value_card(c, layout::row(damping_values(), 2, i), axis, m.axes[i].sub);
     }
     well(c, damping_well(), ui::tr(N_("Vibrations")), m.range);
     if (!m.curve) {
@@ -227,7 +235,7 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m) {
         const Rect16 all = layout::above(layout::below(left, style::ring, 0), style::ring, 0);
         const Rect16 jump = sides(layout::top(all, int16_t((all.Height() - 2 * lh) / 3)));
         Rect16 line = layout::centered(jump, jump.Width(), style::line_h(style::font_title));
-        ui::label(c, line, m.values[0].value, m.measured ? style::font_title : style::font_body, m.measured ? style::text_strong : style::text_faint, Align_t::RightCenter());
+        ui::label(c, line, m.values[0].value, m.measured ? style::font_title : style::font_body, m.measured ? style::text_strong : style::text_muted, Align_t::RightCenter());
         if (m.saved >= 0) { // le carré blanc de la légende : le trait du graphique
             c.fill(layout::centered(layout::left(line, style::pad_s), style::pad_s, style::pad_s), style::text_strong);
             line = layout::after(line, style::pad_s, style::gap_s);
@@ -310,7 +318,9 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
         ui::body(c, left, s);
         // Tout au milieu ensemble : la valeur sans la ligne de l'alerte, puis l'alerte juste dessous
         const Rect16 upper = layout::above(left, c.frame().chars(m.alert).empty() ? 0 : lh, 0);
-        const int16_t used = ui::value_lines(c, upper, m.value, m.lit ? s : unmeasured(c), true);
+        ui::ValueSpec value = m.value;
+        value.absent = !m.lit;
+        const int16_t used = ui::value_lines(c, upper, value, s, true);
         ui::label(c, layout::top(layout::below(sides(left), used, 0), lh), m.alert, style::font_body, style::warning);
     }
     ui::panel(c, pa_well(), { .look = ui::Look::well });

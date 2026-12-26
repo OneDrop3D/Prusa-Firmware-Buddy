@@ -51,8 +51,10 @@ namespace {
                                                      : k - tag_play;
     }
     constexpr Rect16 target_body(uint8_t k) {
-        return k == tag_previous ? panels::cell(0, 6, 0) : k == tag_next ? panels::cell(0, 6, 5)
-                                                                         : panels::cell(target_panel(k), 3, target_cell(k));
+        return k == tag_previous ? panels::cell(0, 6, 0)
+            : k == tag_next      ? panels::cell(0, 6, 5)
+            : k == tag_after_print ? panels::cell(2, 4, 2, 2) // l'interrupteur et son nom : la moitié du panneau
+                                   : panels::cell(target_panel(k), target_panel(k) == 2 ? 4 : 3, target_cell(k));
     }
     constexpr uint8_t file_name_cell = 1;
 
@@ -153,7 +155,7 @@ ScreenMusic::ScreenMusic(std::index_sequence<I...>)
     file.cell[file_name_cell] = { .text = true, .first = 1, .span = 4 };
     file.cell[target_cell(tag_next)] = { .icon = &img::arrow_right_10x16, .first = 5 };
     model.panel[1] = { .title = ui::tr(N_("Sound settings")), .columns = 3, .cells = 3 };
-    model.panel[2] = { .title = ui::tr(N_("Playback")), .columns = 3, .cells = 3 };
+    model.panel[2] = { .title = ui::tr(N_("Playback")), .columns = 4, .cells = 3 };
     for (uint8_t i = 0; i < 3; ++i) {
         model.panel[1].cell[i].first = model.panel[2].cell[i].first = i;
     }

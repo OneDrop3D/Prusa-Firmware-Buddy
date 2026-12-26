@@ -91,8 +91,12 @@ screen_t *Screens::Get() const {
     return current.get();
 }
 
-void Screens::Open(screen_node screen_creator) {
+void Screens::Open(ScreenFactory::Creator screen_creator) {
     creator_node = screen_creator;
+}
+
+void Screens::Open(ScreenFactory::Creator::Func screen_creator) {
+    Open(ScreenFactory::Creator(screen_creator));
 }
 
 void Screens::close_screen() {
@@ -124,6 +128,10 @@ void Screens::close_screen_and_dialog() {
         close_dialog();
     }
     close_screen();
+}
+
+bool Screens::IsScreenOnStack(ScreenFactory::Creator::Func screen) const {
+    return any_screen_on_stack([&](const screen_node &node) { return node.creator.is_screen(screen); });
 }
 
 bool Screens::close_screen(const ScreenFactory::Creator &creator) {
@@ -180,7 +188,7 @@ void Screens::ClosePrinting() {
     creator_node.MakeEmpty();
 }
 
-void Screens::PushBeforeCurrent(screen_node screen_creator) {
+void Screens::PushBeforeCurrent(ScreenFactory::Creator::Func screen_creator) {
     if (stack_iterator != stack.end()) {
         (*(stack_iterator + 1)) = *stack_iterator; // copy current creator
         (*stack_iterator) = screen_creator; // save new screen creator before current

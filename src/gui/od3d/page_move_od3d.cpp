@@ -128,7 +128,7 @@ namespace {
             const ui::Text say = m.busy ? ui::tr(N_("Homing, please wait...")) : ui::tr(N_("Position unknown: touch here to home"));
             const std::span<const char> text = c.frame().chars(say);
             const uint8_t lines = uint8_t(std::min<int>(ui::line_count({ text.data(), text.size() }, inner.Width()), inner.Height() / style::line_h(style::font_body)));
-            ui::paragraph(c, layout::lines(inner, lines), say, style::font_body, style::text_soft, lines, Align_t::Center());
+            ui::paragraph(c, layout::lines(inner, lines), say, style::font_body, m.locked ? style::text_faint : style::text_soft, lines, Align_t::Center());
             return;
         }
         constexpr int16_t grid_x_mm = 50, grid_y_mm = 55;
@@ -144,7 +144,7 @@ namespace {
         // dépasse dessous
         const ui::Text hint = ui::tr(N_("Touch here"));
         const int16_t hint_w = ui::width(c.frame().chars(hint));
-        if (const Rect16 hint_line = layout::above(layout::bottom(inner, style::line_h(style::font_body) + style::gap_s), style::gap_s, 0); hint_w <= hint_line.Width()) {
+        if (const Rect16 hint_line = layout::above(layout::bottom(inner, style::line_h(style::font_body) + style::gap_s), style::gap_s, 0); !m.locked && hint_w <= hint_line.Width()) {
             for (const Rect16 line : { hint_line, layout::bottom(inner, style::gap_s) }) {
                 c.fill(layout::left(line, hint_w + style::gap_s), style::thumb_back);
             }
@@ -162,14 +162,14 @@ void draw_move(ui::Canvas &c, const MoveModel &m) {
     c.background(ui::Ground::page);
     ui::body(c, move::cross, ui::skin(ui::Look::card, {}, c.ground()));
     for (uint8_t tag = 0; tag < M::tag_step0; ++tag) {
-        const bool dimmed = m.cold && (tag == M::tag_extrude || tag == M::tag_retract);
+        const bool dimmed = m.locked || (m.cold && (tag == M::tag_extrude || tag == M::tag_retract));
         key(c, tag, { .focused = m.chrome.focus == tag, .disabled = dimmed });
     }
     ui::label(c, move::value_line(0), ui::raw(m.z_text.data()), style::font_body, style::text_muted, Align_t::Center());
     ui::label(c, move::value_line(1), ui::raw(m.e_text.data()), style::font_body, m.cold ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::Center());
     bed_map(c, m);
     ui::label(c, move::position, ui::raw(m.position.data()), style::font_body, style::text_soft);
-    ui::button(c, move::motors, { .label = ui::tr(N_("Turn motors off")) }, ui::state(m.chrome.focus, M::tag_motors));
+    ui::button(c, move::motors, { .label = ui::tr(N_("Turn motors off")) }, ui::state(m.chrome.focus, M::tag_motors, !m.locked));
 
     static constexpr const char *step_labels[] = { "0.1 mm", "1 mm", "10 mm", "50 mm" };
     ui::label(c, move::step_title, ui::tr(N_("Step")), style::font_body, style::text_muted);

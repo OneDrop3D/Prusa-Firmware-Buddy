@@ -120,6 +120,12 @@ TEST_CASE("od3d banc: workshop family, control screens (T106)") {
     banc::page("deplacer", move_page, example_move(false));
     banc::page("deplacer-froid", move_page, example_move(true));
     banc::page("deplacer-sans-origine", move_page, example_move_unknown());
+    for (const bool known : { true, false }) { // une impression démarrée à distance, page ouverte : tout ce qui bouge est éteint
+        MoveModel m = known ? example_move(false) : example_move_unknown();
+        m.locked = true;
+        m.chrome.focus = ui::no_focus;
+        banc::page(known ? "deplacer-impression" : "deplacer-impression-sans-origine", move_page, m);
+    }
     banc::page("temperatures", temperatures_page, example_temperatures(false));
     banc::page("temperatures-impression", temperatures_page, example_temperatures(true));
     banc::page("temperatures-arret", temperatures_page, example_temperatures_off());

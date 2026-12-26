@@ -42,6 +42,7 @@ struct MoveModel {
     ui::Chrome chrome {}; ///< chrome.focus : la touche ciblée (Tag)
     std::array<char, 12> z_text {}; ///< « Z 12.3 », « Z -- »
     std::array<char, 16> e_text {}; ///< « E 5.0 mm » poussés, « trop froid »
+    bool locked = false; ///< une impression en cours, partie à distance : seuls les pas se choisissent encore
     bool cold = false; ///< buse froide : E en avertissement, Extruder et Rétracter grisées (elles disent pourquoi)
     std::array<char, 24> position {}; ///< « X125.0 Y110.0 »
     uint8_t step = 2; ///< pas choisi (0.1, 1, 10, 50 mm)

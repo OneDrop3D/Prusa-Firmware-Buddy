@@ -492,6 +492,9 @@ void MenuListBase::press(int slot) {
 
 void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::LOOP && list) {
+        if (!GetFocusedWindow() && !Screens::Access()->Get()->HasDialog()) {
+            list->SetFocus(); // une alerte venue sur une liste de choix l'a emporté : la molette repartait des onglets
+        }
         if (const bool hidden = knob_marker::hidden(); hidden != std::exchange(knob_hidden, hidden)) { // un doigt se pose, ou la molette reprend
             if (const auto focused = list->focused_item_index()) {
                 if (IWindowMenuItem *item = list->item_at(*focused)) {

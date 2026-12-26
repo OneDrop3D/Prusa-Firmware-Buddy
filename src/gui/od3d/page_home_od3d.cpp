@@ -21,16 +21,14 @@ namespace {
         const Color fg = !s.enabled ? style::text_faint : s.low ? style::warning
             : s.loaded                                          ? style::text_strong
                                                                 : style::text_soft;
-        // Bientôt vide : le triangle de l'étagère, pas la couleur seule ; à côté de la bobine, au milieu avec elle
-        const bool low = s.low && s.enabled, beside = low && p.state.IsEmpty() && r.Height() >= style::h_button;
-        const int16_t shift = beside ? (style::gap_s + style::icon) / 2 : 0;
-        c.spool({ int16_t(p.spool.x - shift), p.spool.y }, s.look, p.d, s.loaded ? std::optional<Color>(style::accent) : std::nullopt);
-        if (beside) {
-            const Rect16 image = p.spool_image();
-            ui::tone_icon(c, { int16_t(image.Left() + image.Width() + style::gap_s - shift), int16_t(p.spool.y + (p.d - style::icon) / 2) }, Tone::warning);
+        // Bientôt vide : le triangle de l'étagère, pas la couleur seule ; dans le coin, la bobine reste au milieu
+        const bool low = s.low && s.enabled, corner = low && p.state.IsEmpty() && r.Height() >= style::h_button;
+        c.spool(p.spool, s.look, p.d, s.loaded ? std::optional<Color>(style::accent) : std::nullopt);
+        if (corner) {
+            ui::low_mark(c, r);
         }
         if (p.state.IsEmpty()) {
-            if (low && !beside) {
+            if (low && !corner) {
                 ui::tone_icon(c, layout::centered(layout::right(layout::before(r, style::pad_s, 0), style::icon), style::icon, style::icon).TopLeft(), Tone::warning);
             }
             ui::label(c, p.label, ui::raw(s.label.data()), style::font_body, fg, r.Height() < style::h_button ? Align_t::LeftCenter() : Align_t::Center());

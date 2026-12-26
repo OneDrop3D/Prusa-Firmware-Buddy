@@ -265,7 +265,7 @@ namespace {
             { { Color::from_raw(0xEDEDED), 80 }, ui::raw(home ? "2 PLA" : "PLA"), ui::tr(N_("Loaded")), Tone::accent }, // style: teinte de bobine d'exemple
             { { Color::from_raw(0x2F6FD6), 60 }, ui::raw(home ? "3 PLA" : "PLA"), ui::raw("~523 g") }, // style: teinte de bobine d'exemple
             { { Color::from_raw(0x2E9E5B), 35 }, ui::raw(home ? "4 PETG" : "PETG"), ui::raw("~309 g") }, // style: teinte de bobine d'exemple
-            { { Color::from_raw(0xD7263D), 10 }, ui::raw(home ? "5 PLA" : "PLA"), ui::raw("~119 g"), Tone::warning }, // style: teinte de bobine d'exemple
+            { { Color::from_raw(0xD7263D), 2 }, ui::raw(home ? "5 PLA" : "PLA"), ui::raw("~21 g"), Tone::warning }, // style: teinte de bobine d'exemple
         } };
     }
 } // namespace

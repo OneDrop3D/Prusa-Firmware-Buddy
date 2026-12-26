@@ -2,6 +2,8 @@
 #include "store_od3d.hpp"
 #include "file_journal_od3d.hpp"
 
+#include <config_store/store_instance.hpp>
+
 namespace od3d::store {
 
 namespace {
@@ -44,6 +46,17 @@ void init() {
         od3d_store().od3d_preset_priority.set(m);
         od3d_store().od3d_priority_by_hand.set(true);
     }
+#if HAS_MMU2()
+    if (!od3d_store().od3d_alert_25_g.get()) {
+        for (uint8_t slot = 0; slot < VirtualToolIndex::count; ++slot) {
+            if (spool_usage::Record r = config_store().od3d_spool_usage.get(slot); r.alert_g == 50) { // un autre seuil a été choisi : il reste
+                r.alert_g = spool_usage::default_alert_g;
+                config_store().od3d_spool_usage.set(slot, r);
+            }
+        }
+        od3d_store().od3d_alert_25_g.set(true);
+    }
+#endif
 }
 
 void factory_reset(FactoryReset::ItemBitset items_to_keep) {

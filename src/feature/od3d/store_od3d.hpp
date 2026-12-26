@@ -105,6 +105,10 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<od3d::preset_priority::Masks, od3d::preset_priority::Masks {}, ItemFlag::user_presets, names::preset_priority> od3d_preset_priority;
     /// 20/12 : les cases de la buse et du plateau, cochées d'office avec la valeur jusque-là, ont été décochées une fois
     StoreItem<bool, false, ItemFlag::user_presets, names::priority_by_hand> od3d_priority_by_hand;
+#if HAS_MMU2()
+    /// 26/12 : l'alerte de fin de bobine, enregistrée à 50 g d'office avec chaque bobine, est passée une fois à 25 g
+    StoreItem<bool, false, ItemFlag::printer_state, names::alert_25_g> od3d_alert_25_g;
+#endif
     /// OneDrop3D (T226) : essuyeur de buse : sorte, place relevée, couches entre deux nettoyages
     StoreItem<od3d::wiper::Saved, od3d::wiper::Saved {}, ItemFlag::features, names::wiper> od3d_wiper;
     /// OneDrop3D (F30) : reprise sans cicatrice (coupée par défaut) ; petite purge dans le remplissage et rétraction,

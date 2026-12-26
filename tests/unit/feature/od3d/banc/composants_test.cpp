@@ -100,7 +100,7 @@ TEST_CASE("od3d banc: tiles and values") {
         ui::value(c, r, { .label = ui::raw("Mesure"), .value = ui::raw("Réussie"), .sub = ui::raw("hier, 18:02"), .tone = style::Tone::ok }, {});
     });
     p.cell("valeur attention", col_w, 66, [](ui::Canvas &c, Rect16 r) {
-        ui::value(c, r, { .label = ui::raw("Bobine 5"), .value = ui::raw("~119 g"), .sub = ui::raw("bientôt vide"), .tone = style::Tone::warning }, {});
+        ui::value(c, r, { .label = ui::raw("Bobine 5"), .value = ui::raw("~21 g"), .sub = ui::raw("bientôt vide"), .tone = style::Tone::warning }, {});
     });
     p.cell("valeur, repère", col_w, style::h_button, [](ui::Canvas &c, Rect16 r) {
         ui::value(c, r, { .label = ui::tr(N_("X-axis")), .value = ui::raw("48 Hz"), .mark = style::accent }, {});

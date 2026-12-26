@@ -176,7 +176,9 @@ void step() {
         }
         const float pending_g = grams(float(pending), slot_density(slot));
         const bool is_active = active.has_value() && active->to_raw() == slot;
-        if (should_commit(pending_g, printing, is_active, uint32_t(ticks_diff(now_ms, s.moved_ms[slot])))) {
+        // Le seuil passé s'écrit tout de suite : l'alerte part de là, et flush_g l'aurait retardée de 25 g
+        const Record r = config_store().od3d_spool_usage.get(slot);
+        if (should_commit(pending_g, printing, is_active, uint32_t(ticks_diff(now_ms, s.moved_ms[slot]))) || crossed_alert(r.remaining_g, r.remaining_g - pending_g, r.alert_g)) {
             commit(s, slot, false);
         }
     }

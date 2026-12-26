@@ -66,7 +66,7 @@ ShelfModel example_shelf() {
     m.cards[1] = card(Color::from_raw(0xEDEDED), 80, "PLA", "~640 g", Tone::accent); // style: teinte de bobine d'exemple
     m.cards[2] = card(Color::from_raw(0x2F6FD6), 60, "PLA", "~523 g"); // style: teinte de bobine d'exemple
     m.cards[3] = card(Color::from_raw(0x2E9E5B), 35, "PETG", "~309 g"); // style: teinte de bobine d'exemple
-    m.cards[4] = card(Color::from_raw(0xD7263D), 10, "PLA", "~119 g", Tone::warning); // style: teinte de bobine d'exemple
+    m.cards[4] = card(Color::from_raw(0xD7263D), 2, "PLA", "~21 g", Tone::warning); // style: teinte de bobine d'exemple
     mmu_shortcuts(m);
     m.chrome.focus = ShelfModel::tag_card0 + 2;
     return m;
@@ -75,7 +75,7 @@ ShelfModel example_shelf() {
 /// La bobine de la buse est presque vide : l'anneau, la barre, le triangle et le reste
 ShelfModel example_shelf_low() {
     ShelfModel m = example_shelf();
-    m.cards[1] = card(spool::tint::white, 8, "PLA", "~96 g", Tone::warning);
+    m.cards[1] = card(spool::tint::white, 2, "PLA", "~24 g", Tone::warning);
     m.cards[1].loaded = true;
     m.chrome.focus = ShelfModel::tag_card0 + 1;
     return m;
@@ -226,7 +226,7 @@ SheetOnShelf example_sheet(bool empty, bool alert) {
     s.loaded = !alert;
     if (alert) {
         set(s.name, "Bobine 5 \xC2\xB7 PLA rouge");
-        set(s.status, "Pas charg\xC3\xA9 \xC2\xB7 ~119 g, bient\xC3\xB4t vide");
+        set(s.status, "Pas charg\xC3\xA9 \xC2\xB7 ~21 g, bient\xC3\xB4t vide");
         s.warning = true;
         a[T::tag_main] = { .label = ui::tr(N_("Load to nozzle")), .icon = &img::nozzle_16x16, .look = ui::Look::primary };
         a[T::tag_calibrate] = { .label = ui::tr(N_("Calibrate PA")), .look = ui::Look::warning };

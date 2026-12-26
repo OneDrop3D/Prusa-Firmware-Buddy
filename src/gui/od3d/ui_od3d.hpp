@@ -267,6 +267,9 @@ void dot(Canvas &c, point_i16_t at, Tone tone);
 void spinner(Canvas &c, Rect16 box, uint8_t step, int8_t percent = -1);
 /// Une icône teintée d'un ton (avertissement jaune, échec rouge, coche verte)
 void tone_icon(Canvas &c, point_i16_t at, Tone tone);
+/// « Bientôt vide » : le triangle dans le coin d'une carte de bobine. À côté de la bobine ou de son poids, il les poussait hors
+/// du milieu (retour du 26/12)
+void low_mark(Canvas &c, Rect16 card);
 
 /// L'image du modèle pendant l'impression : sous la hauteur atteinte (ligne cut de l'écran) telle quelle, au-dessus en
 /// gris sombre (la moitié de la luminance), sur cut un trait de l'accent de 1 px sur toute la largeur ; au-dessus, un

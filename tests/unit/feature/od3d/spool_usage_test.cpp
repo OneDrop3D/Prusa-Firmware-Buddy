@@ -98,6 +98,10 @@ TEST_CASE("remplissage et alerte de fin") {
     CHECK_FALSE(crossed_alert(50, 30, 50));
     // Seuil à zéro : l'alerte vient quand la bobine est vide
     CHECK(crossed_alert(3, 0, 0));
+    // 25 g d'office ; la même bobine imprimée d'un trait : 26 → 24 g n'est pas assez pour écrire, l'alerte part quand même
+    CHECK(default_alert_g == 25);
+    CHECK_FALSE(should_commit(2, true, true, 0));
+    CHECK(crossed_alert(26, 26 - 2, default_alert_g));
 }
 
 TEST_CASE("assez de filament pour le fichier") {

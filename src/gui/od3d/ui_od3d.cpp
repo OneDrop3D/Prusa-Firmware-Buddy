@@ -403,7 +403,11 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     const Rect16 in = layout::before(layout::after(r, style::pad_s, 0), style::pad_s, 0);
     const int tw = width_of(text, f), lead_w = iw ? iw + style::pad_s : 0;
     if (lines_in(text) == 1 && lead_w + tw <= in.Width()) {
-        const int x = r.Left() + (r.Width() - lead_w - tw) / 2;
+        if (!iw) {
+            c.text(r, text, f, s.fg, Align_t::Center());
+            return;
+        }
+        const int x = Blank { 0, blank({ text.data(), text.size() }, f).after }.left_in(r, lead_w + tw);
         lead(x);
         c.text(Rect16(int16_t(x + lead_w), r.Top(), uint16_t(tw), r.Height()), text, f, s.fg);
         return;
@@ -655,6 +659,10 @@ void tone_icon(Canvas &c, point_i16_t at, Tone tone) {
     } else {
         c.icon(at, tone_res(tone), tone == Tone::danger ? style::text_danger : style::tone_color(tone));
     }
+}
+
+void low_mark(Canvas &c, Rect16 card) {
+    tone_icon(c, { int16_t(card.Left() + card.Width() - style::gap_s - style::icon), int16_t(card.Top() + style::gap_s) }, Tone::warning);
 }
 
 void note(Canvas &c, Rect16 r, const Text &text, Tone tone, uint8_t lines) {

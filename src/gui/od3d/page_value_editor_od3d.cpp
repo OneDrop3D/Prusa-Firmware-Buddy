@@ -27,8 +27,8 @@ void draw_value_editor(ui::Canvas &c, const ValueModel &m) {
     key_button(c, value_sheet::minus(), false, ui::state(m.pressed, value_sheet::key_minus, m.can_lower));
     key_button(c, value_sheet::plus(), true, ui::state(m.pressed, value_sheet::key_plus, m.can_raise));
 
-    // Chiffres en grand, l'unité calée sur leur haut ; trop long pour le grand : tout en font_value. Valeur spéciale :
-    // son texte seul, au milieu
+    // Chiffres en grand, au milieu de « - » et « + » ; l'unité, calée sur leur haut, les suit sans les pousser tant qu'il y a la
+    // place. Trop long pour le grand : tout en font_value. Valeur spéciale : son texte seul, au milieu
     const Rect16 zone = value_sheet::digits();
     if (c.touches(zone)) {
         const ui::Text digits = ui::raw(m.digits.data());
@@ -38,7 +38,7 @@ void draw_value_editor(ui::Canvas &c, const ValueModel &m) {
         const style::FontRole f = ui::width(number, style::font_hero) + gap + unit_w <= zone.Width() ? style::font_hero : style::font_value;
         const int digits_w = ui::width(number, f);
         const int w = std::min<int>(digits_w + gap + unit_w, zone.Width());
-        const int x = zone.Left() + (zone.Width() - w) / 2;
+        const int x = zone.Left() + std::min((zone.Width() - (digits_w ? digits_w : w)) / 2, zone.Width() - w);
         const int y = zone.Top() + (zone.Height() - style::line_h(f)) / 2;
         if (digits_w) {
             ui::label(c, Rect16(int16_t(x), int16_t(y), uint16_t(std::min(digits_w, w)), style::line_h(f)), digits, f, style::text_strong); // trop long : « ... » dans la zone

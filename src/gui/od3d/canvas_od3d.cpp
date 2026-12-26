@@ -536,6 +536,31 @@ void Canvas::border(Rect16 r, uint8_t radius, Color c, uint8_t width) {
     }
 }
 
+Blank blank(std::string_view s, style::FontRole role) {
+    if (s.empty()) {
+        return {};
+    }
+    const font::Widths f = font::widths(role);
+    const Drawings d = drawings(role);
+    size_t first = 0, last = s.size() - 1;
+    while (last && (uint8_t(s[last]) & 0xC0) == 0x80) {
+        --last; // au début de la dernière lettre
+    }
+    const size_t a = text::next_glyph(f, s, first), b = text::next_glyph(f, s, last);
+    const bool digit = f.chars[b] >= '0' && f.chars[b] <= '9';
+    const auto faint = [&d](const font::Box &g, int x) { // la colonne x de la lettre, à peine teintée, ne se voit pas (« r »)
+        for (int y = 0; y < g.h; ++y) {
+            const int n = y * g.w + x;
+            if ((n & 1 ? d.bits[g.at + (n >> 1)] & 0x0F : d.bits[g.at + (n >> 1)] >> 4) >= 8) {
+                return 0;
+            }
+        }
+        return g.w ? 1 : 0; // une espace : rien à voir
+    };
+    const font::Box &l = d.box[a], &r = d.box[b];
+    return { l.left + faint(l, 0), digit && s.size() > 1 ? 1 : f.advance[b] - r.left - r.w + faint(r, r.w - 1) };
+}
+
 void Canvas::text(Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align) {
     if (t.empty() || !touches(r)) {
         return;
@@ -557,6 +582,9 @@ void Canvas::text(Rect16 r, std::span<const char> utf8, style::FontRole role, Co
         return;
     }
     box = line_box(r, fit.width, role, align);
+    if (align.Horizontal() == Align_t::horizontal::center) {
+        box = Rect16(int16_t(blank(s.substr(0, fit.bytes), role).left_in(r, fit.width)), box.Top(), box.Width(), box.Height());
+    }
 #ifdef UNITTESTS
     if (test_text && !test_text(box, fg, role, utf8)) {
         return;
@@ -566,7 +594,7 @@ void Canvas::text(Rect16 r, std::span<const char> utf8, style::FontRole role, Co
     if (shown.IsEmpty()) {
         return;
     }
-    DRAWN(.kind = Drawn::Kind::text, .rect = box, .clip = clip_, .text = utf8.first(fit.bytes), .font = role);
+    DRAWN(.kind = Drawn::Kind::text, .rect = box, .clip = clip_, .text = utf8.first(fit.bytes), .font = role, .middle = align.Horizontal() == Align_t::horizontal::center ? std::optional(r) : std::nullopt);
     frame_.note_heavy();
     const Edges v(shown);
     // Couverture de la lettre l (0 à 15) : le point devient ((15 - l) × dessous + l × fg) / 15, contre le vrai point de

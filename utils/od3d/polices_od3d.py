@@ -114,6 +114,16 @@ def squeeze(rows, count, mark):
     return np.vstack([accent, rows[empty[cut:]], drop_rows(letter, count - cut)])
 
 
+def off_centre(box, left, advance):
+    """1 : ce chiffre est posé un point trop à droite dans sa case (le « 5 » : 2 points de vide à gauche, 0 à droite) ; 0 sinon.
+    Jugé sur ses colonnes visibles et sur son centre de gravité, ensemble"""
+    import numpy as np
+    x = np.nonzero(box.max(0) >= 8)[0]
+    seen = left + (x[0] + x[-1] + 1 - advance) / 2
+    weight = left + (box.sum(0) * (np.arange(box.shape[1]) + 0.5)).sum() / box.sum() - advance / 2
+    return int(left > 0 and abs(seen) + abs(weight) - abs(seen - 1) - abs(weight - 1) > 0.25)
+
+
 def draw(role):
     """{caractère : (chasse, gauche, haut, dessin 0 à 15)} ; haut : ligne depuis le haut de la ligne de texte"""
     import numpy as np
@@ -142,6 +152,8 @@ def draw(role):
             box = squeeze(box, above - role.ascent, role.mark)
             above = role.ascent
         left = max(0, int(left - x0))  # rien hors de la chasse (« j ») : un texte tient tout entier dans sa largeur mesurée
+        if c.isdigit():
+            left -= off_centre(box, left, advance)
         out[c] = (max(advance, left + box.shape[1]), left, role.ascent - above, box)
     return out
 

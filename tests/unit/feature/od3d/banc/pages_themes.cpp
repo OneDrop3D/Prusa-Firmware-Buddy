@@ -66,7 +66,7 @@ HomeModel example_mmu() {
     m.spools[1] = spool(Color::from_raw(0xEDEDED), 80, "2 PLA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
     m.spools[2] = spool(Color::from_raw(0x2F6FD6), 60, "3 PLA", "~523 g"); // style: teinte de bobine d'exemple
     m.spools[3] = spool(Color::from_raw(0x2E9E5B), 35, "4 PETG", "~309 g"); // style: teinte de bobine d'exemple
-    m.spools[4] = spool(Color::from_raw(0xD7263D), 10, "5 PLA", "~119 g", Tone::warning); // style: teinte de bobine d'exemple
+    m.spools[4] = spool(Color::from_raw(0xD7263D), 2, "5 PLA", "~21 g", Tone::warning); // style: teinte de bobine d'exemple
     m.chrome.focus = HomeModel::tag_files;
     return m;
 }

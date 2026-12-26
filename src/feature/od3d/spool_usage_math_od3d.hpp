@@ -11,7 +11,7 @@
 
 namespace od3d::spool_usage {
 
-inline constexpr uint16_t default_alert_g = 50; ///< alerte de fin par défaut [g]
+inline constexpr uint16_t default_alert_g = 25; ///< alerte de fin par défaut [g] (retour du 26/12 ; 50 avant)
 inline constexpr uint16_t min_net_g = 100; ///< poids net neuf, valeur libre [g]
 inline constexpr uint16_t max_net_g = 3000;
 inline constexpr uint16_t max_alert_g = 500;

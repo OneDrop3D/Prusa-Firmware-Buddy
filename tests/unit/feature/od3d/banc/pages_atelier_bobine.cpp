@@ -119,16 +119,16 @@ void change_page(ui::Canvas &c, const ChangeSpoolModel &m) {
 SpoolUsageModel example_usage(bool low) {
     static std::array<char, 24> header;
     say(header, N_("Slot %d"), 3);
-    SpoolUsageModel m { .chrome = chrome_of(ui::raw(header.data())), .look = { Color::from_raw(0x2F6FD6), uint8_t(low ? 10 : 52) }, .low = low }; // style: teinte de bobine d'exemple
-    set(m.weight, low ? "119 g" : "523 g");
-    set(m.detail, low ? "~39 m \xC2\xB7 12 %" : "~175 m \xC2\xB7 52 %");
+    SpoolUsageModel m { .chrome = chrome_of(ui::raw(header.data())), .look = { Color::from_raw(0x2F6FD6), uint8_t(low ? 2 : 52) }, .low = low }; // style: teinte de bobine d'exemple
+    set(m.weight, low ? "21 g" : "523 g");
+    set(m.detail, low ? "~7 m \xC2\xB7 2 %" : "~175 m \xC2\xB7 52 %");
     set(m.name, "PLA bleu");
     set(m.values[0], "1 kg");
-    set(m.values[1], low ? "119 g" : "523 g");
-    set(m.values[2], "150 g");
+    set(m.values[1], low ? "21 g" : "523 g");
+    set(m.values[2], "25 g");
     m.enabled = { true, true, true, true };
     std::array<char, 56> since, last;
-    say(since, N_("Used since loaded: %d g"), 477);
+    say(since, N_("Used since loaded: %d g"), low ? 979 : 477);
     say(last, N_("Last print: %d g"), 38);
     std::snprintf(m.note.data(), m.note.size(), "%s\n%s", since.data(), last.data());
     m.chrome.focus = SpoolUsageModel::tag_remaining;

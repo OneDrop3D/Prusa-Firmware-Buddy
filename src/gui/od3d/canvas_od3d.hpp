@@ -234,6 +234,15 @@ inline Rect16 line_box(Rect16 r, int width, style::FontRole font, Align_t align)
     return align.Vertical() == Align_t::vertical::center ? Rect16(box.Left(), style::middle(r, font), box.Width(), box.Height()) : box;
 }
 
+/// Le vide avant la première lettre de s et après la dernière, dans leurs chasses : un texte posé au milieu l'est par son encre
+/// (Canvas::text). Un chiffre à la fin compte toujours pour 1 point, seul excepté : un nombre qui change ne tremble pas
+struct Blank {
+    int before = 0, after = 0;
+    /// Où commence une ligne de width points pour que son encre soit au milieu de r
+    int left_in(Rect16 r, int width) const { return r.Left() + (r.Width() - width + before + after) / 2 - before; }
+};
+Blank blank(std::string_view s, style::FontRole font);
+
 /// Largeur en points de la première ligne de utf8 (text::width)
 inline int16_t width(std::span<const char> utf8, style::FontRole font = style::font_body) {
     return int16_t(text::width({ utf8.data(), utf8.size() }, font));
@@ -260,6 +269,7 @@ struct Drawn {
     std::span<const char> text {};
     style::FontRole font = style::font_body;
     const img::Resource *icon = nullptr;
+    std::optional<Rect16> middle {}; ///< un texte posé au milieu : le rectangle dont il doit tenir le milieu
 };
 inline void (*test_drawn)(const Drawn &) = nullptr;
 /// Banc : points écrits dans les bandes (coût d'une page)

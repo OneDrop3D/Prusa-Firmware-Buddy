@@ -64,6 +64,7 @@ namespace {
         bool cut; ///< pas entière à l'écran (sous une feuille, dernière ligne d'une liste)
         std::string text;
         bool stroke = false; ///< une icône tracée au trait (les chevrons de « Déplacer »)
+        std::optional<Rect16> middle {}; ///< un texte posé au milieu de ce rectangle
         int card = -1; ///< la surface qui la porte ; -1 : la page
 
         /// Une surface qui porte autre chose ; plus petite (interrupteur, pastille, barre), c'est une marque sur sa carte
@@ -138,7 +139,7 @@ namespace {
             : d.kind == Kind::icon          ? ink_of(d.rect, [&](ui::Canvas &c) { c.icon(d.rect.TopLeft(), *d.icon); })
                                             : Box(d.rect);
         if (!ink.empty()) {
-            marks.push_back({ .kind = d.kind, .rect = d.rect, .ink = ink, .cut = !Box(d.clip).contains(Box(d.rect)), .text = std::string(d.text.begin(), d.text.end()) });
+            marks.push_back({ .kind = d.kind, .rect = d.rect, .ink = ink, .cut = !Box(d.clip).contains(Box(d.rect)), .text = std::string(d.text.begin(), d.text.end()), .middle = d.middle });
         }
         ui::test_drawn = on_drawn;
     }
@@ -177,6 +178,10 @@ namespace {
         { "deplacer", "« Retrakce »", "tchèque, le mot le plus long des sept langues : 7 points au lieu de 8" },
         { "avant-stylo-8", "« 3 · Feutre b... »", "le nom d'un stylo vient du fichier : 8 stylos sur deux colonnes" },
         { "avant-stylo", "{20, 73, 62, 34}", "le dessin du stylo, à la place de l'image du fichier" },
+        { "accueil", "icône\tdroite\t4", "« bientôt vide », dans le coin : la bobine et son nom restent au milieu" },
+        { "atelier", "icône\tdroite\t4", "le même triangle" },
+        { "choix-bobine", "icône\tdroite\t4", "le même" },
+        { "theme-accueil", "icône\tdroite\t4", "le même" },
         { "imprimer-images-en-attente", "« Clip cable / 0.2 mm »", "le nom ne bouge pas quand la durée arrive sur la 2e ligne" },
     };
 
@@ -209,6 +214,10 @@ namespace {
             }
         }
         for (const Mark &m : marks) {
+            // Posé au milieu : autant de vide à gauche qu'à droite, à max_shift près (retour du 26/12 : le « 5 » dans sa bobine)
+            if (const int shift = m.middle ? (m.ink.l - m.middle->Left()) - (m.middle->Left() + m.middle->Width() - m.ink.r) : 0; !m.cut && std::abs(shift) > max_shift) {
+                out.push_back({ max_shift - std::abs(shift), "page\t" + m.name() + "\tà côté du milieu\t" + std::to_string(shift) });
+            }
             if (m.card < 0 && m.kind == Kind::text && !m.cut) {
                 need(m.name(), "gauche", m.ink.l, min_centred);
                 need(m.name(), "droite", style::screen_w - m.ink.r, min_centred);
@@ -314,6 +323,15 @@ TEST_CASE("od3d banc: margins are measured on what is painted") {
         }
         c.text(Rect16(r.Left(), r.Top() + 18, r.Width(), 17), ui::raw("Hi"), style::font_body, style::text, Align_t::CenterTop());
     })).empty());
+    // Chaque chiffre seul, un mot, un nombre : c'est l'encre qui est au milieu, pas les chasses. Ni encre ni lettre : pas de boucle
+    CHECK(ui::blank(" ", style::font_body).after > 0);
+    CHECK(ui::blank("", style::font_body).after == 0);
+    for (const char *const s : { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "Annuler", "Bobine 2", "~21 g" }) {
+        static const char *shown;
+        shown = s;
+        INFO(s);
+        CHECK(defects_of(on_card([](ui::Canvas &c, Rect16 r) { c.text(r, ui::raw(shown), style::font_body, style::text, Align_t::Center()); })).empty());
+    }
     // Deux mots qui se touchent
     CHECK(only(defects_of(on_card([](ui::Canvas &c, Rect16 r) {
         const int16_t w = text::width("Hi");

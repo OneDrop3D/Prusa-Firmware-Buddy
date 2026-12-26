@@ -645,7 +645,7 @@ void ScreenSpoolUsage::edit(uint8_t tag) {
     case UsageTag::tag_alert: {
         static constexpr NumericInputConfig config = {
             .max_value = spool_usage::max_alert_g,
-            .step = 10,
+            .step = 5,
         };
         if (const auto v = ValueEditor::exec(_("Low-spool alert"), rec.alert_g, config, nullptr, "g")) {
             spool_usage::set_alert(slot, uint16_t(*v));

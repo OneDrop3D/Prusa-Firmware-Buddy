@@ -56,14 +56,9 @@ namespace {
             const Rect16 mat(r.Left(), int16_t(disc.Top() + d + style::pad_min - style::ink_top(style::font_title)), r.Width(), title_h);
             ui::label(c, layout::before(layout::after(mat, style::gap_s, 0), style::gap_s, 0), material, ui::fit(c, material, r.Width() - 2 * style::gap_s), strong, Align_t::Center());
             const Rect16 line(r.Left(), int16_t(mat.Top() + title_h), r.Width(), body_h);
+            ui::label(c, line, left, style::font_body, state, Align_t::Center());
             if (k.tone == style::Tone::warning && on) {
-                // Bientôt vide : le triangle devant le reste, jamais la couleur seule
-                constexpr int16_t beside = style::gap_s - style::line_w; // « ~119 g » reste à pad_s des bords
-                const Rect16 low = layout::centered(line, std::min<int16_t>(style::icon + beside + ui::width(c.frame().chars(left)), line.Width()), line.Height());
-                ui::tone_icon(c, low.TopLeft(), k.tone);
-                ui::label(c, layout::after(low, style::icon, beside), left, style::font_body, state);
-            } else {
-                ui::label(c, line, left, style::font_body, state, Align_t::Center());
+                ui::low_mark(c, r); // jamais la couleur seule
             }
             bar = Rect16(r.Left(), int16_t(line.Top() + body_h + style::gap_s), r.Width(), style::marker_h); // sous le reste, même sur une carte haute
         }

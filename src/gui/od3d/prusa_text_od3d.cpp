@@ -84,7 +84,9 @@ namespace {
         j.lines = Rect16(in.Left(), int16_t(y), in.Width(), uint16_t(h));
         if (!fill_rect) { // le texte seul, sur son fond
             const int w = std::min<int>(width, in.Width());
-            const int x = in.Left() + (j.side == Align_t::horizontal::center ? (in.Width() - w) / 2 : j.side == Align_t::horizontal::right ? in.Width() - w : 0);
+            const int x = j.side == Align_t::horizontal::center && w < in.Width() ? ui::blank(s.substr(0, s.find('\n')), j.font).left_in(in, w)
+                : j.side == Align_t::horizontal::right                            ? in.Left() + in.Width() - w
+                                                                                  : int(in.Left());
             j.all = Rect16(int16_t(x), j.lines.Top(), uint16_t(w), j.lines.Height()).Intersection(in);
         }
         if (!s.empty() || fill_rect) {

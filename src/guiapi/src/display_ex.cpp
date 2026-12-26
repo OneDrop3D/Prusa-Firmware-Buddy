@@ -240,6 +240,21 @@ void store_char_in_buffer(uint16_t char_cnt, uint16_t curr_char_idx, unichar c, 
     od3d::theme::note_glyphs(palette.bg, palette.fg, reinterpret_cast<const uint32_t(&)[16]>(*palette.native.data()));
 #endif
     const size_t glyph_row_size = pf->w * BuffNATIVE_PIXEL_SIZE;
+#if HAS_OD3D_UI()
+    // OneDrop3D (place) : une grande police sans dessin (fonts.hpp), la lettre de la petite au milieu de sa case
+    if (const font_t &small = font_regular_9x16; pf->data == small.data && pf->w > small.w) {
+        const size_t stride = char_cnt * glyph_row_size;
+        uint8_t *const cell = buffer.buffer + curr_char_idx * glyph_row_size;
+        for (size_t y = 0; y < pf->h; ++y) {
+            for (size_t x = 0; x < pf->w; ++x) {
+                store_pixel<BuffNATIVE_PIXEL_SIZE>(cell + y * stride + x * BuffNATIVE_PIXEL_SIZE, palette.native[0]);
+            }
+        }
+        store_glyph<BuffNATIVE_PIXEL_SIZE>(cell + (pf->h - small.h) / 2 * stride + (pf->w - small.w) / 2 * BuffNATIVE_PIXEL_SIZE, stride,
+            small.character_bitmap(c), small.w, small.h, palette.native);
+        return;
+    }
+#endif
     store_glyph<BuffNATIVE_PIXEL_SIZE>(buffer.buffer + curr_char_idx * glyph_row_size, char_cnt * glyph_row_size,
         pf->character_bitmap(c), pf->w, pf->h, palette.native);
 }

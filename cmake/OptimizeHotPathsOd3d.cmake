@@ -5,6 +5,9 @@ if(NOT BOARD STREQUAL "XBUDDY" OR CMAKE_BUILD_TYPE STREQUAL "Debug")
   return()
 endif()
 
+# The final link ran with -O3: with -Os, the same code, function by function, and 4 KB less (the texts are merged better)
+target_link_options(firmware PRIVATE -Os)
+
 function(od3d_optimize_speed target prefix)
   list(TRANSFORM ARGN PREPEND "${CMAKE_SOURCE_DIR}/${prefix}/" OUTPUT_VARIABLE files)
   foreach(file IN LISTS files)

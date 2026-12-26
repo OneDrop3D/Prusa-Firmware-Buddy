@@ -8,6 +8,7 @@
 #include <font_data/font_data.hpp>
 #include <option/enable_translation_ja.h>
 #include <option/enable_translation_uk.h>
+#include <option/has_od3d_ui.h>
 
 enum class Font : uint8_t {
     small = 0,
@@ -50,12 +51,22 @@ inline constexpr const font_t &font_regular_11x18 = font_data::regular_11x18_lat
 inline constexpr const font_t &font_regular_9x16 = font_data::regular_9x16_full;
 inline constexpr const font_t &font_bold_11x19 = font_data::bold_11x19_full;
 inline constexpr const font_t &font_bold_13x22 = font_data::bold_13x22_full;
+    #elif HAS_OD3D_UI()
+// 26/12 : tout ce qui se voit est écrit dans notre police (prusa_text_od3d.cpp) : 58 Ko de moins. Les grandes gardent leur
+// taille, et la lettre de la petite au milieu de leur case (store_char_in_buffer) pour un texte que la nôtre ne prend pas
+inline constexpr const font_t &font_regular_9x16 = font_data::regular_9x16_latin_and_accents;
+inline constexpr font_t font_bold_11x19 { 11, 19, font_regular_9x16.data };
+inline constexpr font_t font_bold_13x22 { 13, 22, font_regular_9x16.data };
     #else
 inline constexpr const font_t &font_regular_9x16 = font_data::regular_9x16_latin_and_accents;
 inline constexpr const font_t &font_bold_11x19 = font_data::bold_11x19_latin_and_accents;
 inline constexpr const font_t &font_bold_13x22 = font_data::bold_13x22_latin_and_accents;
     #endif
+    #if HAS_OD3D_UI() && !ENABLE_TRANSLATION_JA() && !ENABLE_TRANSLATION_UK()
+inline constexpr font_t font_bold_30x53 { 30, 53, font_regular_9x16.data }; // OneDrop3D (place), voir plus haut
+    #else
 inline constexpr const font_t &font_bold_30x53 = font_data::bold_30x53_digits;
+    #endif
 #endif
 
 const font_t *resource_font(Font id);

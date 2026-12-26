@@ -257,7 +257,7 @@ void gui_run(void) {
         // l'accueil seulement, il ouvre toujours Déplacer Z, comme chez Prusa
         Screens &screens = *Screens::Access();
 #if HAS_OD3D_UI()
-        const bool home = screens.IsScreenOpened<od3d::ScreenHome>() || screens.IsScreenOpened<screen_home_data_t>();
+        const bool home = screens.IsScreenOpened<od3d::ScreenHome>(); // celui de Prusa n'est jamais ouvert (init_screens) : le nommer garderait tout son code
 #else
         const bool home = screens.IsScreenOpened<screen_home_data_t>();
 #endif

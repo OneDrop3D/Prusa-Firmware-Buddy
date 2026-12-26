@@ -146,7 +146,10 @@ public:
     Rect16 clip() const { return clip_; }
     /// r coupe clip() : sinon un composant sort tout de suite, sans rien calculer
     bool touches(Rect16 r) const {
-        return (px_ || !frame_.loaded()) && !r.IsEmpty() && r.Left() <= clip_.Right() && clip_.Left() <= r.Right() && r.Top() <= clip_.Bottom() && clip_.Top() <= r.Bottom();
+        // Des milliers de fois par page : Rect16::Right(), Bottom() et IsEmpty() y seraient cinq appels de fonction (-Os)
+        const auto meet = [](int16_t a, uint16_t a_size, int16_t b, uint16_t b_size) { return a <= int16_t(b + b_size - 1) && b <= int16_t(a + a_size - 1); };
+        return (px_ || !frame_.loaded()) && r.Width() && r.Height() && meet(r.Left(), r.Width(), clip_.Left(), clip_.Width())
+            && meet(r.Top(), r.Height(), clip_.Top(), clip_.Height());
     }
     Ground ground() const { return ground_; } ///< le fond posé par background()
     Frame &frame() { return frame_; }

@@ -15116,10 +15116,6 @@ msgid "turned off"
 msgstr "wyłączone"
 
 #: src/gui/od3d/page_move_od3d.cpp
-msgid "where to?"
-msgstr "dokąd?"
-
-#: src/gui/od3d/page_move_od3d.cpp
 msgid "Position unknown: touch here to home"
 msgstr "Pozycja nieznana: dotknij, aby bazować"
 
@@ -18017,3 +18013,7 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "granica"
+
+#: src/gui/od3d/page_move_od3d.cpp
+msgid "Touch here"
+msgstr "Dotknij tu"

@@ -14879,16 +14879,12 @@ msgid "turned off"
 msgstr "à l'arrêt"
 
 #: src/gui/od3d/page_move_od3d.cpp
-msgid "where to?"
-msgstr "où aller ?"
-
-#: src/gui/od3d/page_move_od3d.cpp
 msgid "Position unknown: touch here to home"
 msgstr "Position inconnue : touchez ici pour prendre l'origine"
 
 #: src/gui/od3d/screen_move_od3d.cpp
 msgid "too cold"
-msgstr "froide"
+msgstr "trop froid"
 
 #: src/gui/od3d/page_move_od3d.cpp
 msgid "Turn motors off"
@@ -17797,3 +17793,7 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "limite"
+
+#: src/gui/od3d/page_move_od3d.cpp
+msgid "Touch here"
+msgstr "Touchez ici"

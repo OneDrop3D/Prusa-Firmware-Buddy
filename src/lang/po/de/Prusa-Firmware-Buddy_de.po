@@ -15325,10 +15325,6 @@ msgid "turned off"
 msgstr "aus"
 
 #: src/gui/od3d/page_move_od3d.cpp
-msgid "where to?"
-msgstr "wohin fahren?"
-
-#: src/gui/od3d/page_move_od3d.cpp
 msgid "Position unknown: touch here to home"
 msgstr "Position unbekannt: zum Referenzieren antippen"
 
@@ -18233,3 +18229,7 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "knapp"
+
+#: src/gui/od3d/page_move_od3d.cpp
+msgid "Touch here"
+msgstr "Hier tippen"

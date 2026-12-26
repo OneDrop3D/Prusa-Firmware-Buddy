@@ -14997,10 +14997,6 @@ msgid "turned off"
 msgstr "vypnuto"
 
 #: src/gui/od3d/page_move_od3d.cpp
-msgid "where to?"
-msgstr "kam jet?"
-
-#: src/gui/od3d/page_move_od3d.cpp
 msgid "Position unknown: touch here to home"
 msgstr "Neznámá poloha: klepněte pro výchozí pozici"
 
@@ -17896,3 +17892,7 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "mez"
+
+#: src/gui/od3d/page_move_od3d.cpp
+msgid "Touch here"
+msgstr "Klepněte sem"

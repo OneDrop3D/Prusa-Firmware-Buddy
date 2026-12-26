@@ -37,7 +37,7 @@ enum class MenuItem {
 };
 
 static constexpr auto menu_items = std::to_array<DynamicIndexMappingRecord<MenuItem>>({
-    { MenuItem::return_ },
+    // OneDrop3D : pas de ligne « Retour » (return_), l'en-tête a déjà sa flèche
     { MenuItem::preset, DynamicIndexMappingType::static_section, presets.size() },
 
     // !!! Hard reset has to be the last item here
@@ -85,7 +85,7 @@ enum class DetailItem {
 };
 
 static constexpr auto detail_items = std::to_array<DynamicIndexMappingRecord<DetailItem>>({
-    { DetailItem::return_ },
+    // OneDrop3D : pas de ligne « Retour » (return_), l'en-tête a déjà sa flèche
     { DetailItem::item, DynamicIndexMappingType::static_section, FactoryReset::items_config.size() },
     { DetailItem::execute },
 });

@@ -28,7 +28,7 @@ namespace {
     };
 
     static constexpr auto index_mapping_items = std::to_array<DynamicIndexMappingRecord<Item>>({
-        Item::return_,
+        // OneDrop3D : pas de ligne « Retour » (return_), l'en-tête a déjà sa flèche
         { Item::data_section, DynamicIndexMappingType::dynamic_section, 0 },
         Item::opt_tag_status,
         Item::print_parameters,

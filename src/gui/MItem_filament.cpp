@@ -171,7 +171,7 @@ void MI_PURGE::click(IWindowMenu &) {
 /*****************************************************************************/
 // MI_ASK_COLOR_ON_LOAD
 MI_ASK_COLOR_ON_LOAD::MI_ASK_COLOR_ON_LOAD()
-    : MenuItemToggleSwitch(config_store().load_ask_for_filament_color.get(), _("Ask Color On Load")) {}
+    : MenuItemToggleSwitch(config_store().should_load_ask_for_filament_color(), _("Ask Color On Load")) {} // OneDrop3D : oui ou non, ce que fait le réglage d'origine
 
 void MI_ASK_COLOR_ON_LOAD::toggled([[maybe_unused]] Tristate previous_value) {
     config_store().load_ask_for_filament_color.set(value());

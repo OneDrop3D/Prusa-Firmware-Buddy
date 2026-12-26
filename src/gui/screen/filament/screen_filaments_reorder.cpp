@@ -21,7 +21,7 @@ enum class Item {
 }
 
 static constexpr auto index_mapping_items = std::to_array<DynamicIndexMappingRecord<Item>>({
-    Item::return_,
+    // OneDrop3D : pas de ligne « Retour » (return_), l'en-tête a déjà sa flèche
     { Item::filament_section, DynamicIndexMappingType::static_section, total_filament_type_count },
     Item::reset_to_defaults,
 });

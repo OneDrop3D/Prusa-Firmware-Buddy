@@ -116,6 +116,7 @@ inline void title_case(char *s, bool nouns = false) {
         { "NFC", "NFC" },
         { "LED", "LED" },
         { "WI-FI", "Wi-Fi" },
+        { "PRUSA", "Prusa" },
         { "CONNECT", "Connect" },
         { "PRUSALINK", "PrusaLink" },
         { "OPENPRINTTAG", "OpenPrintTag" },

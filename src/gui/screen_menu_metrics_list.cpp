@@ -26,18 +26,11 @@ WindowMenuMetricsList::WindowMenuMetricsList(window_t *parent, Rect16 rect)
 }
 
 int WindowMenuMetricsList::item_count() const {
-    // +1 for the MI_RETURN
-    return metric_get_iterator_end() - metric_get_iterator_begin() + 1;
+    return metric_get_iterator_end() - metric_get_iterator_begin(); // OneDrop3D : pas de ligne « Retour », l'en-tête a déjà sa flèche
 }
 
 void WindowMenuMetricsList::setup_item(ItemVariant &variant, int index) {
-    if (index == 0) {
-        variant.emplace<MI_RETURN>();
-
-    } else {
-        // -1 because of the MI_RETURN
-        variant.emplace<MI_METRIC>(metric_get_iterator_begin() + index - 1);
-    }
+    variant.emplace<MI_METRIC>(metric_get_iterator_begin() + index);
 }
 
 ScreenMenuMetricsList::ScreenMenuMetricsList()

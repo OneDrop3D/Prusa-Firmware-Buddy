@@ -76,9 +76,6 @@ using ScreenMenuPrinterFunctions_ = BasicScreenMenu<
 
 // Crash related
 #if HAS_CRASH_DETECTION()
-    #if HAS_OD3D_UI()
-    od3d::MI_SECTION<N_("Crash Detection")>,
-    #endif
     MI_CRASH_DETECTION,
     MI_CRASH_SENSITIVITY_XY, MI_CRASH_MAX_PERIOD_X, MI_CRASH_MAX_PERIOD_Y,
     #if HAS_DRIVER(TMC2130)

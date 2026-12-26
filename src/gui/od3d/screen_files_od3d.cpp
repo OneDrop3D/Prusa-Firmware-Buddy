@@ -1439,6 +1439,9 @@ void ScreenPreview::fill_options() {
     model.speed = ui::raw(speed.data());
     model.speed_percent = ui::raw(speed_percent.data());
     plate_name(plate::current()).copyToRAM(plate.data(), plate.size());
+    if (char *more = strstr(plate.data(), " (")) {
+        *more = '\0'; // « Prusa (d'origine) » : le nom seul, il tient en gras
+    }
     model.plate = ui::raw(plate.data());
     model.bed_soak = soak_on(heat_soak::bed_off);
     model.nozzle_soak = soak_on(heat_soak::nozzle_off);

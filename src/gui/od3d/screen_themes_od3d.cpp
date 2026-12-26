@@ -308,10 +308,14 @@ namespace {
         return info.name[0] ? ui::raw(info.name.data()) : ui::tr(N_("My themes"));
     }
 
-    /// Sous le nom d'une catégorie : le thème en place s'il en fait partie, sinon le nombre de thèmes (dans info.text)
+    /// Sous le nom d'une catégorie : le thème en place s'il en fait partie et porte un autre nom qu'elle, sinon le nombre de thèmes
+    /// (dans info.text)
     ui::Text category_line(ThemeTileInfo &info) {
         if (info.current) {
-            return info.kind == Kind::builtin ? theme_title(info_of(current_builtin())) : ui::raw(theme::now().name);
+            const ui::Text now = info.kind == Kind::builtin ? theme_title(info_of(current_builtin())) : ui::raw(theme::now().name);
+            if (strcmp(now.chars, category_title(info).chars) != 0) { // « Classique » s'écrivait deux fois
+                return now;
+            }
         }
         StringViewUtf8Parameters<8> params;
         (info.count == 1 ? _("1 theme") : _("%d themes").formatted(params, int(info.count))).copyToRAM(info.text.data(), info.text.size());

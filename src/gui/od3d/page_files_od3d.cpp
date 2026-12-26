@@ -47,18 +47,7 @@ namespace {
         return int16_t(card_inner(i).Width() - layer);
     }
 
-    /// La police des noms : gras si tous ceux de la page tiennent en gras, sinon normale pour tous (comme le choix du
-    /// thème) ; un nom court seul en gras décalait sa durée de 3 px par rapport à sa voisine
-    style::FontRole name_font(ui::Canvas &c, const FileGridModel &m) {
-        for (uint8_t i = 0; i < FileGridModel::places; ++i) {
-            if (m.cards[i].kind != Kind::none && ui::fit(c, card_name(m.cards[i]), name_width(i, m.cards[i])) != style::font_title) {
-                return style::font_body;
-            }
-        }
-        return style::font_title;
-    }
-
-    void card(ui::Canvas &c, uint8_t i, const FileGridModel &m, ui::State st, style::FontRole font) {
+    void card(ui::Canvas &c, uint8_t i, const FileGridModel &m, ui::State st) {
         const FileGridModel::Card &f = m.cards[i];
         const Rect16 r = grid_card(i);
         if (f.kind == Kind::none || !c.touches(r)) {
@@ -77,13 +66,10 @@ namespace {
             c.icon(layout::centered(well, icon.w, icon.h).TopLeft(), icon);
         }
 
-        // Les deux lignes au milieu ensemble, gras ou non
-        const Rect16 inner = card_inner(i);
-        constexpr int16_t lh = style::line_h(style::font_body);
-        const Rect16 head(inner.Left(), style::middle(inner, style::line_h(font) + lh, font, style::font_body), inner.Width(), style::line_h(font));
-        ui::label(c, layout::left(head, name_width(i, f)), card_name(f), font, style::text_strong);
+        // Les deux lignes au milieu ensemble ; le nom jamais en gras : d'une page à l'autre, le même changeait de police
+        const Rect16 lines = layout::lines(card_inner(i), 2), head = layout::row(lines, 2, 0, 0), info = layout::row(lines, 2, 1, 0);
+        ui::label(c, layout::left(head, name_width(i, f)), card_name(f), style::font_body, style::text_strong);
         ui::label(c, head, ui::raw(f.layer.data()), style::font_body, s.fg_soft, Align_t::RightCenter());
-        const Rect16 info(inner.Left(), int16_t(head.Top() + head.Height()), inner.Width(), lh);
         const ui::Text line = f.kind == Kind::file ? ui::raw(f.info.data()) : f.kind == Kind::folder ? ui::tr(N_("Folder"))
                                                                                                      : ui::tr(N_("Previous folder"));
         const int n = std::popcount(f.spools);
@@ -138,9 +124,8 @@ void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
         }
         return;
     }
-    const style::FontRole font = name_font(c, m);
     for (uint8_t i = 0; i < FileGridModel::places; ++i) {
-        card(c, i, m, ui::state(m.chrome.focus, i), font);
+        card(c, i, m, ui::state(m.chrome.focus, i));
     }
     if (m.subfolder && m.count <= 1 && m.wait == FileGridModel::Wait::none) { // dossier sans fichier : « Retour » seul, la phrase dans la moitié basse
         const Rect16 low = layout::bottom(style::page, style::page.Height() / 2);

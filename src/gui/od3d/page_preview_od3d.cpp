@@ -62,7 +62,9 @@ namespace {
         Rect16 second = layout::bottom(lines, lh);
         ui::label(c, first, m.duration, style::font_body, style::text_strong);
         ui::label(c, first, m.layer, style::font_body, style::text_muted, Align_t::RightCenter());
-        for (const ui::Text &t : { m.grams, m.grams.empty() || m.meters.empty() ? ui::Text {} : ui::raw(" \xC2\xB7 "), m.meters }) {
+        const auto shown = [&c](const ui::Text &t) { return !c.frame().chars(t).empty(); };
+        const ui::Text grams = m.slot_count == 1 && shown(m.slots[0].grams) ? ui::Text {} : m.grams; // une seule bobine : ils sont sur sa ligne
+        for (const ui::Text &t : { grams, shown(grams) && shown(m.meters) ? ui::raw(" \xC2\xB7 ") : ui::Text {}, m.meters }) {
             ui::label(c, second, t, style::font_body, style::text_muted);
             second = layout::after(second, ui::width(c.frame().chars(t)), 0);
         }
@@ -118,7 +120,7 @@ namespace {
         const ui::Skin s = ui::skin(spec.look, st, c.ground());
         ui::body(c, r, s);
         // La ligne de l'étiquette : elle se serre d'un point sur sa valeur (value_lines)
-        const int16_t label_top = r.Top() + ui::value_lines(c, r, spec, s, true) - style::line_h(style::font_title) - style::line_h(style::font_body) + style::line_w;
+        const int16_t label_top = r.Top() + ui::value_lines(c, r, spec, s, true) - style::line_h(spec.plain ? style::font_body : style::font_title) - style::line_h(style::font_body) + style::line_w;
         ui::label(c, Rect16(r.Left() + style::pad, label_top, r.Width() - 2 * style::pad, style::line_h(style::font_body)), aside, style::font_body, s.fg_soft, Align_t::RightCenter());
     }
 
@@ -150,8 +152,10 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     }
     facts(c, m);
     const bool two_columns = m.slot_rows < m.slot_count;
-    // De la place : de plus grands ronds
-    const uint8_t d = !preview::tall(m) && !two_columns && preview::pitch(m) >= style::spool_m + style::gap_s ? style::spool_m : style::spool_s;
+    // De la place : de plus grands ronds, plus encore pour une bobine seule
+    const int16_t pitch = preview::tall(m) || two_columns ? 0 : preview::pitch(m);
+    const uint8_t d = pitch >= 2 * style::spool_l ? style::spool_l : pitch >= style::spool_m + style::gap_s ? style::spool_m
+                                                                                                            : style::spool_s;
     for (uint8_t k = 0; k < m.slot_count && k < m.slots.size(); ++k) {
         slot_row(c, preview::slot(m, k), m.slots[k], d, two_columns, m.pen);
     }
@@ -168,8 +172,10 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     }
 
     // Les options de cette impression
-    option(c, preview::option(0), { .label = ui::tr(N_("Speed")), .value = m.speed }, ui::state(m.chrome.focus, P::tag_speed), m.speed_percent);
-    ui::value(c, preview::option(1), { .label = ui::tr(N_("Build plate")), .value = m.plate }, ui::state(m.chrome.focus, P::tag_plate, m.can_plate));
+    const uint16_t room = uint16_t(preview::option(0).Width() - 2 * style::pad);
+    const bool plain = ui::fit(c, m.speed, room) != style::font_title || ui::fit(c, m.plate, room) != style::font_title; // en gras toutes les deux, ou aucune
+    option(c, preview::option(0), { .label = ui::tr(N_("Speed")), .value = m.speed, .plain = plain }, ui::state(m.chrome.focus, P::tag_speed), m.speed_percent);
+    ui::value(c, preview::option(1), { .label = ui::tr(N_("Build plate")), .value = m.plate, .plain = plain }, ui::state(m.chrome.focus, P::tag_plate, m.can_plate));
     // Les titres des mêmes réglages dans Réglages › Impression : seule leur 1re ligne s'affiche
     toggle(c, preview::option(2), ui::tr(N_("Bed heat soak\nOff: faster, uneven 1st layer")), m.bed_soak, ui::state(m.chrome.focus, P::tag_bed));
     toggle(c, preview::option(3), ui::tr(N_("Nozzle settle wait\nOff: no pause at each heat-up")), m.nozzle_soak, ui::state(m.chrome.focus, P::tag_nozzle));

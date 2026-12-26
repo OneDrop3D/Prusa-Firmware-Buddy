@@ -15,7 +15,7 @@
 namespace od3d::style {
 
 // Palette de la maquette G (SPEC_G.md §1.1). Les couleurs qui changent avec le thème (theme_od3d.hpp, Réglages ›
-// Interface › Thème) sont dans Palette ; les autres (textes, alertes, courbes, vert de réussite) gardent leur sens et
+// Interface › Thème) sont dans Palette ; les autres (textes, échec, courbes, vert de réussite) gardent leur sens et
 // restent constantes. « Classique » = la palette de la maquette G, par défaut.
 struct Palette {
     Color screen; ///< fond de l'écran (clé du motif de fond, theme_od3d.hpp)
@@ -40,7 +40,14 @@ struct Palette {
     /// Carte de verre sous la molette (clé) : l'illustration sous la couleur des cartes éclaircie (lighter), le verre reste
     /// du verre (retour du 08/12 la nuit : « ce n'est plus transparent »). Classique : = lighter(surface)
     Color glass_focus;
+    Color warning; ///< alert(accent)
 };
+
+/// L'alerte d'un thème : jaune ; orange si son accent est jaune ou doré (teinte de 35 à 85°), elle y avait l'air d'un choix
+constexpr Color alert(Color accent) {
+    const int low = std::min(accent.r, accent.g) - accent.b, high = std::max(accent.r, accent.g) - accent.b;
+    return Color::from_raw(12 * low > 7 * high ? 0xFF8C1A : 0xF2C14E);
+}
 
 inline constexpr Palette classic {
     .screen = Color::from_raw(0x1B1C1E),
@@ -60,6 +67,7 @@ inline constexpr Palette classic {
     .canvas = Color::from_raw(0x1B1C1E),
     .glass = Color::from_raw(0x26282B),
     .glass_focus = Color::from_raw(0x34373C),
+    .warning = Color::from_raw(0xF2C14E),
 };
 
 /// Palette en cours : theme::apply() la change, les références ci-dessous la suivent (lues à chaque dessin)
@@ -81,12 +89,12 @@ inline const Color &veil = palette.veil;
 inline const Color &canvas = palette.canvas;
 inline const Color &glass = palette.glass;
 inline const Color &glass_focus = palette.glass_focus;
+inline const Color &warning = palette.warning;
 inline constexpr Color text_strong = COLOR_WHITE; ///< titres et valeurs
 inline constexpr Color text = Color::from_raw(0xF2F2F2); ///< texte des boutons, de l'en-tête et des listes
 inline constexpr Color text_soft = Color::from_raw(0xC9CCD0); ///< texte secondaire clair
 inline constexpr Color text_muted = Color::from_raw(0xA9ADB3); ///< sous-titres, heure, onglets inactifs
 inline constexpr Color text_faint = Color::from_raw(0x6B6F75); ///< éléments désactivés
-inline constexpr Color warning = Color::from_raw(0xF2C14E);
 inline constexpr Color danger = COLOR_RED_ALERT; ///< #E74626
 inline constexpr Color text_danger = Color::from_raw(0xFF8A73);
 inline constexpr Color target = Color::from_raw(0x5B5F66); ///< ligne de cible des courbes de température, objet en attente sur le plan des objets
@@ -95,6 +103,12 @@ inline constexpr Color handle = Color::from_raw(0x5B5B5B); ///< poignée de la f
 inline constexpr Color curve_blue = Color::from_raw(0x4FA3F7);
 inline constexpr Color curve_green = Color::from_raw(0x5FBF6A);
 inline constexpr Color curve_grey = Color::from_raw(0x8A8E94);
+
+/// Contour et coche d'un choix : l'accent ; blancs si l'accent est rouge (teinte à 15° près), un choix y avait l'air d'un échec
+inline Color chosen() {
+    const Color a = accent;
+    return 4 * std::abs(a.g - a.b) < a.r - std::min(a.g, a.b) ? text_strong : a;
+}
 
 /// Corps d'un élément ciblé par la molette : un ton plus clair, sans anneau blanc (retour de l'utilisateur, 21/11).
 /// Une carte #26282B devient #34373C, la ligne de liste ciblée de SPEC_G.md §1.6 ; l'accent s'éclaircit davantage.

@@ -57,7 +57,7 @@ même à la compilation). Le contrôle (§8) le vérifie.
 | Accent | `accent`, `on_accent`, `accent_focus` | action principale, onglet actif, sélection, avancement |
 | Sélection | `choice` | choix courant, ligne en réglage |
 | Textes | `text_strong` (titres, valeurs), `text` (libellés), `text_soft` (notes), `text_muted` (étiquettes, sous-titres), `text_faint` (**inactif seulement**) | |
-| États | `ok`/`ok_fill`, `warning`/`warning_fill`, `danger`/`text_danger`/`danger_fill` | coche, à faire, échec |
+| États | `ok`/`ok_fill`, `warning`/`warning_fill`, `danger`/`text_danger`/`danger_fill` | coche, à faire, échec ; `warning` est orange dans un thème jaune ou doré (`style::alert`) |
 | Courbes | `curve_blue`, `curve_green`, `curve_grey`, `target` | dans un puits seulement |
 
 `style::Tone { neutral, accent, ok, warning, danger }` et `tone_color(t)` (pastille, contour), `tone_text(t)` (un
@@ -133,7 +133,7 @@ variantes écartées, pour comparer : planches `choix-retenus`, `choix-ecartes`,
 | Ciblé (molette) | le corps un ton plus clair (`style::focused`), sans anneau ; le verre reste du verre ; la 2e ligne passe en `text_soft`. `primary` garde tout son `accent` et prend un filet de `border_w`, de la couleur de son texte, à `ring` du bord (`Skin::frame`) : plus pâle, il avait l'air éteint | `ui::skin()`, `ui::body()` |
 | Sous le doigt | comme ciblé, tant que le doigt reste posé sans glisser (l'action part au lever) ; dans une liste qui défile, au bout de 30 ms : un défilement commence comme un toucher | `ui::Zone`, `od3d::finger_on`, `Targets::focus()` |
 | Inactif | textes `text_faint`, icône atténuée ; `primary` → corps `secondary` ; contour de ton → `line`. **Jamais caché**, et un toucher dit pourquoi dans l'en-tête : `zone.enable(faux, ui::why::…)`, deux lignes de 178 points (`why_od3d.hpp`). Dans une liste, `enable_or_say(ligne, actif, raison)` à la construction et dans `Loop()` : la raison remplace l'explication de la ligne, sans la toucher (`turn_on_above` : l'interrupteur du dessus est coupé) | `ui::skin()`, `ui::state(focus, tag, false)` |
-| Sélectionné | fond `choice` + contour accent 2 px (ou encoche, choix B) ; dans une liste, une coche à droite en plus | `Look::selected`, `RowSpec::selected` |
+| Sélectionné | fond `choice` + contour 2 px `style::chosen()` : l'accent, blanc dans un thème rouge où un choix avait l'air d'un échec (ou encoche, choix B) ; dans une liste, une coche à droite en plus | `Look::selected`, `RowSpec::selected` |
 | En réglage | fond `choice` + 2e ligne « Molette : régler, clic : OK » en accent | `RowSpec::edited` |
 | Attention / danger | contour 2 px `warning` / `danger`, texte du ton, icône si la place existe | `Look::warning`, `Look::danger` |
 | Réussi, échoué, à faire | coche `ok`, icône d'erreur, anneau éteint | `ui::steps`, `ui::dot`, `ui::tone_icon` |
@@ -186,7 +186,7 @@ c.fill(r, color, alpha = 255);                   // aplat (une couleur clé mont
 c.round(r, radius, color, alpha, corners);       // rectangle arrondi lissé (MIC_TOP_LEFT…)
 c.border(r, radius, color, width);               // contour arrondi
 c.text(r, ui::Text, font, color, align);         // une ligne, coupée au caractère (préférer ui::label)
-c.icon(at, img::xxx, ui::IconLook::plain | black | dimmed);
+c.icon(at, img::xxx, ui::IconLook::plain | black | dimmed); // l'orange de Prusa y prend l'accent du thème (Classique : tel quel)
 c.icon(at, img::xxx, tint);                      // teintée : une icône blanche devient tint (onglets, états)
 c.spool(at, spool::Look, d, ring);               // bobine, anneau de 2 px autour
 c.ring(box, width, track, arc, from_deg, sweep); // anneau
@@ -216,7 +216,7 @@ couleur d'une courbe). Il sort tout de suite si son corps ne coupe pas la bande.
 | `raised` | `secondary` | – | `text` | bouton secondaire, bouton sur une carte ou une feuille |
 | `primary` | `accent` | – | `on_accent`, icône noire | **l'**action principale, une par page, en bas à gauche |
 | `outline` | aucun | `line` 1 px | `text_soft` | Annuler, Fermer, repli |
-| `selected` | `choice` | accent 2 px (encoche au choix B) | `text_strong` | choix courant |
+| `selected` | `choice` | `chosen()` 2 px : accent, blanc dans un thème rouge (encoche au choix B) | `text_strong` | choix courant |
 | `warning` | aucun | `warning` 2 px | `warning` | à faire, bientôt vide |
 | `danger` | aucun | `danger` 2 px | `text_danger` | arrêter, effacer |
 | `well` | `thumb_back` | – | `text_muted` | puits (jamais actif) |

@@ -343,8 +343,12 @@ namespace {
             ThemeTileInfo &info = plan.tiles[i];
             ThemesModel::Tile &t = m.tiles[i];
             if (info.kind == Kind::import) {
-                t = { .kind = TileKind::tool, .icon = &img::transfer_icon_16x16, .title = list ? ui::tr(N_("Import all")) : ui::tr(N_("Import from USB")),
-                    .subtitle = ui::raw("OD3D_THEMES") };
+                const bool narrow = themes_narrow(themes_tile(uint8_t(i), m.count));
+                t = { .kind = TileKind::tool, .icon = &img::transfer_icon_16x16, .title = ui::tr(list ? N_("Import all") : narrow ? N_("Import") : N_("Import from USB")),
+                    .subtitle = narrow ? ui::tr(N_("from USB")) : ui::raw("OD3D_THEMES") };
+                if (narrow) {
+                    m.word_w = std::max(m.word_w, shown_word_w(t.title, false));
+                }
                 continue;
             }
             if (info.kind == Kind::leds) {
@@ -481,6 +485,7 @@ void ThemeThumb::unconditionalDraw() {
         tp::slot_path(info.slot, path);
     }
     theme::Tile tile = info.kind == Kind::perso ? theme::Tile(path, info.tile_at, info.tile_size) : theme::Tile(info.kind == Kind::builtin ? info.id : theme::Id::classic);
+    const int center = info.kind == Kind::builtin ? theme::get(info.id).center : theme_tile_w / 2;
     const bool check = checks && info.current;
     const Rect16 badge = themes_check(r);
     // Coins arrondis comme le puits que la page peint dessous (radius_small), lissés sur la tuile telle qu'elle est peinte
@@ -489,7 +494,7 @@ void ThemeThumb::unconditionalDraw() {
     const int w = r.Width(), h = r.Height();
     draw_pixels(r, [&](int x, int y) {
         const int ax = r.Left() + x, ay = r.Top() + y;
-        const ThemesSource s = themes_source(r, ax, ay);
+        const ThemesSource s = themes_source(r, ax, ay, center);
         Color image = tile.ok() && s.x >= 0 ? tile.at(s.x, s.y) : themes_mock(r, ax, ay, info.screen, info.surface, info.accent);
         const int cx = x < rad ? x : (x >= w - rad ? w - 1 - x : -1);
         const int cy = y < rad ? y : (y >= h - rad ? h - 1 - y : -1);

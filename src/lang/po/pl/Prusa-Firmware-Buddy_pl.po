@@ -18048,3 +18048,7 @@ msgstr ""
 "Wykryto uderzenie: rysowanie zatrzymane.\n"
 "Wyjmij pisak.\n"
 "Sprawdź, czy nic nie blokuje głowicy, i uruchom plik ponownie."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "from USB"
+msgstr "z USB"

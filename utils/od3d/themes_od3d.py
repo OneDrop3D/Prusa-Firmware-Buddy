@@ -43,6 +43,10 @@ TABS = 160
 TEXT = 0xF2F2F2
 TEXT_STRONG = 0xFFFFFF
 TEXT_MUTED = 0xA9ADB3
+# États et leurs fonds (feuille de style v2) ; l'alerte dépend du thème : alert()
+OK, OK_FILL = 0x5FBF6A, 0x1F4436
+WARNING_FILL = 0x463B1E
+TEXT_DANGER, DANGER_FILL = 0xFF8A73, 0x5A2420
 
 # ---- Zones de texte posé sur l'illustration (miroir de la géométrie du firmware : en-tête et onglets de
 # widgets_od3d.cpp, accueil de screen_home_od3d.cpp). Changer la géométrie là-bas = changer ces zones ici (DESIGN.md,
@@ -69,6 +73,13 @@ ZONES = [
     ((0, 299, 480, 317), "tabs", "accent", 3.0),
 ]
 
+
+def files_left(y: int) -> int:
+    """Bord gauche de la carte « Fichiers » (x 8 à 159, y 223 à 272, coins de 12 points) à la ligne y"""
+    d = max(235 - y - 0.5, y + 0.5 - 261, 0)
+    return 20 - int(math.sqrt(12 * 12 - d * d))
+
+
 # Zones calmes en plus, pour nos illustrations et celles que fait l'outil des thèmes personnels (theme_perso.py, qui passe
 # par calm_image) : PAS dans la table C++ que l'imprimante applique aux thèmes personnels (THEME_PERSO.md § 3.3 : un .od3t
 # accepté hier l'est demain). Toute la bande des bobines, y 46 à 103 : la rangée du haut d'une INDX à 6, 7 ou 8 têtes
@@ -77,10 +88,12 @@ ZONES = [
 ZONES_MORE = [
     ((8, 46, 473, 103), "glass", TEXT_MUTED, 4.5),
     ((8, 46, 473, 103), "focus", TEXT_MUTED, 4.5),
-    # La durée et le poids du dernier fichier, à gauche d'« Imprimer » ; le début de « Fichiers », que ZONES prend à x 36
+    # La durée et le poids du dernier fichier, à gauche d'« Imprimer »
     ((205, 163, 333, 210), "glass", TEXT_SOFT, 4.5),
-    ((16, 226, 36, 273), "glass", TEXT_MUTED, 4.5),
-    ((16, 226, 36, 273), "focus", TEXT_MUTED, 4.5),
+    # Les cartes du bas jusqu'à leurs bords : ZONES s'arrête à x 36 et y 226, une bande de livrée y gardait un carré plus clair
+    ((20, 223, 473, 273), "glass", TEXT_MUTED, 4.5),
+    ((20, 223, 473, 273), "focus", TEXT_MUTED, 4.5),
+    *[((files_left(y), y, 20, y + 1), layer, TEXT_MUTED, 4.5) for y in range(223, 273) for layer in ("glass", "focus")],
 ]
 
 # La fenêtre de la scène : la case d'aperçu de l'accueil sans vignette montre l'illustration telle quelle
@@ -136,13 +149,19 @@ def key_of(c: int) -> int:
     return raw_of(r, g, b + 4 if b <= 251 else b - 4)
 
 
+def alert(accent: int) -> int:
+    """L'alerte d'un thème, comme style::alert() : jaune ; orange si son accent est jaune ou doré (teinte de 35 à 85°)"""
+    r, g, b = rgb(accent)
+    return 0xFF8C1A if 12 * (min(r, g) - b) > 7 * (max(r, g) - b) else 0xF2C14E
+
+
 ROLES = ("screen", "tab_bar", "surface", "secondary", "tile", "line", "thumb_back", "accent", "on_accent", "accent_focus",
-         "choice", "grid", "crosshair", "veil", "canvas", "glass", "glass_focus")
+         "choice", "grid", "crosshair", "veil", "canvas", "glass", "glass_focus", "warning")
 KEYS = ("canvas", "glass", "glass_focus", "tab_bar", "screen")  # couleurs clés d'un thème illustré (theme_od3d.cpp)
 
 CLASSIC = dict(screen=0x1B1C1E, tab_bar=0x141517, surface=0x26282B, secondary=0x303337, tile=0x34373C, line=0x3A3D42,
                thumb_back=0x22242A, accent=0xF8651B, on_accent=0x000000, accent_focus=0xFA8B54, choice=0x3A2618,
-               grid=0x2C3036, crosshair=0x824223, veil=0x0C0C0D, canvas=0x1B1C1E, glass=0x26282B, glass_focus=0x34373C)
+               grid=0x2C3036, crosshair=0x824223, veil=0x0C0C0D, canvas=0x1B1C1E, glass=0x26282B, glass_focus=0x34373C, warning=alert(0xF8651B))
 
 
 def derive(screen: int, surface: int, tab_bar: int, accent: int, dark_on_accent: bool) -> dict:
@@ -154,7 +173,7 @@ def derive(screen: int, surface: int, tab_bar: int, accent: int, dark_on_accent:
                 
                 choice=mix(screen, accent, 36), grid=add(thumb_back, 10, 12, 12), crosshair=mix(thumb_back, accent, 115),
                 veil=mix(0x000000, screen, 115), canvas=key_of(screen), glass=key_of(surface),
-                glass_focus=key_of(lighter(surface)))
+                glass_focus=key_of(lighter(surface)), warning=alert(accent))
 
 
 def lighter(c: int) -> int:
@@ -261,10 +280,19 @@ class Theme:
         """Première ligne (dans la scène) du bandeau des tuiles du choix du thème : là où est le sujet"""
         return BANDS.get(self.art, 0)
 
+    @property
+    def center(self) -> int:
+        """Où se coupe la vignette dans une case étroite du choix du thème"""
+        return CENTERS.get(self.art, 110)
+
 
 # Tuiles du choix du thème : un bandeau de 140 × 24 px de la scène (1 px pour 1,34 de la scène), à partir de cette
 # ligne de la scène, pour montrer le sujet (voiture, ruines, soleil, ballon…)
 BANDS = dict(team=38, legend=32, aurora=8, synthwave=38, ocean=24, stars=18, forge=42, football=50, rugby=48)
+
+# Milieu du sujet dans la vignette (0 à 219, ses 220 points) : une case plus étroite qu'elle se coupe autour de lui (l'aileron et
+# la roue arrière d'une voiture, l'observatoire, un ballon) ; sans valeur ici, le milieu de la vignette
+CENTERS = dict(team=58, stars=52, football=150, rugby=145)
 
 TEAM_TINT = 1.0  # part de la teinte de l'écurie dans ses pages (comme une ambiance)
 
@@ -366,7 +394,7 @@ def table_text() -> str:
         name = f'N_("{t.name}")' if t.translated else f'"{t.name}"'
         art = f'"{t.ident}"' if t.art else "nullptr"
         top, bottom = t.page or (t.palette["screen"], t.palette["screen"])
-        lines.append(f"    {{ {name}, {'true' if t.translated else 'false'}, Category::{t.category}, {art}, {t.band}, {{ {pal} }}, {cpp_color(top)}, {cpp_color(bottom)} }},")
+        lines.append(f"    {{ {name}, {'true' if t.translated else 'false'}, Category::{t.category}, {art}, {t.center}, {{ {pal} }}, {cpp_color(top)}, {cpp_color(bottom)} }},")
     lines.append("} };")
     lines.append("#endif")
     return "\n".join(lines) + "\n"
@@ -805,19 +833,12 @@ def art_legend(art: Art, p):
         x1 = mx + math.sin(ang) * 220
         d.polygon([((mx - 3) * S, my * S), ((mx + 3) * S, my * S), ((x1 + 16) * S, (my + 170) * S), ((x1 - 16) * S, (my + 170) * S)], fill=(236, 226, 160, 46))
     art.over(im, blur=5, add=True, opacity=0.6)
-    # Collines et forêt en couches sur toute la largeur (à droite, sous les textes du fichier : une ruine lointaine dorée)
+    # Collines et forêt en couches sur toute la largeur
     rng = np.random.default_rng(3)
     im, d = art.layer()
     pts = [(0, 170)] + [(x, 134 + 16 * math.sin(x / 31.0) + 9 * math.sin(x / 11.0)) for x in range(0, W + 10, 10)] + [(W, 230), (0, 230)]
     d.polygon([(x * S, y * S) for x, y in pts], fill=rgba(hue["hills"]))
     art.over(im, blur=0.6)
-    im, d = art.layer()  # la ruine lointaine : un pan d'arche sur la colline, à droite
-    rx, ry = 395, 182
-    d.rectangle([(rx - 4) * S, (ry - 20) * S, (rx + 2) * S, ry * S], fill=rgba(hue["stone"]))
-    d.rectangle([(rx + 26) * S, (ry - 14) * S, (rx + 32) * S, ry * S], fill=rgba(hue["stone"]))
-    d.arc([(rx - 4) * S, (ry - 38) * S, (rx + 32) * S, (ry - 4) * S], 180, 300, fill=rgba(hue["stone"]), width=5 * S)
-    art.over(im, blur=0.3)
-    art.glow(rx + 14, ry - 12, 26, 12, 0xF2C35A, 0.35, 1.5)
     for base_y, col, hmin, hmax, step in ((200, hue["trees"][0], 22, 44, 12), (214, hue["trees"][1], 30, 58, 15), (240, hue["trees"][2], 40, 80, 18),
                                           (300, hue["trees"][3], 50, 100, 24)):
         im, d = art.layer()
@@ -1047,8 +1068,8 @@ def art_forge(art: Art, p):
 
 
 def tricolor(art: Art, opacity=0.6):
-    # Au-dessus des libellés des bobines (zone calme à partir de y = 80)
-    bands(art, (0x1D3FB0, 0xF2F2F2, 0xD3101C), 150, 90, 0.55, alpha=220, blur=1.2, opacity=opacity, y0=0, y1=76)
+    # Jusqu'au trait de l'en-tête : plus bas, il s'arrêtait net au milieu des cases des bobines
+    bands(art, (0x1D3FB0, 0xF2F2F2, 0xD3101C), 150, 90, 0.55, alpha=220, blur=1.2, opacity=opacity, y0=0, y1=40)
 
 
 def art_football(art: Art, p):
@@ -1169,25 +1190,34 @@ def calm_image(t: Theme, base, spots):
     (theme_perso.py)."""
     import numpy as np
     from PIL import Image, ImageFilter
-    # Zones calmes : sous les textes, l'illustration est assombrie juste assez pour le contraste demandé, pixel par pixel,
-    # puis le voile est étalé et fondu (pas de rectangle à bord net). Marge croissante tant qu'un pixel échoue.
-    bad = []
-    for attempt in range(16):
+
+    def veil(image, margin):
+        """De combien assombrir chaque point (1 : pas du tout) pour que les textes posés dessus gardent leur contraste"""
         factor = np.ones((H, W), dtype=np.float32)
-        margin = 1.0 + 0.06 * (1 + attempt)
         for (x0, y0, x1, y1), layer, ink, need in ZONES + ZONES_MORE:
             ink = t.palette["accent"] if ink == "accent" else ink
             target = (lum_raw(ink) + 0.05) / (need * margin) - 0.05
-            patch = layer_color(np, base[y0:y1, x0:x1], t, layer)
+            patch = layer_color(np, image[y0:y1, x0:x1], t, layer)
             lum = lum_array(np, patch)
             # luminance ~ facteur^2.2 (le verre mélange l'illustration à la couleur des cartes : approximation, la
             # vérification finale tranche)
             f = np.where(lum > target, np.clip((target / np.maximum(lum, 1e-6))**(1 / 2.2), 0.04, 1.0), 1.0)
             factor[y0:y1, x0:x1] = np.minimum(factor[y0:y1, x0:x1], f)
-        img = Image.fromarray((np.clip(factor, 0, 1) * 255).astype(np.uint8), "L")
+        return factor
+
+    # Zones calmes : sous les textes, l'illustration est assombrie juste assez pour le contraste demandé, pixel par pixel,
+    # puis le voile est étalé et fondu (pas de rectangle à bord net). Marge croissante tant qu'un pixel échoue.
+    bad = []
+    for attempt in range(16):
+        margin = 1.0 + 0.06 * (1 + attempt)
+        img = Image.fromarray((np.clip(veil(base, margin), 0, 1) * 255).astype(np.uint8), "L")
         img = img.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.GaussianBlur(7))
         soft = np.asarray(img, dtype=np.float32) / 255.0
         scrimmed = base * soft[..., None]
+        # Au bord d'une zone, le voile fondu est trop léger : chaque point s'assombrit de ce qui manque, dans sa teinte (2 % de
+        # plus, pour l'arrondi aux 256 couleurs). Trois passages : veil() est une approximation
+        for _ in range(3):
+            scrimmed = scrimmed * veil(scrimmed, 1.02)[..., None]
         im = Image.fromarray(np.clip(scrimmed + 0.5, 0, 255).astype(np.uint8), "RGB")
         # 256 couleurs sans tramage (retour du 08/12 au soir : 16 couleurs tramées donnaient des images bruitées) : celles
         # réservées au thème (or, livrée : rares mais essentielles), puis une coupe médiane de l'image
@@ -1369,12 +1399,6 @@ def tiles_bytes(tiles) -> bytes:
 # Contrôles de la palette (aussi dans theme_od3d_test.cpp)
 # =====================================================================================================================
 
-# Couleurs constantes de la feuille de style v2 (style_od3d.hpp) : états et leurs fonds
-OK, OK_FILL = 0x5FBF6A, 0x1F4436
-WARNING, WARNING_FILL = 0xF2C14E, 0x463B1E
-TEXT_DANGER, DANGER_FILL = 0xFF8A73, 0x5A2420
-
-
 def contrast_pairs(t: Theme):
     """Chaque texte de la v2 sur chaque fond où il se pose (PLAN_2026-12-10_interface.md §7.13, étape 1), avec le
     contraste demandé : [(texte, encre, fond, couleur du fond, seuil)]. Aussi dans theme_od3d_test.cpp."""
@@ -1387,7 +1411,7 @@ def contrast_pairs(t: Theme):
         out += [(ink_name, ink, g, c, 4.5) for g, c in grounds.items()]
     out += [("accent", p["accent"], g, grounds[g], 4.5) for g in ("surface", "choice", "page_top")]
     out += [("on_accent", p["on_accent"], "accent", p["accent"], 4.5), ("on_accent", p["on_accent"], "accent_focus", p["accent_focus"], 4.5)]
-    for ink_name, ink, fill_name, fill in (("warning", WARNING, "warning_fill", WARNING_FILL), ("text_danger", TEXT_DANGER, "danger_fill", DANGER_FILL),
+    for ink_name, ink, fill_name, fill in (("warning", p["warning"], "warning_fill", WARNING_FILL), ("text_danger", TEXT_DANGER, "danger_fill", DANGER_FILL),
                                            ("ok", OK, "ok_fill", OK_FILL)):
         out += [(ink_name, ink, "surface", p["surface"], 4.5), (ink_name, ink, fill_name, fill, 4.5), ("text_strong", TEXT_STRONG, fill_name, fill, 4.5)]
     return out

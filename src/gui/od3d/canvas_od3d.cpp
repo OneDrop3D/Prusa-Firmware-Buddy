@@ -260,6 +260,14 @@ namespace {
         return uint16_t((p.r >> 4) << 12 | (p.g >> 4) << 8 | (p.b >> 4) << 4 | p.a >> 4);
     }
 
+    /// L'orange des icônes de Prusa (#FF6633 et ses bords fondus vers le blanc) : sa part de blanc, de 0 à 9 ; négatif : une
+    /// autre couleur (le jaune et le rouge des drapeaux)
+    constexpr int orange(uint16_t q) {
+        const int g = q >> 8 & 0x0F, b = q >> 4 & 0x0F;
+        return q >> 12 == 0x0F && g > b && g - 6 <= b ? g - 6 : -1;
+    }
+    static_assert(orange(0xF63F) == 0 && orange(0xF61F) == 0 && orange(0xFB9F) == 5 && orange(0xFC0F) < 0 && orange(0xE23F) < 0 && orange(0xFFFF) < 0);
+
     constexpr uint8_t max_entries = 48;
 
 } // namespace
@@ -607,12 +615,17 @@ void Canvas::icon(point_i16_t at_, const img::Resource &res, IconLook look) {
     }
     DRAWN(.kind = Drawn::Kind::icon, .rect = box, .clip = clip_, .icon = &res);
     const ropfn rop { .swap_bw = look == IconLook::black ? has_swapped_bw::yes : has_swapped_bw::no, .shadow = is_shadowed::no };
+    const bool themed = look != IconLook::black && style::accent != style::classic.accent; // Classique garde l'orange de Prusa, au point près
     each_icon_point(box, res, [&](int x, int y, uint16_t q) {
         qoi::Pixel p { uint8_t((q >> 12) * 17), uint8_t((q >> 8 & 0x0F) * 17), uint8_t((q >> 4 & 0x0F) * 17), uint8_t((q & 0x0F) * 17) };
         if (look == IconLook::black) {
             p = qoi::transform::apply_rop(p, rop);
         }
-        mix(at(x, y), Color::from_rgb(p.r, p.g, p.b), look == IconLook::dimmed ? p.a / 2 : p.a); // éteinte : à moitié fondue, couleurs comprises
+        Color c = Color::from_rgb(p.r, p.g, p.b);
+        if (const int white = themed ? orange(q) : -1; white >= 0) {
+            c = white ? Color::mix(style::accent, COLOR_WHITE, uint8_t(255 * white / 9)) : style::accent;
+        }
+        mix(at(x, y), c, look == IconLook::dimmed ? p.a / 2 : p.a); // éteinte : à moitié fondue, couleurs comprises
     });
 }
 

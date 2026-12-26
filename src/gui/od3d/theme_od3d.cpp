@@ -34,7 +34,7 @@ namespace {
     constexpr bool classic_matches_style() {
         const style::Palette &a = themes[0].palette, &b = style::classic;
         return a.screen.raw == b.screen.raw && a.surface.raw == b.surface.raw && a.accent.raw == b.accent.raw && a.tab_bar.raw == b.tab_bar.raw && a.canvas.raw == b.canvas.raw
-            && a.glass.raw == b.glass.raw && a.glass_focus.raw == b.glass_focus.raw && themes[0].page_top.raw == themes[0].page_bottom.raw;
+            && a.glass.raw == b.glass.raw && a.glass_focus.raw == b.glass_focus.raw && a.warning.raw == b.warning.raw && themes[0].page_top.raw == themes[0].page_bottom.raw;
     }
     static_assert(classic_matches_style(), "Classique = la maquette G (style::classic), fond uni");
 
@@ -70,8 +70,12 @@ namespace {
     std::array<uint32_t, layer_count> keys {}; ///< au format de l'écran (& 0xFCFCFC)
     bool page_on = false; ///< le fond des pages est un dégradé (thèmes illustrés ; Classique : uni)
 
-    // Thème personnel en place : sa copie (current pointe alors sur perso_theme)
-    External perso;
+    // Thème personnel en place : son nom et ses images ; ses couleurs, une seule fois, dans perso_theme (current pointe alors dessus)
+    struct {
+        std::array<char, 32> name;
+        std::array<char, 96> path;
+        uint32_t art, boot;
+    } perso {};
     Theme perso_theme {};
 
     // Toujours là, sans le tas (retour du 08/12 la nuit, « le tour des blocs n'est plus transparent ») : un redessin
@@ -567,9 +571,12 @@ void apply(Id id) {
 }
 
 void apply(const External &theme) {
-    perso = theme;
+    perso.name = theme.name;
+    perso.path = theme.path;
+    perso.art = theme.art;
+    perso.boot = theme.boot;
     perso.name.back() = perso.path.back() = '\0';
-    perso_theme = Theme { perso.name.data(), false, Category::classic, nullptr, 0, perso.palette, perso.page_top, perso.page_bottom };
+    perso_theme = Theme { perso.name.data(), false, Category::classic, nullptr, tile_w / 2, theme.palette, theme.page_top, theme.page_bottom };
     set_current(perso_theme);
     open_current_art();
 }

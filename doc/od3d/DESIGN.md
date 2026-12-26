@@ -30,12 +30,19 @@ Ces couleurs changent avec le thème. On les lit au moment du dessin, par les r�
 | `accent`, `on_accent`, `accent_focus` | bouton principal, onglet actif, élément chargé ; texte posé dessus ; l'accent sous la molette |
 | `choice`, `grid`, `crosshair` | choix sélectionné, grille et viseur de la carte du plateau |
 | `veil` | voile au-dessus de la fiche d'une bobine qui suit le doigt |
+| `warning` | alerte : jaune, ou orange (voir plus bas) |
 | **`canvas`** | **clé** : le fond illustré de l'accueil |
 | **`glass`** | **clé** : une carte de verre posée sur le fond illustré |
 | **`glass_focus`** | **clé** : la même carte sous la molette, de verre elle aussi (`style::focused(glass)`), plus claire |
 | **`tab_bar`** | **clé** : la barre d'onglets de l'accueil, de verre elle aussi |
 
-Les couleurs constantes gardent leur sens dans tous les thèmes : textes (`text_strong`, `text`, `text_soft`, `text_muted`, `text_faint`), états (`ok`, `warning`, `danger` et leurs fonds), couleurs des courbes. Les teintes des bobines sont une seule table, `spool::tint` (`spool_draw.hpp`).
+Les couleurs constantes gardent leur sens dans tous les thèmes : textes (`text_strong`, `text`, `text_soft`, `text_muted`, `text_faint`), états (`ok`, `danger` et les fonds d'état), couleurs des courbes. Les teintes des bobines sont une seule table, `spool::tint` (`spool_draw.hpp`).
+
+**Une alerte, un choix, un échec ne se ressemblent dans aucun thème** (26/12), par trois règles sur la teinte de l'accent, thèmes personnels compris :
+- **`warning`** : jaune ; **orange** (`#FF8C1A`) si l'accent est jaune ou doré (teinte de 35 à 85° : Légende, Red Bull, Aston Martin, Renault, Vettel, Räikkönen), `style::alert()` et `alert()` de `themes_od3d.py`. L'or d'un thème ne change pas.
+- **Un choix** (`Look::selected`, coche d'une liste) : entouré de l'accent ; de **blanc** si l'accent est rouge (à 15° près : Ferrari, Haas, Audi, Schumacher, Prost), `style::chosen()`. Le contour rouge reste à l'échec.
+- **Les icônes de Prusa** : leur orange (`#FF6633`) prend l'accent au dessin (`Canvas::icon`). Classique garde l'orange de Prusa, au point près.
+- `ok` et `danger` ne changent jamais : trop proches d'un accent (Aurore boréale ; thèmes rouges), ils ont toujours leur forme en plus, coche ou octogone. Essai : `ui_od3d_test.cpp`, dans les 28 thèmes.
 
 ### 1.2 Couleurs clés
 
@@ -122,7 +129,7 @@ Il produit trois choses :
    - Catégorie.
    - Fonction de dessin `art_<nom>`.
    - Couleurs réservées dans `SPOTS` : les couleurs rares mais essentielles, comme l'or ou une livrée. Sans elles, la palette de 16 couleurs les perd.
-   - Ligne du bandeau des tuiles dans `BANDS`.
+   - Ligne du bandeau des tuiles dans `BANDS` ; milieu du sujet dans `CENTERS` s'il n'est pas au milieu de la vignette.
 2. `python3 utils/od3d/themes_od3d.py --table src/gui/od3d/theme_table_od3d.inc`.
 3. Traduire le nom dans les 7 langues (`utils/od3d/traductions_od3d.py`), sauf les noms propres (écuries, pilotes).
 4. Regarder les aperçus.
@@ -135,18 +142,19 @@ Il produit trois choses :
   - 4,5:1 pour les textes ;
   - 3:1 pour l'accent.
   La génération **échoue** si un pixel reste en dessous. Ces zones recopient la géométrie du firmware : déplacer un texte de l'accueil, de l'en-tête ou des onglets, c'est mettre ces zones à jour.
-- **Zones calmes en plus** (`ZONES_MORE`, 11/12, P4.11 du plan directeur) : toute la bande des bobines (y 46 à 103, texte estompé à 4,5:1 sur le verre et le verre ciblé), pour la rangée du haut d'une INDX à 6, 7 ou 8 têtes et les cartes larges (une bobine, INDX à 3 têtes), dont les textes sont au-dessus de y 80. Nos illustrations et celles que fait l'outil (`theme_perso.py`, par `calm_image`) les respectent ; **elles ne sont pas dans la table C++** (`OD3D_THEME_ZONES`) que l'imprimante applique à un thème personnel : un `.od3t` accepté hier l'est demain. Un thème personnel ancien peut donc laisser un libellé de la rangée du haut d'une INDX à 8 têtes sous 4,5:1.
+- **Zones calmes en plus** (`ZONES_MORE`, 11/12, P4.11 du plan directeur) : toute la bande des bobines (y 46 à 103, texte estompé à 4,5:1 sur le verre et le verre ciblé), pour la rangée du haut d'une INDX à 6, 7 ou 8 têtes et les cartes larges (une bobine, INDX à 3 têtes), dont les textes sont au-dessus de y 80 ; et les cartes du bas jusqu'à leurs bords et leurs coins arrondis (26/12 : une bande de livrée y gardait un carré plus clair). Nos illustrations et celles que fait l'outil (`theme_perso.py`, par `calm_image`) les respectent ; **elles ne sont pas dans la table C++** (`OD3D_THEME_ZONES`) que l'imprimante applique à un thème personnel : un `.od3t` accepté hier l'est demain. Un thème personnel ancien peut donc laisser un libellé de la rangée du haut d'une INDX à 8 têtes sous 4,5:1.
 - Garder les éléments vifs hors des zones calmes : sinon le voile se voit comme un rectangle.
 - 256 couleurs par illustration, **sans tramage** (retour du 08/12 au soir : 16 couleurs tramées donnaient des images bruitées) : des aplats et des dégradés lisses. Éviter les textures fines (fibre de carbone, poussière d'étoiles serrée) : du bruit à l'œil, et des lignes qui se codent mal (100 Ko au lieu de 25).
 - **Le sujet est grand** : il remplit la case (voiture de la roue arrière au nez, ballon de 50 px…). Rien d'important sous une carte : seule la case montre l'illustration telle quelle.
 - **Écuries et pilotes** (`art_team`, 11/12, retour « trop simples ») : une scène par famille (`scene` : vibreur, grille de départ et ses feux, stands et garage éclairé de la couleur de l'écurie, course de nuit et ville), la voiture générique (`draw_car` : 172 px, modelée par la lumière du dessus, halo, ailerons, flasques ; `pattern` : où va la couleur secondaire), les bandes de la livrée (et du drapeau d'un pilote) sur toute la largeur, sous les textes de la carte du fichier et au-dessus des cartes du bas, où rien n'est écrit. Le décor est coupé à la case.
-- **Légende** (11/12, « à pousser plus loin ») : un portail de pierre éclairé d'or de l'intérieur, sa frise de runes inventées, un sentier, deux arbres anciens, des lucioles, le cadre doré ; une ruine lointaine à droite. Deux teintes (`LEGEND_HUES`) : `forest` (en place), des verts tirés vers le jaune, qui restent verts sur l'écran réel (il rend les verts bleutés et délavés de biais) ; `emerald`, l'ancienne, pour comparer dans les aperçus.
+- **Légende** (11/12, « à pousser plus loin ») : un portail de pierre éclairé d'or de l'intérieur, sa frise de runes inventées, un sentier, deux arbres anciens, des lucioles, le cadre doré. Deux teintes (`LEGEND_HUES`) : `forest` (en place), des verts tirés vers le jaune, qui restent verts sur l'écran réel (il rend les verts bleutés et délavés de biais) ; `emerald`, l'ancienne, pour comparer dans les aperçus.
 
 ### 5.3 Catégories
 
 - Le choix du thème ouvre d'abord une page de tuiles de catégories (`CATEGORIES` : identifiant, nom, icône), puis les thèmes de la catégorie en tuiles (§ 3). Écrans migrés (T109) : `page_themes_od3d.*` (la page), `screen_themes_od3d.*` (une cible par tuile ; la vignette est une fenêtre directe, `ThemeThumb`, lue d'un bloc dans la flash externe : en source du Canvas, une rangée de 3 vignettes de 11 à 20 Ko devrait tenir au tas en même temps).
 - Une tuile de thème montre la vignette de la scène, son nom et un trait de son accent ; le thème actuel a l'aspect « sélectionné » (contour de l'accent) et une coche sur sa vignette. Une tuile de catégorie montre la vignette du thème actuel s'il en fait partie (elle est alors « sélectionnée », le thème écrit dessous), sinon du premier, et le nombre de thèmes. Aucun texte de l'accent : il n'atteint pas 4,5:1 sur une tuile ciblée.
 - Où va la vignette : rangée pleine largeur, à gauche, à sa taille ; grille large (2 rangées), en haut ; **grille serrée** (3 ou 4 rangées), à gauche sur toute la hauteur, le nom à droite sur deux lignes : sa place est celle du plus long mot des noms de la page (`word_chars` : 8 caractères pour les écuries, 10 pour les pilotes). La vignette est réduite juste assez pour couvrir sa case, jamais agrandie (`themes_source`) ; sans vignette, les couleurs du thème (`themes_mock`). Plus de « fins bandeaux » (retour du 08/12).
+- `CENTERS` : milieu du sujet dans la vignette (0 à 219) ; une case plus étroite qu'elle se coupe autour de lui (l'aileron et la roue arrière d'une voiture, un ballon), sans sortir de l'image.
 - `BANDS` : ligne de la scène où commence le sujet ; la vignette est centrée 12 lignes plus bas (écuries : 38, pour garder les étoiles et la voiture).
 - **12 thèmes au plus par catégorie** (une page de 4 × 3 tuiles, vérifié par le test).
 - Une icône de catégorie doit exister dans tous les `src/gui/res/*_used_imgs.txt` des imprimantes compilées.

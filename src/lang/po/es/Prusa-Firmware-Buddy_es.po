@@ -18191,3 +18191,7 @@ msgstr ""
 "Choque detectado: trazado detenido.\n"
 "Retira el lápiz.\n"
 "Comprueba que nada bloquea el cabezal y lanza el archivo de nuevo."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "from USB"
+msgstr "desde USB"

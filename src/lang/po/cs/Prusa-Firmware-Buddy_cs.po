@@ -17927,3 +17927,7 @@ msgstr ""
 "Zjištěn náraz: kreslení zastaveno.\n"
 "Vyjměte pero.\n"
 "Zkontrolujte, že hlavě nic nebrání, a spusťte soubor znovu."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "from USB"
+msgstr "z USB"

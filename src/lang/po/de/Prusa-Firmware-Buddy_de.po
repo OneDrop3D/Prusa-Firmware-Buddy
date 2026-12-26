@@ -18264,3 +18264,7 @@ msgstr ""
 "Kollision erkannt: Zeichnen gestoppt.\n"
 "Stift entnehmen.\n"
 "Prüfen, ob nichts den Kopf blockiert, dann die Datei neu starten."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "from USB"
+msgstr "von USB"

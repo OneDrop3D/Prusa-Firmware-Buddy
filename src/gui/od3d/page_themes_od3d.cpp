@@ -12,11 +12,11 @@ namespace {
         constexpr int16_t lh = style::line_h(style::font_body);
         const style::FontRole font = low ? style::font_body : ui::fit(c, t.title, r.Width());
         const int16_t h = style::line_h(font);
-        const uint8_t lines = low && ui::width(c.frame().chars(t.title), font) > r.Width() ? 2 : 1;
+        const uint8_t lines = ui::width(c.frame().chars(t.title), font) > r.Width() ? 2 : 1;
         const bool theme = t.kind == Tile::Kind::theme;
         const std::span<const char> line = c.frame().chars(t.subtitle);
         const uint8_t needed = theme ? 0 : ui::line_count({ line.data(), line.size() }, r.Width());
-        const uint8_t sub = needed <= (r.Height() - style::pad) / lh - lines ? needed : 0;
+        const uint8_t sub = lines * h + needed * lh <= r.Height() - style::pad_s ? needed : 0;
         const int16_t gap = low ? style::ring : style::gap_s, under = theme ? gap + style::marker_h : sub * lh;
         const int16_t top = theme ? int16_t(r.Top() + (r.Height() - lines * h - under - style::ink_top(font)) / 2) : style::middle(r, lines * h + under, font, sub ? style::font_body : font);
         const Align_t align = stacked ? Align_t::Center() : Align_t::LeftCenter();
@@ -34,20 +34,26 @@ namespace {
         if (!c.touches(body)) {
             return;
         }
-        if (t.kind == Tile::Kind::tool) {
-            if (t.accessory != ui::Accessory::none) { // un réglage oui/non : l'interrupteur à droite, comme dans une liste
-                ui::row(c, body, { .label = t.title, .accessory = t.accessory }, st, ui::Edge::single);
-            } else if (body.Width() < theme_tile_w) { // étroite : l'icône et le titre sur deux lignes
-                ui::button(c, body, { .label = t.title, .icon = t.icon, .look = ui::Look::card }, st);
-            } else {
-                ui::tile(c, body, { .icon = t.icon, .title = t.title, .subtitle = t.subtitle, .plain = themes_low(body) }, st);
-            }
+        if (t.accessory != ui::Accessory::none) { // un réglage oui/non : l'interrupteur à droite, comme dans une liste
+            ui::row(c, body, { .label = t.title, .accessory = t.accessory }, st, ui::Edge::single);
+            return;
+        }
+        if (t.kind == Tile::Kind::tool && !themes_narrow(body)) {
+            ui::tile(c, body, { .icon = t.icon, .title = t.title, .subtitle = t.subtitle, .plain = themes_low(body) }, st);
             return;
         }
         const ui::Skin skin = ui::skin(t.current ? ui::Look::selected : ui::Look::card, st, c.ground());
         ui::body(c, body, skin);
-        // Sous la vignette (fenêtre directe de l'écran) : le puits, le temps qu'elle arrive
-        c.round(themes_preview(body, word_w), style::radius_small, style::thumb_back);
+        const Rect16 preview = themes_preview(body, word_w);
+        if (t.icon) { // un outil dans une case étroite, comme ses voisines : sa tuile d'icône au milieu de la place d'un aperçu
+            Rect16 square = layout::centered(preview, style::icon_tile, style::icon_tile);
+            square = Rect16(std::max<int16_t>(square.Left(), body.Left() + style::pad), square.Top(), square.Width(), square.Height());
+            c.round(square, style::radius_small, style::tile);
+            c.icon(layout::centered(square, t.icon->w, t.icon->h).TopLeft(), *t.icon, skin.icon);
+        } else {
+            // Sous la vignette (fenêtre directe de l'écran) : le puits, le temps qu'elle arrive
+            c.round(preview, style::radius_small, style::thumb_back);
+        }
         tile_text(c, themes_text(body, word_w), t, themes_low(body), themes_stacked(body), skin);
     }
 } // namespace

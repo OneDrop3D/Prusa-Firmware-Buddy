@@ -419,6 +419,7 @@ Error make_theme(const Header &h, th::External &out) {
     p.canvas = key_of(screen);
     p.glass = key_of(surface_c);
     p.glass_focus = key_of(style::lighter(surface_c));
+    p.warning = style::alert(accent_c);
     out.page_top = top;
     out.page_bottom = bottom;
     out.name = h.name;
@@ -434,7 +435,7 @@ Error make_theme(const Header &h, th::External &out) {
     // prendrait l'illustration à tort)
     const Color keys[] = { p.canvas, p.glass, p.glass_focus, p.tab_bar, p.screen };
     const Color others[] = { p.surface, p.secondary, p.tile, p.line, p.thumb_back, p.accent, p.on_accent, p.accent_focus, p.choice, p.grid, p.crosshair, p.veil,
-        style::text, style::text_strong, style::text_muted, style::text_soft, style::text_faint, style::warning, style::danger };
+        style::text, style::text_strong, style::text_muted, style::text_soft, style::text_faint, p.warning, style::danger };
     for (size_t a = 0; a < std::size(keys); ++a) {
         for (size_t b = a + 1; b < std::size(keys); ++b) {
             if ((keys[a].raw & 0xFCFCFC) == (keys[b].raw & 0xFCFCFC)) {

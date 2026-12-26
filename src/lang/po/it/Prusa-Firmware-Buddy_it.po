@@ -18183,3 +18183,7 @@ msgstr ""
 "Urto rilevato: disegno fermato.\n"
 "Togli la penna.\n"
 "Controlla che nulla blocchi la testina, poi riavvia il file."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "from USB"
+msgstr "da USB"

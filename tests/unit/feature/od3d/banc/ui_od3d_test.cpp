@@ -30,6 +30,16 @@ double contrast(Color a, Color b) {
     return (x + 0.05) / (y + 0.05);
 }
 
+/// Écart de teinte (0 à 180°) ; 180 si l'une est un gris, un blanc : on ne les confond pas
+int hue_gap(Color a, Color b) {
+    const auto hue = [](Color c) {
+        const int hi = std::max({ c.r, c.g, c.b }), d = hi - std::min({ c.r, c.g, c.b });
+        return 4 * d < hi ? -1 : hi == c.r ? (60 * (c.g - c.b) / d + 360) % 360 : hi == c.g ? 120 + 60 * (c.b - c.r) / d : 240 + 60 * (c.r - c.g) / d;
+    };
+    const int ha = hue(a), hb = hue(b), gap = std::abs(ha - hb);
+    return ha < 0 || hb < 0 ? 180 : std::min(gap, 360 - gap);
+}
+
 /// Une bande de w × h remplie de back, et son Canvas
 struct Band {
     Rect16 rect;
@@ -83,6 +93,9 @@ TEST_CASE("od3d ui: every look reads at 4.5:1 in every theme (3:1 for primary)")
         CHECK(contrast(style::ok, style::ok_fill) >= 3.0);
         CHECK(contrast(style::ok, th.palette.surface) >= 4.5);
         CHECK(contrast(style::warning, th.palette.surface) >= 4.5);
+        // Une alerte n'a pas l'air d'un choix ; un choix n'est jamais entouré de rouge, la couleur d'un échec
+        CHECK(hue_gap(style::warning, style::accent) >= 12);
+        CHECK(hue_gap(ui::skin(ui::Look::selected, {}, ui::Ground::page).border, COLOR_RED) >= 15);
         // La 2e ligne d'une ligne en réglage (accent sur choice)
         CHECK(contrast(th.palette.accent, th.palette.choice) >= 4.5);
     }
@@ -182,6 +195,28 @@ TEST_CASE("od3d canvas: a tinted icon takes the tint, within() keeps its clip") 
         }
     }
     CHECK(inner.ground() == w.canvas.ground());
+}
+
+TEST_CASE("od3d canvas: Prusa's orange takes the theme's accent, Classic keeps every point") {
+    const style::Palette kept = style::palette;
+    const auto count = [](Color wanted) {
+        Band b(Rect16(0, 0, 16, 16), style::surface);
+        b.canvas.icon(point_i16_t { 0, 0 }, img::nozzle_16x16);
+        int n = 0;
+        for (int i = 0; i < 16 * 16; ++i) {
+            n += b.at(i % 16, i / 16) == wanted;
+        }
+        return n;
+    };
+    const Color prusa = Color::from_raw(0xFF6633); // tel que l'icône le garde, 4 bits par canal
+    style::palette = style::classic;
+    const int orange = count(prusa);
+    CHECK(orange > 20);
+    CHECK(count(style::accent) == 0);
+    style::palette = theme::get(theme::Id::ferrari).palette;
+    CHECK(count(prusa) == 0);
+    CHECK(count(style::accent) == orange);
+    style::palette = kept;
 }
 
 TEST_CASE("od3d ui: the print image greys what is not printed yet") {

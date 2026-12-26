@@ -17831,3 +17831,7 @@ msgstr ""
 "Choc détecté : tracé arrêté.\n"
 "Retirez le stylo.\n"
 "Vérifiez que rien ne bloque la tête, puis relancez le fichier."
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "from USB"
+msgstr "de la clé"

@@ -1267,7 +1267,7 @@ struct DeprecatedStore
     // od3d::store::migrate_from_eeprom) : mêmes noms, mêmes identifiants
 #if HAS_NOZZLE_THERMAL_COMPENSATION()
     StoreItem<bool, true, journal::hash("OD3D Nozzle Thermal Compensation")> od3d_nozzle_thermal_compensation;
-    StoreItemArray<uint16_t, uint16_t(0), journal::hash("OD3D Nozzle Expansion"), 4, 4> od3d_nozzle_expansion;
+    StoreItemArray<uint16_t, uint16_t(0), journal::hash("OD3D Nozzle Expansion"), 8, 4> od3d_nozzle_expansion;
 #endif
 
 #if HAS_SPOOL_JOIN() && HAS_MMU2() // IF-24 : INDX, relais de Prusa seulement (spool_join_od3d.cpp : MMU)

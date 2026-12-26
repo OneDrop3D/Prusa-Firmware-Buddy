@@ -68,7 +68,7 @@ uint8_t key_for_slot(uint8_t slot) {
     }
     const PhysicalToolIndex tool = PhysicalToolIndex::from_raw(0);
     const auto nozzle_um = uint16_t(std::lround(std::clamp(config_store().get_nozzle_diameter(tool), 0.f, 5.f) * 1000.f));
-    return make_key(nozzle_um, config_store().get_nozzle_is_high_flow(tool), type.parameters().name);
+    return make_key(nozzle_um, config_store().get_nozzle_is_high_flow(tool), type.parameters().name, od3d_store().od3d_nozzle_e3d.get());
 }
 
 Record record(uint8_t slot) {

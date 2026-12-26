@@ -140,6 +140,36 @@ TEST_CASE("od3d::file_journal : migration de l'EEPROM, puis relecture du fichier
     CHECK(boot3.expansion.get(2) == 555);
 }
 
+/// Le même fichier lu par une version au tableau plus long (26/12 : huit pentes de buse au lieu de quatre)
+struct LongerConfig : CurrentStoreConfig<Backend, file_backend> {
+    StoreItem<uint8_t, 0, flag, hash("OD3D Theme")> theme;
+    StoreItemArray<uint16_t, uint16_t(0), flag, hash("OD3D Nozzle Expansion"), 8, 8> expansion;
+};
+
+TEST_CASE("od3d::file_journal : un tableau allongé garde ses anciennes cases, et la version d'avant relit les siennes") {
+    fresh_start();
+    {
+        FileStore before {};
+        fj::open(before, file(), false);
+        before.expansion.set(1, 410);
+        before.expansion.set(3, 555);
+    }
+    reboot();
+    {
+        Store<LongerConfig, NoDeprecated, no_migrations> after {};
+        fj::open(after, file(), false);
+        CHECK(after.expansion.get(1) == 410);
+        CHECK(after.expansion.get(3) == 555);
+        CHECK(after.expansion.get(5) == 0);
+        after.expansion.set(5, 430);
+    }
+    reboot();
+    FileStore back {};
+    fj::open(back, file(), false);
+    CHECK(back.expansion.get(1) == 410);
+    CHECK(back.expansion.get(3) == 555);
+}
+
 TEST_CASE("od3d::file_journal : beaucoup d'écritures (changements de banque) sans rien perdre") {
     fresh_start();
     FileStore s {};

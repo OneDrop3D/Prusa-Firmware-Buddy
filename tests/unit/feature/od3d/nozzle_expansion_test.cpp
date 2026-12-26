@@ -138,11 +138,12 @@ TEST_CASE("nozzle_expansion: back to Prusa's model without a measurement") {
     CHECK(comp::slope_to_nm(NAN) == 0);
 
     // Une pente par buse réglée dans Prusa
-    CHECK(comp::nozzle_key(false, false) == 0);
-    CHECK(comp::nozzle_key(true, false) != comp::nozzle_key(false, false)); // buse HF
-    CHECK(comp::nozzle_key(false, true) != comp::nozzle_key(false, false)); // buse trempée
-    CHECK(comp::nozzle_key(true, true) != comp::nozzle_key(true, false));
-    CHECK(comp::nozzle_key(true, true) < comp::nozzle_keys);
+    CHECK(comp::nozzle_key(false, false, false) == 0);
+    CHECK(comp::nozzle_key(true, false, false) == 1); // buse HF ; 0 à 3 : les cases d'avant la marque
+    CHECK(comp::nozzle_key(false, true, false) == 2); // buse trempée
+    CHECK(comp::nozzle_key(true, true, false) == 3);
+    CHECK(comp::nozzle_key(false, false, true) == 4); // buse E3D
+    CHECK(comp::nozzle_key(true, true, true) == comp::nozzle_keys - 1);
 }
 
 TEST_CASE("nozzle expansion: cleaning at each new high temperature only") {

@@ -118,7 +118,7 @@ namespace {
         r.probe_offset_um = to_um(probe_offset.z);
         r.nozzle_um = uint16_t(std::lround(std::clamp(config_store().get_nozzle_diameter(tool), 0.f, 5.f) * 1000.f));
         r.flags = (config_store().get_nozzle_is_hardened(tool) ? 1 : 0) | (config_store().get_nozzle_is_high_flow(tool) ? 2 : 0)
-            | (buddy::nozzle_thermal_compensation::is_enabled() ? 4 : 0);
+            | (buddy::nozzle_thermal_compensation::is_enabled() ? 4 : 0) | (od3d_store().od3d_nozzle_e3d.get() ? 8 : 0);
 #if HAS_HOTEND_TYPE_SUPPORT()
         r.hotend = uint8_t(config_store().hotend_type.get(tool.to_raw()));
 #endif

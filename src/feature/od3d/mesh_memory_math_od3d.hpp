@@ -52,7 +52,7 @@ struct Record {
     int16_t probe_offset_um = 0; ///< décalage Z de la sonde (M851) [µm]
     uint16_t nozzle_um = 0; ///< diamètre de la buse [µm]
     uint8_t version = 0; ///< 0 : vide
-    uint8_t flags = 0; ///< bit 0 buse trempée, bit 1 haut débit, bit 2 dilatation de la buse (F2) active
+    uint8_t flags = 0; ///< bit 0 buse trempée, bit 1 haut débit, bit 2 dilatation de la buse (F2) active, bit 3 buse E3D
     uint8_t hotend = 0; ///< type de hotend de Prusa
     uint8_t sheet = 0; ///< plaque active (imprimantes à profils de plaque)
     std::array<uint8_t, 4> reserved {}; ///< à 0 (taille sans bourrage)

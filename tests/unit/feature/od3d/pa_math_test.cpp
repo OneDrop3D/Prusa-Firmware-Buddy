@@ -1106,9 +1106,15 @@ TEST_CASE("pa: validity key of a slot measurement, nozzle and material (M-02)") 
                 const uint8_t key = pa::make_key(um, hf, material);
                 CHECK(key >= 1); // jamais 0 : la clé des mémoires d'avant
                 CHECK(key <= 127); // 7 bits
+                const uint8_t e3d = pa::make_key(um, hf, material, true);
+                CHECK(e3d != key); // buse E3D : jamais les mesures de la buse Prusa
+                CHECK(e3d >= 1);
+                CHECK(e3d <= 127);
             }
         }
     }
+
+    CHECK(pa::make_key(400, true, "PLA") == 87); // clé de la .58 : les mesures déjà faites restent valables
 
     // Mémoire d'avant la clé (octet de source à 0 ou 1) : lue comme avant, clé 0, jamais valable
     const std::array<uint8_t, 4> legacy { 0x90, 0x01, 80, pa::Record::chosen }; // K = 0,0400, confiance 80, ligne choisie

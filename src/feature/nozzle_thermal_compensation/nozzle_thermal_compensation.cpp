@@ -27,7 +27,7 @@ namespace {
 
 uint8_t current_nozzle_key() {
     const PhysicalToolIndex tool = PhysicalToolIndex::from_raw(0);
-    return nozzle_key(config_store().get_nozzle_is_high_flow(tool), config_store().get_nozzle_is_hardened(tool));
+    return nozzle_key(config_store().get_nozzle_is_high_flow(tool), config_store().get_nozzle_is_hardened(tool), od3d_store().od3d_nozzle_e3d.get());
 }
 
 uint16_t measured_nm_per_c(uint8_t key) {

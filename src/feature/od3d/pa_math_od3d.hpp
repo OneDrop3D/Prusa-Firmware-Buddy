@@ -174,7 +174,8 @@ float k_from_e4(uint16_t e4);
 /// µm, haut débit) et la matière (son nom). 7 bits, jamais 0 : 0 est une mesure d'avant la clé (adopt()).
 /// shortcut: empreinte de 7 bits (deux contextes sur 127 se confondent) ; une vraie clé demande de la place dans le
 /// config_store, plein
-constexpr uint8_t make_key(uint16_t nozzle_um, bool high_flow, std::string_view material) {
+/// e3d (26/12) : buse E3D ; une buse Prusa garde sa clé d'avant, ses mesures restent valables
+constexpr uint8_t make_key(uint16_t nozzle_um, bool high_flow, std::string_view material, bool e3d = false) {
     uint32_t h = 2166136261u; // FNV-1a
     const auto mix = [&h](uint8_t byte) { h = (h ^ byte) * 16777619u; };
     mix(uint8_t(nozzle_um));
@@ -182,6 +183,9 @@ constexpr uint8_t make_key(uint16_t nozzle_um, bool high_flow, std::string_view 
     mix(high_flow ? 1 : 0);
     for (const char c : material) {
         mix(uint8_t(c));
+    }
+    if (e3d) {
+        h += 64; // après l'empreinte : jamais la clé de la buse Prusa avec la même matière, même si h déborde
     }
     return uint8_t(h % 127u + 1u);
 }

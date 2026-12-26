@@ -17858,3 +17858,7 @@ msgstr " : "
 #: src/gui/wizard/selftest_frame_axis.cpp
 msgid "Z axis"
 msgstr "Axe Z"
+
+#: src/gui/screen/toolhead/screen_toolhead_settings.cpp
+msgid "Nozzle Brand"
+msgstr "Marque de la buse"

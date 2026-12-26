@@ -40,8 +40,10 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<bool, true, ItemFlag::features, journal::hash("OD3D Nozzle Thermal Compensation")> od3d_nozzle_thermal_compensation;
     /// OneDrop3D (M2003) : pente de la dilatation mesurée [nm/°C] par buse réglée (indice :
     /// buddy::nozzle_thermal_compensation::nozzle_key()) ; 0 : jamais mesurée, modèle de Prusa
-    StoreItemArray<uint16_t, uint16_t(0), ItemFlag::calibrations, journal::hash("OD3D Nozzle Expansion"), 4, 4> od3d_nozzle_expansion;
+    StoreItemArray<uint16_t, uint16_t(0), ItemFlag::calibrations, journal::hash("OD3D Nozzle Expansion"), 8, 8> od3d_nozzle_expansion;
 #endif
+    /// 26/12 : buse E3D montée (Matériel › Tête) ; une mesure faite avec une buse Prusa ne sert pas à elle, ni l'inverse
+    StoreItem<bool, false, ItemFlag::hw_config, names::nozzle_e3d> od3d_nozzle_e3d;
 
 #if HAS_SPOOL_JOIN() && HAS_MMU2() // IF-24 : INDX, relais de Prusa seulement (spool_join_od3d.cpp : MMU)
     /// OneDrop3D (F3) : relais de bobine permanents, « emplacement n vide → emplacement k » (0xff : aucun)

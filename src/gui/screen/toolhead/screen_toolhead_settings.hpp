@@ -13,9 +13,21 @@
 
 #if HAS_MMU2()
     #include <MItem_mmu.hpp>
+    #include <WindowMenuSwitch.hpp> // OneDrop3D
 #endif
 
 namespace screen_toolhead_settings {
+
+#if HAS_MMU2()
+/// OneDrop3D (26/12) : buse Prusa ou E3D ; chacune a ses mesures (PA, bobines, dilatation, maillage gardé)
+class MI_NOZZLE_BRAND final : public MenuItemSwitch {
+public:
+    MI_NOZZLE_BRAND();
+
+protected:
+    bool on_item_selected(const OnItemSelectedArgs &args) override;
+};
+#endif
 
 class MI_NOZZLE_DIAMETER final : public MI_TOOLHEAD_SPECIFIC_SPIN {
 public:
@@ -140,6 +152,9 @@ private:
 
 using ScreenToolheadDetail_ = ScreenMenu<EFooter::Off,
     MI_RETURN,
+#if HAS_MMU2()
+    MI_NOZZLE_BRAND, // OneDrop3D
+#endif
     MI_NOZZLE_DIAMETER,
 #if PRINTER_IS_PRUSA_XL()
     // Prusa XL was sold with .6mm nozzles and then with .4mm nozzles, so the users need to set in the FW what nozzles they have

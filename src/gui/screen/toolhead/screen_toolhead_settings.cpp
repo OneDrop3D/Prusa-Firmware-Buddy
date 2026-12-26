@@ -15,6 +15,7 @@
 #include <option/has_ht_hotend.h>
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
+    #include <feature/od3d/store_od3d.hpp> // OneDrop3D
     #include <gui/od3d/screen_mmu_usb_od3d.hpp> // OneDrop3D
 #endif
 
@@ -31,6 +32,21 @@ static constexpr NumericInputConfig nozzle_diameter_spin_config_with_special = [
     result.special_value_str = "-";
     return result;
 }();
+
+#if HAS_MMU2()
+// * MI_NOZZLE_BRAND (OneDrop3D)
+static constexpr const char *nozzle_brands[] = { "Prusa", "E3D" };
+
+MI_NOZZLE_BRAND::MI_NOZZLE_BRAND()
+    : MenuItemSwitch(_("Nozzle Brand"), nozzle_brands, od3d_store().od3d_nozzle_e3d.get() ? 1 : 0) {
+    set_translate_items(false);
+}
+
+bool MI_NOZZLE_BRAND::on_item_selected(const OnItemSelectedArgs &args) {
+    od3d_store().od3d_nozzle_e3d.set(args.new_index == 1);
+    return MenuItemSwitch::on_item_selected(args);
+}
+#endif
 
 // * MI_NOZZLE_DIAMETER
 MI_NOZZLE_DIAMETER::MI_NOZZLE_DIAMETER(Toolhead toolhead)

@@ -18,6 +18,7 @@ inline constexpr uint16_t led_bar = journal::hash("OD3D Bar Colours"); ///< (« 
 inline constexpr uint16_t animations = journal::hash("OD3D Animations"); ///< 25/12
 inline constexpr uint16_t part_cooling = journal::hash("OD3D Part Cooling"); ///< 25/12
 inline constexpr uint16_t alert_25_g = journal::hash("OD3D Alert 25 g"); ///< 26/12
+inline constexpr uint16_t nozzle_e3d = journal::hash("OD3D Nozzle E3D"); ///< 26/12
 inline constexpr uint16_t update = journal::hash("OD3D Update");
 inline constexpr uint16_t update_tried = journal::hash("OD3D Update Tried");
 inline constexpr uint16_t plate = journal::hash("OD3D Plate");

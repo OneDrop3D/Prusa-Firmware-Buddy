@@ -338,4 +338,9 @@ TEST_CASE("od3d banc: a question fits its sheet") {
         CHECK(confirm_text(m.size).Height() >= body + (m.body ? style::line_h(style::font_title) + (body ? style::gap_s : 0) : 0));
         CHECK((m.size == ui::SheetSize::small || ui::sheet_rect(m.size).Top() >= 184)); // jamais le bandeau d'état coupé en deux
     }
+    ConfirmModel m; // une boîte de Prusa trop longue pour la grande feuille : elle garde la sienne (od3d::message)
+    snprintf(m.text.data(), m.text.size(), "%s", lines(7).c_str());
+    CHECK(m.fit());
+    snprintf(m.text.data(), m.text.size(), "%s", lines(9).c_str());
+    CHECK_FALSE(m.fit());
 }

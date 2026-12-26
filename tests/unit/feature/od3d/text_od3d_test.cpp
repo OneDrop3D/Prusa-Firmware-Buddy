@@ -169,3 +169,17 @@ TEST_CASE("paragraphe : next_line donne les lignes sans toucher au texte") {
     CHECK(w.end == 22);
     CHECK(w.width > 80); // plus que la ligne : l'appelant finit par « ... »
 }
+
+TEST_CASE("message : la première phrase passe en titre, jamais une abréviation ni un nombre") {
+    const auto split = [](const char *text) {
+        std::array<char, 80> s {};
+        strlcpy(s.data(), text, s.size());
+        od3d::text::split_first_sentence(s.data());
+        return std::string(s.data());
+    };
+    CHECK(split("Imprimante occupée. Réessayez plus tard.") == "Imprimante occupée.\nRéessayez plus tard.");
+    CHECK(split("Le MMU ne répond pas. Éteignez-le. Puis attendez.") == "Le MMU ne répond pas.\nÉteignez-le. Puis attendez."); // « É » : deux octets
+    CHECK(split("Env. 10 min, puis fini.") == "Env. 10 min, puis fini.");
+    CHECK(split("Stop?\nLost. Forever.") == "Stop?\nLost. Forever."); // déjà coupé
+    CHECK(split("Une seule phrase.") == "Une seule phrase.");
+}

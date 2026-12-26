@@ -192,9 +192,13 @@ protected:
     }
 
     // Make the destructor protected. It is not virtual to save flash (because of vtables), so we want to prevent someone accidentally calling it "dynamically" on a base class.
-    ~IWindowMenuItem();
+    // OneDrop3D: trivial, so that a menu does not have to destroy its items one by one: see before_destruction()
+    ~IWindowMenuItem() = default;
 
 public:
+    /// OneDrop3D: whoever stores items (WindowMenu, InplaceAny) calls this when one goes away: it loses the focus
+    void before_destruction();
+
     IWindowMenuItem();
     IWindowMenuItem(const string_view_utf8 &label);
     IWindowMenuItem(const string_view_utf8 &label, const img::Resource *id_icon, is_enabled_t enabled = is_enabled_t::yes, is_hidden_t hidden = is_hidden_t::no, expands_t expands = expands_t::no);

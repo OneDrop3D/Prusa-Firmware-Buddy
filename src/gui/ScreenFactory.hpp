@@ -22,12 +22,26 @@ class ScreenFactory {
 #endif
     alignas(std::max_align_t) static Storage storage;
 
+    template <class T>
+    static T some_screen; // never defined, for the check below
+
+    template <class T>
+    static static_unique_ptr<screen_t>::Deleter build(const auto &...args) {
+        // Creator::operator() takes the storage for the screen_t
+        static_assert(static_cast<const void *>(static_cast<const screen_t *>(&some_screen<T>)) == static_cast<const void *>(&some_screen<T>));
+
+        auto screen = make_static_unique_ptr<T>(storage, args...);
+        screen.release();
+        return screen.get_deleter();
+    }
+
 public:
     using UniquePtr = static_unique_ptr<screen_t>;
 
     struct Creator {
         using Arg = PrimitiveAny<4>;
-        using Func = UniquePtr (*)(const Arg &arg);
+        /// Builds the screen in the storage. OneDrop3D: returns what destroys it, less code in each screen than the whole UniquePtr
+        using Func = UniquePtr::Deleter (*)(const Arg &arg);
 
         constexpr Creator() = default;
 
@@ -37,11 +51,15 @@ public:
 
         template <typename Screen>
         inline bool is_screen() const {
-            return *this == Creator(ScreenFactory::Screen<Screen>);
+            return is_screen(ScreenFactory::Screen<Screen>);
         }
 
+        /// OneDrop3D: the same code for all the screens
+        [[gnu::noinline]] bool is_screen(Func screen) const;
+
         constexpr inline UniquePtr operator()() const {
-            return func(arg);
+            const UniquePtr::Deleter deleter = func(arg);
+            return UniquePtr(reinterpret_cast<screen_t *>(storage.data()), deleter);
         }
 
         constexpr inline bool operator==(const Creator &) const = default;
@@ -52,14 +70,14 @@ public:
     };
 
     template <class T, auto... args>
-    static UniquePtr Screen(const Creator::Arg & = {}) {
+    static UniquePtr::Deleter Screen(const Creator::Arg & = {}) {
         // Note: the Arg must be in the function so that the function prototype matches Creator::Func
-        return make_static_unique_ptr<T>(storage, args...);
+        return build<T>(args...);
     }
 
     template <class T, typename Arg>
-    constexpr static inline Creator::Func screen_with_arg_creator_f = +[](const Creator::Arg &arg_variant) -> UniquePtr {
-        return make_static_unique_ptr<T>(storage, arg_variant.value<Arg>());
+    constexpr static inline Creator::Func screen_with_arg_creator_f = +[](const Creator::Arg &arg_variant) -> UniquePtr::Deleter {
+        return build<T>(arg_variant.value<Arg>());
     };
 
     template <class T, typename Arg>

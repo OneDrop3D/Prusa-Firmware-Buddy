@@ -171,7 +171,8 @@ namespace {
 
 /// Queues the initial screens under the current one. The screen queued last is shown first.
 /// To be called when the start-up has found the hardware: the print readiness depends on it.
-void queue_initial_screens() {
+/// OneDrop3D: not inlined, gui_run() would keep its 136 bytes of stack for ever
+[[gnu::noinline]] void queue_initial_screens() {
 #if HAS_OD3D_UI() && HAS_LOADCELL() && HAS_MMU2() // INDX : pas de proposition au démarrage (assistant par le menu)
     // OneDrop3D : calibrations nouvelles ou changées par ce firmware, une seule fois ; empilé en premier, il s'ouvre
     // après les écrans de première mise en route de Prusa (sur une imprimante neuve, ses tests d'abord)
@@ -257,7 +258,7 @@ void gui_run(void) {
         // l'accueil seulement, il ouvre toujours Déplacer Z, comme chez Prusa
         Screens &screens = *Screens::Access();
 #if HAS_OD3D_UI()
-        const bool home = screens.IsScreenOpened<od3d::ScreenHome>() || screens.IsScreenOpened<screen_home_data_t>();
+        const bool home = screens.IsScreenOpened<od3d::ScreenHome>(); // celui de Prusa n'est jamais ouvert (init_screens) : le nommer garderait tout son code
 #else
         const bool home = screens.IsScreenOpened<screen_home_data_t>();
 #endif

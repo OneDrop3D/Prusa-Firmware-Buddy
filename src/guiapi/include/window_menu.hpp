@@ -37,6 +37,7 @@ private:
 
 public:
     WindowMenu(window_t *parent, Rect16 rect, IWinMenuContainer *pContainer = nullptr);
+    ~WindowMenu();
     void BindContainer(IWinMenuContainer &cont);
 
     std::optional<int> item_index_to_persistent_index(std::optional<int> item_index) const override;

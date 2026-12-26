@@ -99,12 +99,12 @@ public:
     // compile time access by index
     template <std::size_t I>
     decltype(auto) Item() {
-        return std::get<I>(container.menu_items);
+        return container.template Item<I>();
     }
     // compile time access by type
     template <class TYPE>
     decltype(auto) Item() {
-        return std::get<TYPE>(container.menu_items);
+        return container.template Item<TYPE>();
     }
 
     template <class ITEM1, class ITEM2>

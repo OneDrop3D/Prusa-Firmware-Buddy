@@ -19,6 +19,12 @@ WindowMenu::WindowMenu(window_t *parent, Rect16 rect, IWinMenuContainer *pContai
     }
 }
 
+WindowMenu::~WindowMenu() {
+    if (pContainer) {
+        pContainer->before_destruction();
+    }
+}
+
 std::optional<int> WindowMenu::item_index_to_persistent_index(std::optional<int> item_index) const {
     if (!item_index.has_value()) {
         return {};

@@ -54,7 +54,10 @@ class Screens {
 public:
     void Loop(); // call inside guiloop
 
-    void Open(screen_node screen_creator); // remember creator and create later with stored initialization parameter
+    // remember creator and create later with stored initialization parameter
+    // OneDrop3D: not inlined (60 bytes at each of the 120 calls)
+    [[gnu::noinline]] void Open(ScreenFactory::Creator screen_creator);
+    [[gnu::noinline]] void Open(ScreenFactory::Creator::Func screen_creator);
 
     template <typename Screen, auto... args>
     void Open() {
@@ -70,7 +73,7 @@ public:
     /// la fin du dialogue) : inutile de dessiner l'écran qui s'en va (le toucher qui l'ouvre le faisait clignoter avant)
     bool is_change_pending() const { return !is_dialog_open && (close || close_all || close_printing || recreate || !creator_node.IsEmpty()); }
 
-    void PushBeforeCurrent(screen_node screen_creator);
+    [[gnu::noinline]] void PushBeforeCurrent(ScreenFactory::Creator::Func screen_creator);
 
     /// Closes the currently open screen on the stack.
     /// The screen is not destroyed immediately - it happens on the next \p Loop.
@@ -169,8 +172,10 @@ public:
      */
     template <class T>
     bool IsScreenOnStack() const {
-        return any_screen_on_stack([](const auto &node) { return node.creator.template is_screen<T>(); });
+        return IsScreenOnStack(ScreenFactory::Screen<T>);
     }
+
+    bool IsScreenOnStack(ScreenFactory::Creator::Func screen) const; ///< OneDrop3D: the same code for all the screens
 
     // This function is used to keep gui responsive when showing some dialog.
     // TODO: Perhaps it would be better to create the required dialog

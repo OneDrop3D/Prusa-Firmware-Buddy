@@ -15,6 +15,53 @@ namespace journal {
 template <typename DataT>
 inline constexpr bool read_is_atomic = sizeof(DataT) <= 4 && alignof(DataT) == sizeof(DataT);
 
+// OneDrop3D: reading and writing a value is the same code for all the types: one function per size and per store, not one per type
+
+template <auto backend>
+[[gnu::noinline]] void read_bytes(void *to, const void *data, size_t size) {
+    if (freertos::is_inside_interrupt()) {
+        memcpy(to, data, size);
+        return;
+    }
+
+    auto l = backend().lock();
+    memcpy(to, data, size);
+}
+
+template <auto backend>
+[[gnu::noinline]] void write_bytes(void *data, const void *in, size_t size, uint16_t hashed_id) {
+    auto l = backend().lock();
+    memcpy(data, in, size);
+    backend().save(hashed_id, Bytes { static_cast<const std::byte *>(data), size });
+}
+
+/// \p Word: float or an unsigned integer
+template <auto backend, typename Word>
+[[gnu::noinline]] void set_word(void *data, Word in, uint16_t hashed_id) {
+    Word old;
+    __atomic_load(static_cast<Word *>(data), &old, __ATOMIC_RELAXED);
+    if (old == in) {
+        return;
+    }
+    auto l = backend().lock();
+    __atomic_store(static_cast<Word *>(data), &in, __ATOMIC_RELAXED); // in one go: get() reads it without the lock
+    backend().save(hashed_id, Bytes { static_cast<const std::byte *>(data), sizeof(Word) });
+}
+
+/// Changes and saves \p data, unless it is already equal to \p in
+template <auto backend, StoreItemDataC DataT>
+void set_value(DataT &data, const DataT &in, uint16_t hashed_id) {
+    if constexpr (std::is_same_v<DataT, float>) {
+        set_word<backend>(&data, in, hashed_id);
+    } else if constexpr (read_is_atomic<DataT> && std::has_unique_object_representations_v<DataT>) {
+        using Word = std::conditional_t<sizeof(DataT) == 1, uint8_t, std::conditional_t<sizeof(DataT) == 2, uint16_t, uint32_t>>;
+        set_word<backend>(&data, std::bit_cast<Word>(in), hashed_id);
+    } else if (!(in == data)) {
+        static_assert(!read_is_atomic<DataT>);
+        write_bytes<backend>(&data, &in, sizeof(DataT), hashed_id);
+    }
+}
+
 template <StoreItemDataC DataT, auto backend, bool ram_only>
 struct JournalItemBase {
 protected:
@@ -40,14 +87,11 @@ public:
             DataT value;
             __atomic_load(&data, &value, __ATOMIC_RELAXED);
             return value;
+        } else {
+            DataT value;
+            read_bytes<backend>(&value, &data, sizeof(DataT));
+            return value;
         }
-
-        if (freertos::is_inside_interrupt()) {
-            return data;
-        }
-
-        auto l = backend().lock();
-        return data;
     }
 
     /**
@@ -86,12 +130,12 @@ protected:
     /// Sets the config to the provided value \p in
     /// \returns true if the set value was different from the previous one
     void set(uint16_t hashed_id, DataArg in) {
-        if (in == data) {
-            return;
+        if constexpr (!ram_only) {
+            set_value<backend, DataT>(data, in, hashed_id);
+        } else if (!(in == data)) {
+            auto l = backend().lock();
+            data = in;
         }
-        auto l = backend().lock();
-        data = in;
-        do_save(hashed_id);
     }
 
     /**
@@ -127,6 +171,7 @@ public:
     static constexpr DataT default_val { DefaultVal };
     static constexpr uint16_t hashed_id { HashedID };
     static constexpr ItemFlags flags { flags_ }; // All items have flag 1 (for easier filtering)
+    static constexpr bool is_ram_only { ram_only };
 
     using Base = JournalItemBase<DataT, backend, ram_only>;
 

@@ -63,13 +63,7 @@ public:
         if (index >= item_count) {
             std::terminate();
         }
-        if (data_array[index] == in) {
-            return;
-        }
-        auto l = backend().lock();
-
-        data_array[index] = in;
-        static_cast<Child *>(this)->do_save(index);
+        set_value<backend, DataT>(data_array[index], in, Child::hashed_id_of(index));
     }
 
     void set_all(DataArg in) {
@@ -143,14 +137,11 @@ public:
             DataT value;
             __atomic_load(&data_array[index], &value, __ATOMIC_RELAXED);
             return value;
+        } else {
+            DataT value;
+            read_bytes<backend>(&value, &data_array[index], sizeof(DataT));
+            return value;
         }
-
-        if (freertos::is_inside_interrupt()) {
-            return data_array[index];
-        }
-
-        auto l = backend().lock();
-        return data_array[index];
     }
 
     auto get_all() {
@@ -196,6 +187,8 @@ public:
     static constexpr uint16_t hashed_id_first { hashed_id };
     static constexpr uint16_t hashed_id_last { hashed_id + item_count - 1 };
 
+    static constexpr uint16_t hashed_id_of(uint8_t index) { return hashed_id_first + index; }
+
 public:
     inline void check_init(uint16_t id, const Bytes &data) {
         if (hashed_id_first <= id && id <= hashed_id_last) {
@@ -217,6 +210,8 @@ template <StoreItemDataC DataT, auto default_val, ItemFlags flags_, auto backend
 struct JournalItemLegacyArray : public JournalItemArrayBase<JournalItemLegacyArray<DataT, default_val, flags_, backend, hashed_ids>, DataT, default_val, flags_, backend, hashed_ids.size()> {
 
 public:
+    static constexpr uint16_t hashed_id_of(uint8_t index) { return hashed_ids[index]; }
+
     inline void check_init(uint16_t id, const Bytes &data) {
         if (const auto index = stdext::index_of_opt(hashed_ids, id)) {
             this->init(*index, data);

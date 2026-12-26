@@ -19,8 +19,7 @@ json::JsonResult EmptyRenderer::renderState(size_t resume_point, json::JsonOutpu
     return generator(resume_point, output);
 }
 
-template <class Renderer>
-void SendJson<Renderer>::step(std::string_view, bool, uint8_t *buffer, size_t buffer_size, Step &out) {
+void SendJsonBase::step(json::LowLevelJsonRenderer &renderer, uint8_t *buffer, size_t buffer_size, Step &out) {
     const size_t last_chunk_len = strlen(LAST_CHUNK);
     size_t written = 0;
     bool first_packet = false;
@@ -93,9 +92,5 @@ void SendJson<Renderer>::step(std::string_view, bool, uint8_t *buffer, size_t bu
         return;
     }
 }
-
-template class SendJson<EmptyRenderer>;
-template class SendJson<TransferRenderer>;
-template class SendJson<StatusRenderer>;
 
 } // namespace nhttp::handler

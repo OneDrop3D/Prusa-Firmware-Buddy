@@ -1,6 +1,8 @@
 #pragma once
+#include <memory>
 #include <string_view>
 #include <optional>
+#include <type_traits>
 
 #define JSMN_HEADER
 #include <jsmn.h>
@@ -63,8 +65,10 @@ namespace impl {
     //
     // Takes the current token to process and returns the pointer to the next yet
     // unused token. In case of error, returns nullptr.
-    template <class Callback>
-    jsmntok_t *search_recursive(char *input, jsmntok_t *token, jsmntok_t *end, bool emit_self, std::optional<std::string_view> key, size_t depth, Callback &&callback) {
+    //
+    // OneDrop3D: not a template, one code for all the callbacks (\p target is the one given to search()).
+    using CallbackPtr = void (*)(void *target, const Event &event);
+    inline jsmntok_t *search_recursive(char *input, jsmntok_t *token, jsmntok_t *end, bool emit_self, std::optional<std::string_view> key, size_t depth, CallbackPtr callback, void *target) {
         // jsmn (strict or not) can emit container sizes that don't match the
         // tokens it produced, so never trust them: bound every access.
         if (token == nullptr || token >= end) {
@@ -82,7 +86,7 @@ namespace impl {
                 std::nullopt,
             };
             if (emit_self) {
-                callback(event);
+                callback(target, event);
             }
             for (int i = 0; pos && (i < token->size); i++) {
                 std::optional<std::string_view> key_tmp = std::nullopt;
@@ -93,12 +97,12 @@ namespace impl {
                     key_tmp = std::string_view(input + pos->start, pos->end - pos->start);
                     pos++;
                 }
-                pos = search_recursive(input, pos, end, true, key_tmp, depth + 1, callback);
+                pos = search_recursive(input, pos, end, true, key_tmp, depth + 1, callback, target);
             }
             if (emit_self) {
                 event.type = Type::Pop;
                 event.key = std::nullopt;
-                callback(event);
+                callback(target, event);
             }
             return pos;
         }
@@ -112,7 +116,7 @@ namespace impl {
                 key,
                 value,
             };
-            callback(event);
+            callback(target, event);
             return token + 1;
         }
         default:
@@ -149,7 +153,9 @@ bool search(char *input, jsmntok_t *tokens, size_t cnt, Callback &&callback) {
         return false;
     }
 
-    return impl::search_recursive(input, tokens, tokens + cnt, false, std::nullopt, 0, callback) != nullptr;
+    using Target = std::remove_reference_t<Callback>;
+    const auto call = [](void *target, const Event &event) { (*static_cast<Target *>(target))(event); };
+    return impl::search_recursive(input, tokens, tokens + cnt, false, std::nullopt, 0, call, const_cast<void *>(static_cast<const void *>(std::addressof(callback)))) != nullptr;
 }
 
 } // namespace json

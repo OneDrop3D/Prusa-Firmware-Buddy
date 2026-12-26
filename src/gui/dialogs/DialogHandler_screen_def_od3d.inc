@@ -6,10 +6,7 @@
     /// au-dessus (« Changer les filaments » de l'association des outils, par exemple) alors qu'elle attend une réponse :
     /// plus rien ne l'affichait et l'imprimante restait bloquée. Il est rouvert, avec ses dernières données.
     static void reopen_if_lost(fsm::BaseData data) {
-        if (gui_get_nesting() || Screens::Access()->IsScreenOnStack<Screen>()) {
-            return;
-        }
-        if (open_base(screen, data)) {
+        if (lost(screen) && open_base(screen, data)) {
             (void)change(data);
         }
     }

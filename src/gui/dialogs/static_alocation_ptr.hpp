@@ -114,7 +114,7 @@ public:
         return *this;
     }
 
-private:
+    /// OneDrop3D: for ScreenFactory; \p ptr is an object that \p deleter destroys
     static_unique_ptr(T *ptr, Deleter deleter)
         : ptr(ptr)
         , deleter(deleter) {}

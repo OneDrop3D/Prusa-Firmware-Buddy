@@ -1,10 +1,15 @@
 /// @file
-/// sin, cos, tan et exp de newlib sans ce que l'imprimante n'emploie jamais (6,8 Ko de flash) : la réduction modulo pi/2 à
-/// précision multiple des très grands angles, avec ses tables, et les cas spéciaux d'exp. L'éditeur de liens prend ces
-/// fonctions à la place de celles de libm.a (même nom) ; mêmes opérations dans le même ordre, donc mêmes bits.
-/// Compilé sans LTO ni contraction en FMA (CMakeLists.txt).
+/// Fonctions de newlib sans ce que l'imprimante n'emploie jamais (15 Ko de flash). L'éditeur de liens prend celles-ci à la
+/// place de celles de libc.a et de libm.a (même nom). Compilé sans LTO ni contraction en FMA (CMakeLists.txt).
+/// - sin, cos, tan : la réduction modulo pi/2 à précision multiple des très grands angles et ses tables ; exp : ses cas
+///   spéciaux. Mêmes opérations dans le même ordre, donc mêmes bits
+/// - strtod, strtof : l'arithmétique à précision multiple, les nombres hexadécimaux, « inf » et « nan » (non lus)
+/// - hypot : l'échelle des nombres de plus de 1e150
 
+#include <math.h>
+#include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 typedef union {
     double d;
@@ -101,7 +106,7 @@ double exp(double x) {
         return x != x ? x : 0; // moins de 3e-308 (newlib : les nombres dénormalisés, inutiles ici)
     }
     if (x > 7.09782712893383973096e+02) {
-        return __builtin_inf();
+        return HUGE_VAL;
     }
     const int k = (int)(x * 1.44269504088896338700e+00 + (x < 0 ? -0.5 : 0.5));
     const double hi = x - k * 6.93147180369123816490e-01;
@@ -112,4 +117,73 @@ double exp(double x) {
     Double y = { .d = 1.0 - ((lo - (r * c) / (2.0 - c)) - hi) };
     y.u += (uint64_t)(int64_t)k << 52;
     return y.d;
+}
+
+double hypot(double x, double y) {
+    return sqrt(x * x + y * y);
+}
+
+/// Au bit près jusqu'à 15 chiffres et 10^±22 : une seule opération arrondit. Au-delà, juste à 1e-15 près
+double strtod(const char *text, char **end) {
+    const char *p = text;
+    while (*p == ' ' || (unsigned)(*p - '\t') < 5) {
+        ++p;
+    }
+    const bool negative = *p == '-';
+    if (negative || *p == '+') {
+        ++p;
+    }
+    uint64_t digits = 0;
+    int exponent = 0;
+    bool any = false, point = false;
+    for (;; ++p) {
+        const unsigned digit = (unsigned)(*p - '0');
+        if (digit < 10) {
+            any = true;
+            if (digits >> 60) { // 18 chiffres retenus : les suivants ne comptent plus que pour l'ordre de grandeur
+                exponent += !point;
+            } else {
+                digits = digits * 10 + digit;
+                exponent -= point;
+            }
+        } else if (*p == '.' && !point) {
+            point = true;
+        } else {
+            break;
+        }
+    }
+    if (!any) {
+        if (end) {
+            *end = (char *)text;
+        }
+        return 0;
+    }
+    if ((*p | 0x20) == 'e') {
+        const char *q = p + 1;
+        const bool below = *q == '-';
+        if (below || *q == '+') {
+            ++q;
+        }
+        int e = 0;
+        for (; (unsigned)(*q - '0') < 10; p = ++q) {
+            e = e < 1000 ? e * 10 + (*q - '0') : e;
+        }
+        exponent += below ? -e : e;
+    }
+    if (end) {
+        *end = (char *)p;
+    }
+    double value = (double)digits;
+    if (digits) {
+        double power = 1;
+        for (int i = abs(exponent); i > 0; --i) {
+            power *= 10;
+        }
+        value = exponent < 0 ? value / power : value * power;
+    }
+    return negative ? -value : value;
+}
+
+float strtof(const char *text, char **end) {
+    return (float)strtod(text, end);
 }

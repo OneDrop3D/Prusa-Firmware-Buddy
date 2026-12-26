@@ -58,7 +58,7 @@ MEMORY
   BACKUP_RAM (rw) : ORIGIN = 0x40024000, LENGTH = 4K
 }
 
-EXTERN (_scanf_float) /* Require proper _scanf_float rather than a stub */
+/* OneDrop3D: no EXTERN (_scanf_float), nothing scans %f (1 KB); use strtof */
 
 /* Define output sections */
 SECTIONS

@@ -2,6 +2,7 @@
 #include "page_screen_od3d.hpp"
 
 #include "knob_marker_od3d.hpp"
+#include "menu_od3d.hpp" // MenuListBase : la molette et le doigt dans une liste
 #include "perf_od3d.hpp"
 
 #include <algorithm>
@@ -245,6 +246,18 @@ void Targets::press(const Zone &zone, bool on) {
         }
     }
     pressed_ = on ? zone.tag : no_focus;
+    pressing = on ? this : nullptr;
+}
+
+void Targets::release() {
+    if (Targets *const t = std::exchange(pressing, nullptr)) {
+        for (const Zone *z = t->zones_; z; z = z->next_zone) {
+            if (z->tag == t->pressed_ || z->tag == t->focus_) {
+                t->mark(z->GetRect());
+            }
+        }
+        t->pressed_ = no_focus;
+    }
 }
 
 void Zone::enable(bool set, const char *reason) {
@@ -535,14 +548,31 @@ void PageScreen::draw_outside(Rect16 area, window_t *first, window_t *last) {
 
 // ---- Sheet ----
 
+Uncovered::Uncovered() {
+    Targets::release();
+    MenuListBase::release();
+    Screens::Access()->Draw();
+}
+
 Sheet::Sheet(SheetSize size, Paint paint, const void *model, Paint under, const void *under_model)
     : IDialogMarlin(sheet_rect(size))
     , paint_(paint)
     , model_(model)
     , under_(under)
     , under_model_(under_model)
-    , size_(size) {
+    , size_(size)
+    , below(top) {
     bounds_ = sheet_rect(size); // compose() peint toute la feuille, rien au-dessus
+    marker_hides_ = true;
+    top = this;
+}
+
+Sheet::~Sheet() {
+    Sheet **p = &top; // pas toujours celle du dessus : « Patientez » se ferme sous la feuille d'une opération
+    while (*p && *p != this) {
+        p = &(*p)->below;
+    }
+    *p = *p ? below : nullptr;
 }
 
 void Sheet::compose(Canvas &c, const void *sheet) {
@@ -622,15 +652,22 @@ namespace od3d::knob_marker {
 namespace {
     Marker marker;
 
-    bool on_page() {
-        return ui::PageScreen::is_current_page() && !Screens::Access()->Get()->HasDialog();
+    /// w, qui a la molette, est à nous : sur la page à l'écran, sur la feuille du dessus (l'éditeur de valeur, que la molette
+    /// règle, prend lui-même le focus : pas compté) ou dans une liste
+    bool is_ours(const window_t *w) {
+        if (w && ui::Sheet::open()) {
+            return w->GetParent() == ui::Sheet::open();
+        }
+        return w && (MenuListBase::owns(w) || (ui::PageScreen::is_current_page() && !Screens::Access()->Get()->HasDialog()));
     }
 
     /// L'élément qui a le focus se redessine avec ou sans repère : il croit le prendre ou le perdre, et le garde
     void show(bool on) {
         window_t *const w = window_t::GetFocusedWindow();
-        if (!w || !ui::PageScreen::is_current_page() || w->GetParent() != Screens::Access()->Get()) {
-            return;
+        const window_t *const owner = ui::Sheet::open() ? static_cast<const window_t *>(ui::Sheet::open()) : ui::PageScreen::is_current_page() ? Screens::Access()->Get()
+                                                                                                                                               : nullptr;
+        if (!w || !owner || w->GetParent() != owner) {
+            return; // une liste suit hidden() elle-même, à son LOOP
         }
         w->Invalidate();
         GuiEventContext ctx { gui_event::FocusInEvent { .reason = gui_event::FocusInEvent::Reason::unspecified } };
@@ -667,7 +704,7 @@ void filter(int32_t &encoder_diff, bool &is_btn, BtnState_t btn) {
     }
     if (marker.wake(ticks_ms())) {
         show(true);
-        if (on_page() && window_t::GetFocusedWindow()) {
+        if (is_ours(window_t::GetFocusedWindow())) {
             encoder_diff = 0;
             no_click = is_btn;
         }

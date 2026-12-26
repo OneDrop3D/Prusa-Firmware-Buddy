@@ -105,6 +105,11 @@ public:
     static constexpr int no_choice = INT_MIN; ///< une liste ordinaire
     int selected = no_choice;
 
+    /// La ligne que le doigt éclaire s'éteint, avant qu'une feuille ne couvre la liste (ui::Uncovered)
+    static void release();
+    /// w, qui a la molette, est la liste du dessus
+    static bool owns(const window_t *w);
+
 protected:
     MenuListBase(window_t *parent, Rect16 rect);
     ~MenuListBase();
@@ -122,7 +127,12 @@ private:
     uint8_t drawn_rows = 0;
     int8_t pressed = -1; ///< ligne éclairée sous le doigt
     uint16_t drawn_lit = 0; ///< lignes éclairées au dernier dessin, un bit par place
+    static constexpr int max_rows = 16; ///< lignes entières, au plus (les bits de drawn_lit)
+    std::array<int16_t, max_rows> drawn_w {}; ///< la largeur de leurs valeurs au dernier dessin (text_w)
     int8_t finger_slot = -1; ///< ligne sous le doigt au LOOP d'avant
+    bool knob_hidden; ///< le repère de la molette au LOOP d'avant (knob_marker_od3d.hpp)
+    static inline MenuListBase *top = nullptr;
+    MenuListBase *below; ///< la liste d'avant, sous elle (un choix ouvert depuis une liste)
 };
 
 /// Remplace WindowExtendedMenu<Menu> : même membre « menu », la molette passe à l'en-tête et aux onglets aux bouts de la liste.

@@ -7,6 +7,10 @@
 #include <guiconfig/GuiDefaults.hpp>
 #include "img_resources.hpp"
 #include <bsod/bsod.h>
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/confirm_od3d.hpp>
+#endif
 
 /*****************************************************************************/
 // Icon + Text layout adjusting tool
@@ -330,6 +334,11 @@ constexpr EnumArray<MsgBoxType, MsgBoxImplicitConfig, MsgBoxType::_count> msb_bo
 } // namespace
 
 Response MsgBoxBuilder::exec() const {
+#if HAS_OD3D_UI()
+    if (const auto response = od3d::message(*this)) { // OneDrop3D : dans une de nos feuilles
+        return *response;
+    }
+#endif
     const MsgBoxImplicitConfig &implicit_config = msb_box_implicit_configs[static_cast<size_t>(type)];
     const img::Resource *used_icon = icon ?: implicit_config.icon;
     const string_view_utf8 used_title = title.isNULLSTR() ? _(implicit_config.title) : title;

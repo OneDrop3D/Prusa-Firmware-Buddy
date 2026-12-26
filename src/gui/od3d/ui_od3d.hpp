@@ -363,6 +363,7 @@ struct Chrome {
     Text title {};
     bool has_back = false;
     bool compact = false; ///< en-tête de 31 px des écrans de Prusa (sans retour)
+    bool covered = false; ///< sous une alerte ou le clavier de Prusa : la flèche et les températures ne répondent pas, elles s'éteignent
     int16_t nozzle = 0, bed = 0, chamber = -1; ///< °C ; négatif : « --° »
     const img::Resource *network = nullptr; ///< icône du réseau (lan, wifi…) ; nullptr : pas d'icône
     bool network_up = true; ///< false : icône atténuée

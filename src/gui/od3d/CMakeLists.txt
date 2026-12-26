@@ -10,6 +10,7 @@ target_sources(
           motion_od3d.cpp
           perf_od3d.cpp
           print_info_od3d.cpp
+          prusa_text_od3d.cpp
           screen_climate_od3d.cpp
           screen_damping_od3d.cpp
           screen_fan_response_od3d.cpp

@@ -45,15 +45,17 @@ constexpr Rect16 status_sheet_button(uint8_t i, uint8_t n) {
     return ui::sheet_button(ui::SheetSize::small, i, n);
 }
 
-/// Une question à deux boutons (confirm, confirm_od3d.hpp) : une icône, la question en entier, les deux boutons. Une
+/// Une question à deux boutons (confirm, confirm_od3d.hpp) ou un message de Prusa : une icône, le texte en entier, les boutons. Une
 /// question d'une ligne, ou sa 1re ligne avant '\n' : en titre ; le reste, l'explication, dessous. fit() après le texte
 struct ConfirmModel {
-    static constexpr uint8_t lines = 5;
-    void fit();
-    std::array<char, 256> text {}; ///< la question, traduite (210 octets au plus dans les 7 langues, valeurs comprises)
+    static constexpr uint8_t lines = 5; ///< dans la petite feuille
+    bool fit(); ///< faux : trop long, même pour la grande feuille
+    std::array<char, 320> text {}; ///< la question, traduite (210 octets au plus dans les 7 langues, valeurs comprises)
     style::Tone tone = style::Tone::neutral; ///< danger : « Oui » en rouge ; neutral : « Oui » est l'action principale
-    ui::Text yes = ui::tr(N_("Yes")), no = ui::tr(N_("No")); ///< les mots des boutons
-    uint8_t focus = ui::no_focus; ///< 0 : « Oui », 1 : « Non »
+    std::array<ui::Text, 3> buttons { ui::tr(N_("Yes")), ui::tr(N_("No")) }; ///< leurs mots ; le 1er agit
+    uint8_t count = 2;
+    bool message = false; ///< un message : son 1er bouton n'est jamais rouge
+    uint8_t focus = ui::no_focus; ///< le bouton de la molette
     uint8_t body = 0; ///< fit() : où commence l'explication dans text, après le titre et son '\0' ; 0 : pas de titre
     ui::SheetSize size = ui::SheetSize::small; ///< fit() : à la hauteur du texte
 };

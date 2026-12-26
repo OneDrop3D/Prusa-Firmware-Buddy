@@ -9,6 +9,7 @@
 #include <marlin_client.hpp>
 #include <gui/gui_utils.hpp>
 #include <gui/od3d/style_od3d.hpp>
+#include <gui/od3d/text_od3d.hpp>
 
 #include <algorithm> //find
 
@@ -207,7 +208,7 @@ void IRadioButton::draw_0_btn() {
     }
 }
 
-static constexpr auto ButtonFont = Font::big;
+static constexpr auto ButtonFont = Font::small; // OneDrop3D : la largeur de nos lettres (prusa_text_od3d.cpp)
 
 static void button_draw(Rect16 rc_btn, Color back_color, Color parent_color, const string_view_utf8 &text, bool is_selected);
 
@@ -290,17 +291,11 @@ static void button_draw(Rect16 rc_btn, [[maybe_unused]] Color back_color, Color 
     rc_btn += Rect16::Left_t(r);
     rc_btn -= Rect16::Width_t(2 * r);
 
-    const Font font = auto_select_font(
-        {
-            .text = text,
-            .rect = rc_btn,
-            .largest = ButtonFont,
-            .smallest = Font::small,
-            .multiline = false,
-        })
-                          .value_or(Font::small);
-
-    render_text_align(rc_btn, text, font, button_cl, style::text, { 0, 0, 0, 0 }, Align_t::Center());
+    // « ABANDONNER » en « Abandonner », comme nos boutons, et la même taille pour tous
+    std::array<char, 40> label;
+    text.copyToRAM(label);
+    od3d::text::title_case(label.data());
+    render_text_align(rc_btn, string_view_utf8::MakeRAM(label.data()), Font::normal, button_cl, style::text, { 0, 0, 0, 0 }, Align_t::Center());
 }
 
 bool IRadioButton::IsEnabled(size_t index) const {

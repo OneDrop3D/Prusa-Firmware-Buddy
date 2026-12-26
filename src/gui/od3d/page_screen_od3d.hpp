@@ -39,7 +39,12 @@ class Zone;
 /// Ce qui porte des cibles (PageScreen, Sheet) : le tag de la cible qui a le focus, les rectangles à recomposer
 class Targets {
 public:
-    ~Targets() { motion::forget(this); }
+    ~Targets() {
+        motion::forget(this);
+        pressing = pressing == this ? nullptr : pressing;
+    }
+    /// La case que le doigt éclaire s'éteint tout de suite, avant qu'une feuille ne couvre la page (Uncovered)
+    static void release();
     /// À recomposer au prochain dessin (8 rectangles ; au-delà : leur enveloppe ; deux qui se coupent : leur enveloppe).
     /// Ignoré pendant un dessin : ce qu'un dessin invalide, il le repeint lui-même
     void mark(Rect16 r);
@@ -80,8 +85,9 @@ protected:
     uint8_t marked_ = 0;
     uint8_t focus_ = no_focus; ///< celle de la molette
     uint8_t pressed_ = no_focus; ///< celle sous le doigt
+    static inline Targets *pressing = nullptr; ///< la page ou la feuille dont une cible est sous le doigt
     bool drawing_ = false;
-    bool marker_hides_ = false; ///< une page : le repère de la molette s'y éteint (knob_marker_od3d.hpp)
+    bool marker_hides_ = false; ///< une page, une feuille : le repère de la molette s'y éteint (knob_marker_od3d.hpp)
     size_t last_frame_ = 0;
     Rect16 bounds_ = style::screen_rect; ///< ce que la fonction de dessin peint : une marque y est coupée
     Direct *directs_ = nullptr; ///< les fenêtres directes de la page (liste chaînée)
@@ -212,13 +218,24 @@ private:
     [[gnu::noinline]] void draw_outside(Rect16 area, window_t *first, window_t *last);
 };
 
+/// Avant qu'une feuille ne couvre la page (sa 1re base : avant qu'elle ne s'inscrive à l'écran) : la case ou la ligne touchée
+/// s'éteint et une liste finit de se peindre. Dessous, plus rien ne les redessinerait (« pourquoi la 3 est grise »)
+struct Uncovered {
+    Uncovered();
+};
+
 /// Base d'une feuille (§3.6) : un dialogue dont le dessin est un flux. Sa zone est recomposée d'un seul flux : la page
 /// dessous (under, coupée à sheet_above : les coins laissent voir la vraie page ; nullptr : le fond de page), puis la
 /// feuille (paint : ui::sheet(), puis ses boutons). Fermer : un bouton (CHILD_CLICK, à traiter par la classe dérivée),
 /// l'appui long, le balayage de côté, la poignée tirée vers le bas ou un toucher au-dessus de la feuille (on_dismiss). Feuille bloquante : la construire, puis
 /// od3d::loop_until_closed_or_fsm() ; sur un écran dont l'appui long a une action (accueil), la remplacer le temps de
 /// la feuille (open_sheet, spool_sheet_od3d.cpp).
-class Sheet : public IDialogMarlin, public Targets { // Marlin : DialogHandler peut en tenir une (DialogWait)
+class Sheet : Uncovered, public IDialogMarlin, public Targets { // Marlin : DialogHandler peut en tenir une (DialogWait)
+public:
+    ~Sheet();
+    /// La feuille du dessus ; nullptr : aucune
+    static const Sheet *open() { return top; }
+
 protected:
     Sheet(SheetSize size, Paint paint, const void *model, Paint under = nullptr, const void *under_model = nullptr);
 
@@ -234,6 +251,8 @@ private:
     Paint under_;
     const void *under_model_;
     SheetSize size_;
+    static inline Sheet *top = nullptr;
+    Sheet *below; ///< celle d'avant, sous elle
 };
 
 } // namespace od3d::ui

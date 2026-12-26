@@ -26,7 +26,7 @@ void draw_status_sheet(ui::Canvas &c, const StatusSheetModel &m) {
     }
 }
 
-void ConfirmModel::fit() {
+bool ConfirmModel::fit() {
     const std::string_view all(text.data());
     const std::string_view head = all.substr(0, all.find('\n'));
     const uint16_t width = confirm_text().Width();
@@ -36,7 +36,9 @@ void ConfirmModel::fit() {
         text[head.size()] = '\0';
         h = style::line_h(style::font_title) + (body < all.size() ? style::gap_s : 0);
     }
-    size = ui::sheet_fit(h + ui::line_count(all.substr(body), width) * style::line_h(style::font_body));
+    h += ui::line_count(all.substr(body), width) * style::line_h(style::font_body);
+    size = ui::sheet_fit(h);
+    return h <= confirm_text(size).Height();
 }
 
 void draw_confirm(ui::Canvas &c, const ConfirmModel &m) {
@@ -48,11 +50,12 @@ void draw_confirm(ui::Canvas &c, const ConfirmModel &m) {
         ui::label(c, layout::top(r, style::line_h(style::font_title)), ui::raw(m.text.data()), style::font_title, style::text_strong);
     }
     ui::paragraph(c, m.body ? layout::below(r, style::line_h(style::font_title), style::gap_s) : r, ui::raw(m.text.data() + m.body), style::font_body,
-        m.body ? style::text : style::text_strong, ConfirmModel::lines);
-    const ui::Look yes = m.tone == style::Tone::danger ? ui::Look::danger : m.tone == style::Tone::warning ? ui::Look::raised
-                                                                                                           : ui::Look::primary;
-    ui::button(c, status_sheet_button(0, 2), { .label = m.yes, .look = yes }, ui::state(m.focus, 0));
-    ui::button(c, status_sheet_button(1, 2), { .label = m.no, .look = ui::Look::outline }, ui::state(m.focus, 1));
+        m.body ? style::text : style::text_strong);
+    const ui::Look first = m.count == 1 || m.tone == style::Tone::neutral ? ui::Look::primary : m.tone == style::Tone::danger && !m.message ? ui::Look::danger
+                                                                                                                                             : ui::Look::raised;
+    for (uint8_t i = 0; i < m.count; ++i) {
+        ui::button(c, status_sheet_button(i, m.count), { .label = m.buttons[i], .look = i ? ui::Look::outline : first }, ui::state(m.focus, i));
+    }
 }
 
 void draw_load_error(ui::Canvas &c, const LoadErrorModel &m) {

@@ -293,8 +293,7 @@ ConfirmExample example_confirm(const char *question, Tone tone, uint8_t focus, u
     ui::translate(question).copyToRAM(e.m.text);
     e.m.tone = tone;
     e.m.focus = focus;
-    e.m.yes = yes;
-    e.m.no = no;
+    e.m.buttons = { yes, no };
     e.m.fit();
     return e;
 }

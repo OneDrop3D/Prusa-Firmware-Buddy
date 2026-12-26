@@ -2,7 +2,6 @@
 #include "page_calibrations_od3d.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cstring>
 
 namespace od3d {
@@ -116,13 +115,9 @@ void draw_note(ui::Canvas &c, const char *text, uint8_t lines, style::Tone tone,
     }
     // « Le verdict. Le geste. » : la suite à la ligne, en texte doux comme après un '\n', si la note tient encore
     std::array<char, 192> split;
-    if (const char *end = text && !busy && tone != style::Tone::neutral && !strchr(text, '\n') ? strstr(text, ". ") : nullptr;
-        end && (isupper(uint8_t(end[2])) || uint8_t(end[2]) >= 0x80) && strlen(text) < split.size()) { // une majuscule : pas une abréviation
-        strlcpy(split.data(), text, split.size());
-        split[size_t(end + 1 - text)] = '\n';
-        if (ui::line_count(split.data(), note_w) <= lines) {
-            text = split.data();
-        }
+    if (text && !busy && tone != style::Tone::neutral && strlcpy(split.data(), text, split.size()) < split.size()
+        && text::split_first_sentence(split.data()) && ui::line_count(split.data(), note_w) <= lines) {
+        text = split.data();
     }
     const Rect16 r = note_rect(text, lines, busy && percent >= 0);
     if (busy) {

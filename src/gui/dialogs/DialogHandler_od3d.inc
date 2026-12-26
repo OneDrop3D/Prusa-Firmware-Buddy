@@ -67,7 +67,6 @@ struct FSMWaitDef : public FSMDialogDef<ClientFSM::Wait, od3d::DialogWait> {
         if (od3d::island::wait_opens_minimized()) {
             return true;
         }
-        Screens::Access()->Draw(); // une liste à moitié couverte par la feuille n'est plus peinte : la peindre avant
         return Base::open(data);
     }
 

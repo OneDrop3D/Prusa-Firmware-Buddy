@@ -111,6 +111,7 @@ inline void title_case(char *s, bool nouns = false) {
     static constexpr const char *kept[][2] = {
         { "MMU", "MMU" },
         { "USB", "USB" },
+        { "OK", "OK" },
         { "IP", "IP" },
         { "LAN", "LAN" },
         { "NFC", "NFC" },
@@ -254,6 +255,17 @@ inline uint8_t wrap(char *s, int max, uint8_t max_lines = UINT8_MAX, char sep = 
         at = l.next;
     }
     return lines;
+}
+
+/// « Le verdict. Le geste. » : la suite passe à la ligne, l'espace devient '\n' (le verdict en titre ou en couleur). Une majuscule
+/// après le point : pas une abréviation. Déjà coupé, ou une seule phrase : rien. Rend la place du '\n', ou nullptr
+inline char *split_first_sentence(char *s) {
+    char *const dot = strchr(s, '\n') ? nullptr : strstr(s, ". ");
+    if (!dot || !((dot[2] >= 'A' && dot[2] <= 'Z') || uint8_t(dot[2]) >= 0x80)) {
+        return nullptr;
+    }
+    dot[1] = '\n';
+    return dot + 1;
 }
 
 /// La plus petite largeur qui coupe s en autant de lignes que max : elles ont des longueurs proches, au lieu d'un mot seul sur la

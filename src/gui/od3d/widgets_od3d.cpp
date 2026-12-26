@@ -914,6 +914,7 @@ uint64_t Header::View::key() const {
     Hash k;
     k.mix(&ch.has_back, sizeof(ch.has_back));
     k.mix(&ch.compact, sizeof(ch.compact));
+    k.mix(&ch.covered, sizeof(ch.covered));
     k.mix(&ch.nozzle, sizeof(ch.nozzle));
     k.mix(&ch.bed, sizeof(ch.bed));
     k.mix(&ch.chamber, sizeof(ch.chamber));
@@ -1075,6 +1076,11 @@ void Header::refresh(bool all) {
     ui::Chrome &ch = chrome;
     ui::HeaderParts p = parts();
     const uint32_t now = ticks_ms();
+
+    if (const bool covered = view.GetParent() == Screens::Access()->Get() && Screens::Access()->Get()->HasDialog() && !ui::Sheet::open(); covered != ch.covered) {
+        ch.covered = covered;
+        view.mark(view.GetRect());
+    }
 
     // L'heure : sa largeur (12 ou 24 h) place les températures, la pastille et le titre
     time_tools::update_time();

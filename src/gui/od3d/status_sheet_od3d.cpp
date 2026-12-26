@@ -461,7 +461,6 @@ namespace operation {
         }
         if (!sheet_open) {
             dismissed_phase.reset();
-            Screens::Access()->Draw(); // une liste à moitié couverte par la feuille n'est plus peinte : la peindre avant
             sheet_open = ::new (place) OperationSheet(phase, by_user);
             return;
         }

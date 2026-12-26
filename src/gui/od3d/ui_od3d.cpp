@@ -1082,8 +1082,10 @@ void header(Canvas &c, const Chrome &ch) {
     }
     if (!p.back.IsEmpty()) {
         const Color fill = state(ch.focus, tag_back).focused ? style::lighter(style::tile) : style::tile;
-        c.round(p.back, style::radius_small, fill);
-        c.icon(point_i16_t { int16_t(p.back.Left() + (p.back.Width() - style::icon) / 2), int16_t(p.back.Top() + (p.back.Height() - style::icon) / 2) }, img::arrow_left_16x16);
+        if (!ch.covered) {
+            c.round(p.back, style::radius_small, fill);
+        }
+        c.icon(point_i16_t { int16_t(p.back.Left() + (p.back.Width() - style::icon) / 2), int16_t(p.back.Top() + (p.back.Height() - style::icon) / 2) }, img::arrow_left_16x16, ch.covered ? IconLook::dimmed : IconLook::plain);
     }
     if (shows_band(ch.status)) {
         status_band(c, p.status, ch.status, state(ch.focus, tag_status));
@@ -1095,14 +1097,16 @@ void header(Canvas &c, const Chrome &ch) {
         if (notice_fits) {
             const int y = p.title.Top() + (p.title.Height() - 2 * lh) / 2;
             c.text(line_at(p.title.Left(), y, p.title.Width(), style::font_body), line_of(notice, 0), style::font_body, style::warning);
-            c.text(line_at(p.title.Left(), y + lh, p.title.Width(), style::font_body), line_of(notice, 1), style::font_body, style::text_soft);
+            // « Bobine 3 : 48 g » puis ce qu'il en est ; une phrase coupée en deux garde sa couleur
+            c.text(line_at(p.title.Left(), y + lh, p.title.Width(), style::font_body), line_of(notice, 1), style::font_body, line_of(notice, 0).back() == ':' ? style::text_soft : style::warning);
         } else if (ch.island.kind != island::Kind::none) {
             island_pill(c, p.island, ch, state(ch.focus, tag_island));
         } else {
             label(c, p.title, ch.title, fit(c, ch.title, p.title.Width()), style::text_strong); // trop long en gras : la petite police, puis « ... »
         }
-        const Skin t = skin(Look::card, state(ch.focus, tag_temps), c.ground());
-        body(c, p.temps, t);
+        if (!ch.covered) {
+            body(c, p.temps, skin(Look::card, state(ch.focus, tag_temps), c.ground()));
+        }
         temps_line(c, layout::centered(p.temps, p.temps.Width(), style::icon), ch);
         if (ch.network) {
             c.icon(p.network, *ch.network, ch.network_up ? IconLook::plain : IconLook::dimmed);

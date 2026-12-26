@@ -13,6 +13,7 @@
 #include <option/has_nozzle_thermal_compensation.h>
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
+    #include <gui/od3d/prusa_text_od3d.hpp>
     #include <gui/od3d/screen_home_od3d.hpp> // OneDrop3D : interface G
     #include <gui/od3d/screen_printing_od3d.hpp> // OneDrop3D : écran éteint pendant l'impression
     #include <gui/od3d/sleep_gui_od3d.hpp>
@@ -301,6 +302,7 @@ void gui_run(void) {
 #if HAS_OD3D_UI()
     // OneDrop3D : les ressources sont installées (illustrations du thème, 1er démarrage après une mise à jour)
     od3d::apply_stored_theme();
+    od3d::take_prusa_texts();
 #endif
     if (present_initial_screens) {
         queue_initial_screens();

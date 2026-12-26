@@ -1,6 +1,7 @@
 /// @file
 #include "menu_od3d.hpp"
 
+#include "knob_marker_od3d.hpp"
 #include "motion_od3d.hpp"
 #include "page_screen_od3d.hpp"
 #include "screen_files_od3d.hpp"
@@ -72,18 +73,20 @@ namespace {
         uint8_t count = 0;
         Rect16 rect;
         Color fg, bg;
+        bool off = false; ///< la ligne est éteinte : sa valeur aussi, chevron compris
     };
     ValueText *taken = nullptr; ///< pendant print_value() seulement
 
-    void take_text(Rect16 rc, const string_view_utf8 &text, Color fg) {
+    bool take_text(Rect16 rc, const string_view_utf8 &text, Font, Color, Color fg, padding_ui8_t, text_flags, bool) {
         if (text.isNULLSTR() || taken->count == taken->pieces.size()) {
-            return; // sans texte : une pastille de couleur, que l'élément a déjà peinte
+            return true; // sans texte : une pastille de couleur, que l'élément a déjà peinte
         }
         taken->rect += rc; // le reste de la place (pastille, flèche) n'est pas à nous
         taken->fg = taken->count ? taken->fg : fg; // le nombre d'abord : son unité prend sa couleur
         ValueText::Piece &p = taken->pieces[taken->count++];
         text.copyToRAM(p.chars.data(), p.chars.size());
         p.left = rc.Left();
+        return true;
     }
 
     void paint_value(ui::Canvas &c, const void *model) {
@@ -96,9 +99,9 @@ namespace {
             int16_t w = int16_t(text::width(s));
             if (std::string_view(s) == ">") {
                 w = ui::accessory_w(ui::Accessory::chevron);
-                ui::accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - w), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, {});
+                ui::accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - w), int16_t(r.Top() + r.Height() / 2) }, ui::Accessory::chevron, ui::State { .disabled = v.off });
             } else {
-                ui::label(c, r, ui::raw(s), style::font_body, v.fg, Align_t::RightCenter());
+                ui::label(c, r, ui::raw(s), style::font_body, v.off ? style::text_faint : v.fg, Align_t::RightCenter());
             }
             r = layout::before(r, w, std::string_view(s).starts_with("\xC2\xB0") ? 0 : style::gap_s);
         }
@@ -117,6 +120,24 @@ namespace {
         static inline const ItemAccess::Print print = ItemAccess::Print(&TristateAccess::printExtension);
 #pragma GCC diagnostic pop
     };
+
+    struct LambdaAccess : WI_LAMBDA_LABEL_t {
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpmf-conversions"
+        static inline const ItemAccess::Print print = ItemAccess::Print(&LambdaAccess::printExtension);
+#pragma GCC diagnostic pop
+        static int16_t width(const IWindowMenuItem &item) {
+            std::array<char, GuiDefaults::infoDefaultLen> s {};
+            (static_cast<const WI_LAMBDA_LABEL_t &>(item).*(&LambdaAccess::printAs))(s);
+            return int16_t(text::width(s.data()));
+        }
+    };
+
+    /// La largeur du texte d'une ligne, à cet instant ; -1 : autre chose qu'un texte. Prusa garde 22 lettres à chaque valeur :
+    /// l'explication, à gauche, finissait par « ... » à côté d'un grand vide
+    int16_t text_w(const IWindowMenuItem &item) {
+        return ItemAccess::print_of(item) == LambdaAccess::print ? LambdaAccess::width(item) : int16_t(-1);
+    }
 
     /// La valeur que le moteur sait peindre lui-même, dans le flux de la liste : le chevron et l'interrupteur, presque toutes
     /// les lignes ; none : pas de valeur, ou une valeur que l'élément de Prusa peint par-dessus (texte, choix)
@@ -144,12 +165,12 @@ namespace {
     // style-debut: valeur d'un élément de Prusa : il la peint lui-même (WiSpin, interrupteur, choix, chevron), par-dessus la ligne que le flux vient de poser
 
     /// Sa place dans la ligne row : à droite, à pad du bord, au moins 8 caractères laissés au libellé ; vide si l'élément
-    /// n'en montre pas
-    Rect16 value_rect(const IWindowMenuItem &item, Rect16 row) {
+    /// n'en montre pas ; w : text_w
+    Rect16 value_rect(const IWindowMenuItem &item, Rect16 row, int16_t w) {
         const int16_t label_x = row.Left() + layout::text_indent; // comme ui::row
         const Rect16 content(label_x, row.Top() + style::ring, row.Left() + row.Width() - style::pad - label_x, row.Height() - 2 * style::ring);
-        Rect16 ext = ItemAccess::extension_rect(item, content);
-        if (ext.Width() > 0 && accessory_of(item) == ui::Accessory::none && ItemAccess::print_of(item) != TristateAccess::print) {
+        Rect16 ext = w < 0 ? ItemAccess::extension_rect(item, content) : layout::right(content, w);
+        if (w < 0 && ext.Width() > 0 && accessory_of(item) == ui::Accessory::none && ItemAccess::print_of(item) != TristateAccess::print) {
             // Un texte, mesuré par Prusa dans sa police (9 points par lettre) : plus large dans la nôtre (« 0 », « 45 °C », « 100 % »)
             const int16_t more = ext.Width() / 8 + style::gap;
             ext = Rect16(int16_t(ext.Left() - more), ext.Top(), uint16_t(ext.Width() + more), ext.Height());
@@ -162,22 +183,28 @@ namespace {
     }
 
     /// La place d'une valeur que l'élément de Prusa peint lui-même ; vide si le moteur la peint, ou sans valeur
-    Rect16 direct_value(const IWindowMenuItem &item, Rect16 row) {
-        return accessory_of(item) == ui::Accessory::none ? value_rect(item, row) : Rect16();
+    Rect16 direct_value(const IWindowMenuItem &item, Rect16 row, int16_t w) {
+        return accessory_of(item) == ui::Accessory::none ? value_rect(item, row, w) : Rect16();
+    }
+
+    /// La ligne que la molette éclaire : seulement quand on s'en sert, comme sur nos pages (knob_marker_od3d.hpp)
+    bool knob_on(const IWindowMenuItem &item) {
+        return item.is_focused() && (item.is_edited() || !knob_marker::hidden());
     }
 
     /// La valeur, sur le fond de sa ligne tel que ui::row l'a peint (réglée : choice ; ciblée : éclaircie)
     void print_value(const IWindowMenuItem &item, Rect16 rect, bool pressed) {
-        const Color bg = item.is_edited() ? style::choice : ui::skin(ui::Look::card, ui::State { .focused = item.is_focused() || pressed }, ui::Ground::page).fill;
+        const Color bg = item.is_edited() ? style::choice : ui::skin(ui::Look::card, ui::State { .focused = knob_on(item) || pressed }, ui::Ground::page).fill;
         // Les valeurs Prusa prennent leur couleur « ciblée » (gris foncé) pour un fond blanc : sur nos lignes sombres, on
         // les dessine comme non ciblées (la valeur en cours d'édition garde la sienne)
         AutoRestore unfocus(window_menu_item_private::focused_menu_item, static_cast<IWindowMenuItem *>(nullptr), !item.is_edited());
         const Color fg = item.IsEnabled() ? style::text_muted : style::text_faint;
-        ValueText value { .rect = Rect16(), .fg = fg, .bg = bg };
+        ValueText value { .rect = Rect16(), .fg = fg, .bg = bg, .off = !item.IsEnabled() };
         taken = &value;
-        render_text_hook = take_text;
-        ItemAccess::print_extension(item, rect, fg, bg);
-        render_text_hook = nullptr;
+        {
+            AutoRestore hook(render_text_hook, &take_text);
+            ItemAccess::print_extension(item, rect, fg, bg);
+        }
         if (value.count) {
             value.rect = value.rect.Intersection(rect);
             ui::render(value.rect, paint_value, &value, ui::screen_sink);
@@ -196,8 +223,9 @@ namespace {
         IWindowMenuItem *next; ///< la ligne coupée en bas, s'il y en a une
         int selected; ///< MenuListBase::selected
         int pressed; ///< ligne sous le doigt, éclairée ; -1 : aucune
-        bool icons; ///< au moins la moitié des lignes ont leur icône ; sinon aucune tuile (le même engrenage partout n'aide pas)
+        bool icons; ///< au moins la moitié des lignes ont leur icône ; sinon aucune
         std::span<char> text; ///< le libellé d'une ligne éteinte avec sa raison, refait à chaque place
+        const int16_t *text_w; ///< text_w de chaque ligne entière
     };
 
     IWindowMenuItem *item_of(const ListView &v, int place) {
@@ -258,11 +286,11 @@ namespace {
         } else if (icon == &img::folder_up_16x16) {
             icon = &img::arrow_left_16x16; // « ‹ Retour » : la flèche de l'en-tête
         }
-        if (icon == &img::settings_16x16 && !v.icons) {
-            icon = nullptr;
+        if (!v.icons) {
+            icon = nullptr; // deux lignes décalées par leur icône au milieu des autres : les mots zigzaguaient
         }
         const bool cut = place >= v.count; // sa valeur n'est pas peinte
-        const Rect16 value = cut ? Rect16() : value_rect(*item, layout::list_row(v.rect, v.pitch, place));
+        const Rect16 value = cut ? Rect16() : value_rect(*item, layout::list_row(v.rect, v.pitch, place), v.text_w[place]);
         const ui::Accessory accessory = value.IsEmpty() ? ui::Accessory::none : accessory_of(*item);
         out.kind = ListKind::row;
         out.row = {
@@ -274,7 +302,7 @@ namespace {
             .edited = item->is_edited(),
             .selected = v.first + place == v.selected,
         };
-        out.state = { .focused = item->is_focused() || place == v.pressed, .disabled = !item->IsEnabled() };
+        out.state = { .focused = knob_on(*item) || place == v.pressed, .disabled = !item->IsEnabled() };
         const bool opens = place == 0 || section_at(*v.menu, v.first + place - 1);
         const bool closes = (place == v.count - 1 && !v.next) || section_at(*v.menu, v.first + place + 1);
         out.edge = ui::Edge(uint8_t(opens ? ui::Edge::first : ui::Edge::middle) | uint8_t(closes ? ui::Edge::last : ui::Edge::middle));
@@ -316,10 +344,27 @@ MenuListBase::MenuListBase(window_t *parent, Rect16 rect)
     : window_frame_t(parent, Rect16(parent->GetRect().Left(), rect.Top(), parent->GetRect().Width(), rect.Height())) {
     SetBackColor(style::screen);
     Enable(); // la molette entre dans la liste depuis l'en-tête ou les onglets
+    knob_hidden = knob_marker::hidden();
+    below = std::exchange(top, this);
 }
 
 MenuListBase::~MenuListBase() {
     motion::forget(this);
+    MenuListBase **p = &top;
+    while (*p && *p != this) {
+        p = &(*p)->below;
+    }
+    *p = *p ? below : nullptr;
+}
+
+void MenuListBase::release() {
+    if (top && top->pressed >= 0) {
+        top->press(-1);
+    }
+}
+
+bool MenuListBase::owns(const window_t *w) {
+    return top && (w == top || w->GetParent() == top);
 }
 
 void MenuListBase::moved(Rect16 r) {
@@ -362,7 +407,12 @@ void MenuListBase::draw() {
         }
     }
     std::array<char, 96> text; // un titre et une raison
-    const ListView view { &menu, rect, pitch, first, count, next, selected, pressed, own_icons >= 0, text };
+    std::array<int16_t, max_rows> widths {};
+    for (int place = 0; place < std::min(count, max_rows); ++place) {
+        const IWindowMenuItem *item = menu.item_at(first + place);
+        widths[place] = item ? text_w(*item) : int16_t(-1);
+    }
+    const ListView view { &menu, rect, pitch, first, count, next, selected, pressed, own_icons >= 0, text, widths.data() };
     const ui::ListSpec spec { .rect = rect, .pitch = pitch, .places = rows, .count = menu.item_count(), .first = first, .shown = menu.max_items_on_screen_count(), .item = describe, .ctx = &view };
 
     // La liste entière, ou les lignes changées (la molette : la ligne quittée et la ligne atteinte) ; une valeur seule : sa
@@ -373,14 +423,15 @@ void MenuListBase::draw() {
     uint16_t lit = 0, leaving = 0; // lignes éclairées ; lignes qui viennent de s'éteindre, en douceur
     for (int place = 0; place < rows; ++place) {
         const IWindowMenuItem *item = item_of(view, place);
-        const bool now = item && (item->is_focused() || place == pressed);
+        const bool now = item && (knob_on(*item) || place == pressed);
         lit |= uint16_t(now << place);
-        if (all || !item || !item->IsInvalid() || !(item->IsIconInvalid() || item->IsLabelInvalid())) {
+        const bool wider = place < count && widths[place] != drawn_w[place]; // sa valeur a changé de largeur : le libellé aussi change de place
+        if (all || !item || !(wider || (item->IsInvalid() && (item->IsIconInvalid() || item->IsLabelInvalid())))) {
             continue;
         }
         const Rect16 row = layout::list_row(rect, pitch, place).Intersection(rect);
         // Tout, sauf une valeur que l'élément de Prusa peint : elle s'éteint d'un coup, avec le bout de la ligne
-        const Rect16 value = place < count ? direct_value(*item, row) : Rect16();
+        const Rect16 value = place < count ? direct_value(*item, row, widths[place]) : Rect16();
         const Rect16 text = value.IsEmpty() ? row : Rect16::fromLTRB(row.Left(), row.Top(), value.Left(), row.Top() + row.Height());
         if (!now && (drawn_lit >> place & 1) && motion::fade(moves, text)) {
             leaving |= uint16_t(1 << place);
@@ -389,6 +440,7 @@ void MenuListBase::draw() {
         }
     }
     drawn_lit = lit;
+    drawn_w = widths;
 
     // Un seul balayage de haut en bas (T135) : redrawn part d'un flux, marges comprises, coupé seulement après une ligne dont la
     // valeur est peinte par l'élément de Prusa (print_value), qui passe aussitôt après
@@ -407,7 +459,7 @@ void MenuListBase::draw() {
         const Rect16 row = layout::list_row(rect, pitch, place).Intersection(rect);
         const bool in_flow = redrawn.HasIntersection(row), fading = leaving >> place & 1;
         if (place < count && (in_flow || item->IsInvalid()) && !MI_SECTION_BASE::is_section(*item)) {
-            const Rect16 value = value_rect(*item, row), direct = direct_value(*item, row);
+            const Rect16 value = value_rect(*item, row, widths[place]), direct = direct_value(*item, row, widths[place]);
             if (in_flow && !direct.IsEmpty()) {
                 slice_to(std::min<int16_t>(row.Bottom(), redrawn.Bottom()));
             } else if (!in_flow && !value.IsEmpty() && (direct.IsEmpty() ? !fading : fading || !motion::moving(this, value))) {
@@ -440,6 +492,13 @@ void MenuListBase::press(int slot) {
 
 void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::LOOP && list) {
+        if (const bool hidden = knob_marker::hidden(); hidden != std::exchange(knob_hidden, hidden)) { // un doigt se pose, ou la molette reprend
+            if (const auto focused = list->focused_item_index()) {
+                if (IWindowMenuItem *item = list->item_at(*focused)) {
+                    item->Invalidate();
+                }
+            }
+        }
         // Tout de suite, comme un bloc ; une liste qui défile, au 2e LOOP (30 ms, gui_loop_od3d.inc) : un défilement commence comme un
         // toucher, sa première ligne clignoterait
         const auto finger = finger_on(GetParent());

@@ -75,8 +75,7 @@ void render_line(StringReaderUtf8 &reader, uint8_t chars_to_print, Rect16 rc, co
 }
 
 void render_text_align(Rect16 rc, const string_view_utf8 &text, const Font f, Color clr_bg, Color clr_fg, padding_ui8_t padding, text_flags flags, bool fill_rect) {
-    if (render_text_hook) { // OneDrop3D: see display_helper.h
-        render_text_hook(rc, text, clr_fg);
+    if (render_text_hook && render_text_hook(rc, text, f, clr_bg, clr_fg, padding, flags, fill_rect)) { // OneDrop3D: see display_helper.h
         return;
     }
     StringReaderUtf8 reader(text);

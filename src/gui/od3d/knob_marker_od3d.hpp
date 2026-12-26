@@ -2,8 +2,8 @@
 /// OneDrop3D (19/12, « après une ou deux minutes, le bloc gris de la molette devrait disparaître ; si on la retourne, il
 /// réapparaît au même endroit ; l'écran tactile ne le fait pas bouger ») : le repère de la molette sur nos pages (PageScreen,
 /// leur en-tête et leurs onglets). Éteint, l'élément garde le focus : le premier geste de la molette le rallume et ne fait rien
-/// d'autre ; un toucher agit sans déplacer le repère (PageScreen::windowEvent). Les listes, les feuilles et les écrans de
-/// Prusa gardent le leur allumé.
+/// d'autre ; un toucher agit sans déplacer le repère (PageScreen::windowEvent). Depuis le 26/12, les feuilles et les listes font
+/// de même ; les écrans de Prusa gardent le leur allumé.
 /// 25/12 (« pourquoi la 3 est grise ») : plus clair veut dire molette, rien d'autre. Éteint au démarrage et dès qu'un doigt se
 /// pose ; seule la molette le rallume.
 #pragma once
@@ -43,7 +43,7 @@ private:
 /// Éteint, sur la page à l'écran : ce qui prend le focus ne se montre pas
 bool hidden();
 
-/// La page à l'écran suit le repère (pas une liste, ni sous une feuille ou un dialogue)
+/// La page ou la feuille à l'écran suit le repère
 void gui_step();
 
 /// Un doigt se pose sur l'écran : le repère s'éteint

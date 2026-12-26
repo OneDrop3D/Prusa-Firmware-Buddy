@@ -1,7 +1,7 @@
 target_sources(
   firmware PRIVATE calib_registry_od3d.cpp crash_od3d.cpp store_od3d.cpp fan_response_od3d.cpp live_od3d.cpp lookahead_math_od3d.cpp lookahead_od3d.cpp mpc_control_od3d.cpp mpc_od3d.cpp music_od3d.cpp
                    music_player_od3d.cpp pairing_od3d.cpp pause_reason_od3d.cpp planner_stats_od3d.cpp plate_od3d.cpp preset_priority_od3d.cpp skew_od3d.cpp sleep_math_od3d.cpp sleep_od3d.cpp
-                   ui_sounds_od3d.cpp boot_image_od3d.cpp heat_soak_od3d.cpp
+                   ui_sounds_od3d.cpp boot_image_od3d.cpp heat_soak_od3d.cpp no_exit_od3d.cpp
   )
 # Des fonctions de newlib en plus petit ; sans LTO, pour que l'éditeur de liens les prenne avant libc.a et libm.a
 add_library(od3d_newlib OBJECT newlib_od3d.c)

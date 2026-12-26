@@ -14,7 +14,7 @@ class WindowScale : public window_frame_t {
 
     // existing value represents state where old line was not erased yet
     std::optional<uint16_t> mark_old_y;
-    uint16_t mark_new_y;
+    uint16_t mark_new_y = 0; // OneDrop3D: was drawn before it was set
 
 public:
     WindowScale(window_t *parent, point_i16_t pt);

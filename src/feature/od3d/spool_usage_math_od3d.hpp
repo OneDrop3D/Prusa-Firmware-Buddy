@@ -113,7 +113,7 @@ bool not_enough(float planned_g, float remaining_g);
 /// - en impression, quand l'outil n'est plus l'outil actif (changement d'outil) et qu'il a au moins tool_change_g ;
 /// - hors impression, quand l'extrusion est arrêtée depuis idle_ms (chargement, purge, extrusion à la main).
 /// La fin d'impression écrit tout, à part.
-inline constexpr float flush_g = 25;
+inline constexpr float flush_g = 10; ///< bien moins que default_alert_g : après une coupure, l'alerte vient encore avant la fin
 inline constexpr float tool_change_g = 5;
 inline constexpr uint32_t idle_ms = 30'000;
 bool should_commit(float pending_g, bool printing, bool active_tool, uint32_t still_ms);

@@ -100,6 +100,7 @@ TEST_CASE("remplissage et alerte de fin") {
     CHECK(crossed_alert(3, 0, 0));
     // 25 g d'office ; la même bobine imprimée d'un trait : 26 → 24 g n'est pas assez pour écrire, l'alerte part quand même
     CHECK(default_alert_g == 25);
+    CHECK(flush_g < default_alert_g / 2);
     CHECK_FALSE(should_commit(2, true, true, 0));
     CHECK(crossed_alert(26, 26 - 2, default_alert_g));
 }
@@ -120,7 +121,7 @@ TEST_CASE("écritures en mémoire avec parcimonie") {
     // Beaucoup : toujours (coupure de courant)
     CHECK(should_commit(flush_g, true, true, 0));
     // En impression, l'outil actif attend la fin ou flush_g
-    CHECK_FALSE(should_commit(20, true, true, 1'000'000));
+    CHECK_FALSE(should_commit(flush_g - 1, true, true, 1'000'000));
     // Changement d'outil : l'ancien outil est écrit s'il a assez consommé
     CHECK(should_commit(tool_change_g, true, false, 0));
     CHECK_FALSE(should_commit(tool_change_g - 0.5f, true, false, 1'000'000));

@@ -5,7 +5,7 @@
 /// virtuel = emplacement du MMU), comme pour le suivi OpenPrintTag de Prusa (filament_usage_tracker) : on garde la
 /// longueur déjà comptée par emplacement, et l'écart × la masse d'un millimètre de la matière est retiré du reste.
 /// La mémoire (config_store, « OD3D Spool Usage ») n'est écrite qu'avec parcimonie : fin d'impression, changement
-/// d'outil, extrusion arrêtée hors impression, ou tous les 25 g (spool_usage::should_commit).
+/// d'outil, extrusion arrêtée hors impression, tous les 10 g, ou au passage du seuil d'alerte (spool_usage::should_commit).
 ///
 /// Une bobine avec une étiquette OpenPrintTag suivie par Prusa garde ses données : report() les donne en priorité.
 #pragma once

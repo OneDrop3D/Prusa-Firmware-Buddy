@@ -507,9 +507,10 @@ void Screen::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         // restait ouverte (RET-22)
         // Deux bobines à la fois, ou la suivante écran éteint : elle attend que la première alerte ait été vue (22/12, n° 60)
         if (const auto slot = notices.has_alert() ? std::nullopt : spool_usage::take_low_alert()) {
-            const auto usage = spool_usage::report(*slot);
-            StringViewUtf8Parameters<16> params;
-            show_notice(_("Slot %d: %d g\nrunning low").formatted(params, *slot + 1, usage ? int(std::lround(usage->remaining_g)) : 0)); // MMU-17, « Emplacement » partout
+            if (const auto usage = spool_usage::report(*slot); usage && usage->low()) { // changée pendant qu'elle attendait : plus rien à dire
+                StringViewUtf8Parameters<16> params;
+                show_notice(_("Slot %d: %d g\nrunning low").formatted(params, *slot + 1, int(std::lround(usage->remaining_g)))); // MMU-17, « Emplacement » partout
+            }
         }
 #endif
         // S3 : saleté sur ou sous la tôle ; l'impression continue

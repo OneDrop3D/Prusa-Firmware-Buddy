@@ -15,6 +15,7 @@
 #include <iterator>
 #include <optional>
 #include <span>
+#include <gui/menu_item/menu_item_select_menu.hpp>
 #include <gui/menu_item/menu_item_toggle_switch.hpp>
 #include <i_window_menu_item.hpp>
 #include <img_resources.hpp>
@@ -103,7 +104,7 @@ namespace {
             } else {
                 ui::label(c, r, ui::raw(s), style::font_body, v.off ? style::text_faint : v.fg, Align_t::RightCenter());
             }
-            r = layout::before(r, w, std::string_view(s).starts_with("\xC2\xB0") ? 0 : std::string_view(s) == ">" ? style::pad_s : style::gap_s);
+            r = layout::before(r, w, std::string_view(s) == ">" ? style::pad_s : style::gap_s); // « 215 °C », une espace partout
         }
     }
 
@@ -133,10 +134,30 @@ namespace {
         }
     };
 
-    /// La largeur du texte d'une ligne, à cet instant ; -1 : autre chose qu'un texte. Prusa garde 22 lettres à chaque valeur :
-    /// l'explication, à gauche, finissait par « ... » à côté d'un grand vide
+    struct SelectAccess : MenuItemSelectMenu {
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpmf-conversions"
+        static inline const ItemAccess::Print print = ItemAccess::Print(&SelectAccess::printExtension);
+#pragma GCC diagnostic pop
+        /// Le choix en place et son chevron ; -1 : pas de choix, une flèche seule
+        static int16_t width(const IWindowMenuItem &item) {
+            const auto &select = static_cast<const MenuItemSelectMenu &>(item);
+            if (select.current_item() < 0) {
+                return -1;
+            }
+            StringViewUtf8Parameters<16> params;
+            std::array<char, 40> s {};
+            select.build_item_text(select.current_item(), params).copyToRAM(s);
+            return int16_t(text::width(s.data()) + style::pad_s + ui::accessory_w(ui::Accessory::chevron));
+        }
+    };
+
+    /// La largeur de la valeur d'une ligne, à cet instant ; -1 : autre chose qu'un texte. Prusa garde 22 lettres à chaque texte
+    /// et 11 points par lettre d'un choix : l'explication, à gauche, finissait par « ... » à côté d'un grand vide
     int16_t text_w(const IWindowMenuItem &item) {
-        return ItemAccess::print_of(item) == LambdaAccess::print ? LambdaAccess::width(item) : int16_t(-1);
+        const ItemAccess::Print print = ItemAccess::print_of(item);
+        return print == LambdaAccess::print ? LambdaAccess::width(item) : print == SelectAccess::print ? SelectAccess::width(item)
+                                                                                                       : int16_t(-1);
     }
 
     /// La valeur que le moteur sait peindre lui-même, dans le flux de la liste : le chevron et l'interrupteur, presque toutes

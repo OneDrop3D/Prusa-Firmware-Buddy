@@ -1619,7 +1619,7 @@ msgstr "DESACTIVAR"
 
 #: src/common/client_response_texts.hpp:46
 msgid "DISABLE FS"
-msgstr "DESACTIVAR FS"
+msgstr "DESACTIVAR SENSOR"
 
 #: src/common/client_response_texts.hpp:54
 msgid "DISABLE MMU"

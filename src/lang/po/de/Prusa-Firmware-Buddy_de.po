@@ -1631,7 +1631,7 @@ msgstr "ABSCHALTEN"
 
 #: src/common/client_response_texts.hpp:46
 msgid "DISABLE FS"
-msgstr "FS ABSCHALTEN"
+msgstr "SENSOR ABSCHALTEN"
 
 #: src/common/client_response_texts.hpp:54
 msgid "DISABLE MMU"

@@ -117,6 +117,8 @@ inline void title_case(char *s, bool nouns = false) {
         { "LED", "LED" },
         { "WI-FI", "Wi-Fi" },
         { "PRUSA", "Prusa" },
+        { "OK", "OK" }, // les boutons des dialogues de Prusa (i_radio_button.cpp)
+        { "FS", "FS" },
         { "CONNECT", "Connect" },
         { "PRUSALINK", "PrusaLink" },
         { "OPENPRINTTAG", "OpenPrintTag" },

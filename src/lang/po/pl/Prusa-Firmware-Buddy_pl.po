@@ -1598,7 +1598,7 @@ msgstr "WYŁĄCZ"
 
 #: src/common/client_response_texts.hpp:46
 msgid "DISABLE FS"
-msgstr "WYŁ. CZ. FIL."
+msgstr "WYŁĄCZ CZUJNIK"
 
 #: src/common/client_response_texts.hpp:54
 msgid "DISABLE MMU"

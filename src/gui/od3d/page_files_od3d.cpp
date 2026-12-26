@@ -118,9 +118,12 @@ void draw_file_grid(ui::Canvas &c, const FileGridModel &m) {
     if (m.usb && m.wait != FileGridModel::Wait::none) { // dans un sous-dossier, « Retour » au-dessus
         const bool reading = m.wait == FileGridModel::Wait::reading;
         if (m.count) {
-            const int16_t h = style::line_h(style::font_title);
-            const Rect16 line = reading ? layout::bottom(grid_wait(), h) : layout::centered(grid_wait(), grid_wait().Width(), h);
-            ui::label(c, line, wait_text(m.wait), ui::fit(c, wait_text(m.wait), line.Width()), style::text_soft, Align_t::Center());
+            constexpr int16_t h = style::line_h(style::font_title);
+            const std::span<const char> help = c.frame().chars(wait_help(m.wait));
+            const uint8_t n = help.empty() ? 0 : ui::line_count({ help.data(), help.size() }, grid_wait().Width());
+            const Rect16 block = reading ? layout::bottom(grid_wait(), h) : layout::centered(grid_wait(), grid_wait().Width(), int16_t(h + n * style::line_h(style::font_body)));
+            ui::label(c, layout::top(block, h), wait_text(m.wait), ui::fit(c, wait_text(m.wait), block.Width()), style::text_soft, Align_t::Center());
+            ui::paragraph(c, layout::below(block, h, 0), wait_help(m.wait), style::font_body, style::text_muted, UINT8_MAX, Align_t::Center());
             if (reading) {
                 ui::spinner(c, grid_ring(true), m.chrome.spin);
             }

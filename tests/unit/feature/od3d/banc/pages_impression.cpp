@@ -148,7 +148,7 @@ PrintExample example_print_no_time() {
 
 PrintExample example_print_busy() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::busy, "Changement de bobine \xC2\xB7 Vers la buse", 60);
+    e.m.status = status_of(Kind::busy, "Bobine suivante \xC2\xB7 Vers la buse", 60);
     return e;
 }
 
@@ -200,10 +200,10 @@ PrintExample example_print_done() {
 /// La question de Prusa pendant un changement d'outil, sa feuille ouverte
 PrintExample example_print_ask() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::ask, "Changement de bobine \xC2\xB7 Bonne couleur ?");
+    e.m.status = status_of(Kind::ask, "Bobine suivante \xC2\xB7 Bonne couleur ?");
     e.sheet = true;
     e.s.tone = Tone::warning;
-    set(e.s.title, "Changement de bobine");
+    set(e.s.title, "Bobine suivante");
     ui::translate("The nozzle has just pushed out filament.\nIs it only the new color?").copyToRAM(e.s.text);
     e.s.buttons = { ui::tr(N_("Yes, continue")), ui::tr(N_("Purge again")), ui::tr(N_("Load again")) };
     e.s.looks = { ui::Look::primary, ui::Look::raised, ui::Look::raised };

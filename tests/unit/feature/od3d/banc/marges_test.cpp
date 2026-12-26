@@ -175,6 +175,7 @@ namespace {
         { "stylo-", "surface de 103 × 145", "la feuille A5 est à l'échelle du plateau : elle s'arrête presque à son bord" },
         { "stylo-r5-", "surface de 105 × 150", "la même feuille sur le grand schéma" },
         { "deplacer", "« Retrakce »", "tchèque, le mot le plus long des sept langues : 7 points au lieu de 8" },
+        { "avant-stylo-8", "« 3 · Feutre b... »", "le nom d'un stylo vient du fichier : 8 stylos sur deux colonnes" },
         { "avant-stylo", "{20, 73, 62, 34}", "le dessin du stylo, à la place de l'image du fichier" },
         { "imprimer-images-en-attente", "« Clip cable / 0.2 mm »", "le nom ne bouge pas quand la durée arrive sur la 2e ligne" },
     };
@@ -201,6 +202,12 @@ namespace {
                 out.push_back({ points - least, at + "\t" + what + "\t" + edge + "\t" + std::to_string(points) });
             }
         };
+        // Un texte trop long : put() pose son début, puis « ... » juste après lui
+        for (size_t i = 1; i < marks.size(); ++i) {
+            if (const Mark &head = marks[i - 1]; marks[i].text == text::dots && !marks[i].cut && head.kind == Kind::text && head.rect.Left() + head.rect.Width() == marks[i].rect.Left()) {
+                out.push_back({ -99, "page\t« " + head.text + "... »\tcoupé" });
+            }
+        }
         for (const Mark &m : marks) {
             if (m.card < 0 && m.kind == Kind::text && !m.cut) {
                 need(m.name(), "gauche", m.ink.l, min_centred);

@@ -15118,7 +15118,7 @@ msgstr "Échec du test du MMU"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Changing spool"
-msgstr "Changement de bobine"
+msgstr "Bobine suivante"
 
 #: src/gui/od3d/page_files_od3d.cpp
 msgid "Previous folder"

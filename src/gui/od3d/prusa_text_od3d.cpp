@@ -47,10 +47,12 @@ namespace {
     /// Faux : un texte qui ne tiendrait pas dans notre police, que Prusa écrit dans la sienne
     bool paint(Rect16 rc, const string_view_utf8 &view, Font font, Color bg, Color fg, padding_ui8_t padding, text_flags flags, bool fill_rect) {
         const bool several = bool(flags.multiline);
-        if (font == Font::large) {
-            return false; // de grands chiffres, que notre plus grande police n'a pas
+        const font_t &old = *resource_font(font);
+        if (old.h > style::line_h(style::font_value)) {
+            return false; // de grands chiffres : notre plus grande police n'a pas les lettres
         }
-        Job j { .all = rc, .font = font == Font::big && !several ? style::font_title : style::font_body, .bg = bg, .fg = fg, .side = flags.align.Horizontal() };
+        const bool title = old.h > style::line_h(style::font_title) && !several; // la plus haute des autres : un titre, sauf un long texte
+        Job j { .all = rc, .font = title ? style::font_title : style::font_body, .bg = bg, .fg = fg, .side = flags.align.Horizontal() };
         if (view.copyToRAM(j.text.data(), j.text.size()) + 1 >= j.text.size()) {
             return false;
         }
@@ -66,7 +68,7 @@ namespace {
                 j.font = style::font_body;
                 width = text::width(s, j.font);
             }
-            if (width > in.Width() && int(view.computeNumUtf8Chars()) * resource_font(font)->w <= in.Width()) {
+            if (width > in.Width() && int(view.computeNumUtf8Chars()) * old.w <= in.Width()) {
                 return false; // des capitales, plus larges chez nous
             }
         } else if (j.count * lh > in.Height()) {

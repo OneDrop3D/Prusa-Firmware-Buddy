@@ -73,7 +73,7 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         if (!v.valeurs[0]) {
             return { .texte = N_("Crash detected: drawing stopped.\nCheck that nothing blocks the head, then start the file again."), .principal = quitter, .pic = P::nozzle, .tone = Tone::danger, .arret = false };
         }
-        return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen. Check that nothing blocks the head, then start the file again."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
+        return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen.\nCheck that nothing blocks the head, then start the file again."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
     case Etape::arret_capteur: // audit du 22/12, n° 50
         if (!v.valeurs[0]) {
             return { .texte = N_("The sensor no longer answers: drawing stopped.\nStart the file again to redo it."), .principal = quitter, .pic = P::nozzle, .tone = Tone::danger, .arret = false };
@@ -98,7 +98,7 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         return { .texte = N_("Pen screw not removed: print stopped.\nRemove it, then start again."), .principal = quitter, .pic = P::screw_door, .tone = Tone::danger, .arret = false };
     case Etape::refus_feuille: { // A6 : le calage revient à « Stylo i sur n » ; T185 : « rien senti » dit sa borne (valeurs[1])
         const char *const haute = N_("The sheet is %d mm higher than expected.\nIs it flat? Check it, then try again.");
-        const char *const rien = N_("Sheet not felt %d mm below the expected height.\nCheck that the pen has not moved, then try again.");
+        const char *const rien = N_("Sheet not felt.\nThe tip went %d mm lower than expected.\nCheck that the pen has not moved, then try again.");
         return { .texte = v.valeurs[0] > 0 ? haute : rien, .principal = N_("Try again"), .pic = P::sheet, .tone = Tone::warning };
     }
     case Etape::refus_impression: // B1 : le texte de STY-10, d'avant T175
@@ -123,7 +123,7 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
     case Etape::garder_xy:
         return { .texte = N_("Keep the same centering?\nYes if both pens are the same model."), .principal = N_("Keep"), .second = N_("Redo"), .pic = P::disc };
     case Etape::calage_z:
-        return { .texte = N_("Raise the bed up to the tip.\nStop as soon as it touches."), .principal = N_("It touches"), .pic = P::plate, .layout = M::Layout::depth, .force = true };
+        return { .texte = N_("Raise the bed up to the tip.\nAs soon as they touch, press \"It touches\"."), .principal = N_("It touches"), .pic = P::plate, .layout = M::Layout::depth, .force = true };
     case Etape::retirer_n:
         return { .texte = N_("Remove pen %d.\nPut its cap back on."), .principal = N_("Pen removed"), .pic = P::pen_out };
     case Etape::fin:
@@ -145,7 +145,7 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         return { .texte = N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), .principal = N_("Try again"), .pic = P::pen, .tone = Tone::warning };
     case Etape::refus_degagement:
         // Sans la cote « 15-25 mm » du schéma P::pen : elle contredirait les deux nombres du texte
-        return { .texte = N_("The pen sticks out %d mm. This drawing needs %d. Pull it out further."), .principal = N_("Try again"), .pic = P::tip, .tone = Tone::warning };
+        return { .texte = N_("The pen sticks out %d mm.\nThis drawing needs %d mm.\nPull it out further."), .principal = N_("Try again"), .pic = P::tip, .tone = Tone::warning };
     case Etape::refus_long:
         return { .texte = N_("The pen sticks out too far. Push it back up."), .principal = N_("Try again"), .pic = P::pen, .tone = Tone::warning };
     case Etape::auto_z: { // T178 : valeurs[0] = 1, premier calage, sans dépassement connu (la descente part de haut)
@@ -204,14 +204,14 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
     case Etape::trop_agite:
         return { .texte = N_("The sensor is not steady.\nIt varies by %d g, for a pressure of %d g."), .principal = N_("Set by hand"), .pic = P::tip, .tone = Tone::warning };
     case Etape::cellule_ecartee: {
-        const char *const peu = N_("The sensor answers badly.\n%d readings in %d ms.");
+        const char *const peu = N_("The sensor answers badly.\nToo few readings: %d in %d ms.");
         const char *const figee = N_("The sensor answers badly.\nIts value no longer changes.");
         return { .texte = v.valeurs[0] == 2 ? figee : peu, .principal = N_("Set by hand"), .pic = P::tip, .tone = Tone::warning };
     }
     case Etape::refus_course: { // T185 : la borne atteinte (valeurs[0] : mm sous le contact attendu ; R6 : 0, moins d'1 mm),
         // puis la recherche complète
-        const char *const mm = N_("Pen not felt %d mm below the expected contact.\nIt may have moved. The sensor test and the search start again.");
-        const char *const moins = N_("Pen not felt, less than 1 mm below the expected contact.\nIt may have moved. The sensor test and the search start again.");
+        const char *const mm = N_("Pen not felt.\nThe tip went %d mm lower than expected.\nHas the pen moved?\nThe sensor test and the search start again.");
+        const char *const moins = N_("Pen not felt.\nThe tip went a little lower than expected.\nHas the pen moved?\nThe sensor test and the search start again.");
         return { .texte = v.valeurs[0] ? mm : moins, .principal = N_("Try again"), .pic = P::pocket, .tone = Tone::warning };
     }
     case Etape::refus_pression:

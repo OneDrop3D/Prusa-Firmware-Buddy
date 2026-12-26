@@ -422,6 +422,39 @@ void stylo_page::split(const char *full, std::span<char> title, std::span<char> 
     copy(text, rest ? rest : "", rest ? std::strlen(rest) : 0);
 }
 
+void stylo_page::even(const M &m, std::span<char> title, std::span<char> text) {
+    const uint16_t width = lines_zone(m).Width();
+    // La consigne passe à la ligne après « . » ou « : », sauf si cela en coûte une de plus
+    for (char *from = text.data(), *p = from; *p; ++p) {
+        if (*p == '\n') {
+            from = p + 1;
+        } else if (*p == ' ' && p > from && std::strchr(".:?", p[-1])) {
+            const std::string_view all(from, std::strcspn(from, "\n")), head(from, size_t(p - from));
+            if (ui::line_count(head, width) + ui::line_count(all.substr(head.size() + 1), width) <= ui::line_count(all, width)) {
+                *p = '\n';
+                from = p + 1;
+            }
+        }
+    }
+    const auto cut = [width](char *s, style::FontRole f) {
+        while (*s) {
+            const std::string_view sentence(s, std::strcspn(s, "\n"));
+            const int narrow = text::balanced(sentence, width, f);
+            for (size_t at = 0; at < sentence.size();) {
+                const text::Line l = text::next_line(sentence, at, narrow, f);
+                if (l.next < sentence.size()) {
+                    s[l.end] = '\n';
+                }
+                at = l.next;
+            }
+            s += sentence.size();
+            s += *s == '\n';
+        }
+    };
+    cut(title.data(), style::font_title);
+    cut(text.data(), style::font_body);
+}
+
 void stylo_page::picto(ui::Canvas &c, Rect16 r, std::optional<Color> colour) {
     if (c.touches(r)) {
         pen_lying(c, layout::inset(r, style::gap_s), colour);
@@ -466,7 +499,6 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
         picture(c, m);
     }
     if (m.layout != M::Layout::guide) {
-        ui::label(c, move::value_line(0), ui::raw(m.z), style::font_body, style::text_muted, Align_t::Center());
         // Le plateau, pas « Z+ / Z− » (essai du 11/12 : Z+ fait baisser le plateau) : en haut, il monte vers la pointe
         move::bed_key(c, p::target(m, M::tag_bed_up), true, st(M::tag_bed_up));
         move::bed_key(c, p::target(m, M::tag_bed_down), false, st(M::tag_bed_down));
@@ -483,8 +515,16 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
             sign(c, p::more, true, st(M::tag_more));
         }
     }
-    if (!m.force.empty()) {
-        ui::value(c, p::force(m), { .label = ui::tr(N_("Pressure")), .value = m.force }, {});
+    if (const Rect16 card = p::force(m); !m.force.empty() && c.touches(card)) {
+        const ui::Skin skin = ui::skin(ui::Look::card, {}, c.ground());
+        ui::body(c, card, skin);
+        const bool by_hand = m.layout != M::Layout::guide;
+        ui::value_lines(c, by_hand ? layout::column(card, 2, 0, 0) : card, { .label = ui::tr(N_("Pressure")), .value = m.force }, skin, true);
+        if (by_hand) {
+            const Rect16 right = layout::column(card, 2, 1, 0);
+            c.fill(Rect16(right.Left(), int16_t(right.Top() + style::pad_s), style::line_w, uint16_t(right.Height() - 2 * style::pad_s)), style::line);
+            ui::value_lines(c, right, { .label = ui::tr(N_("Height")), .value = ui::raw(m.z) }, skin, true);
+        }
     }
 
     if (const Rect16 all = p::text_zone(m); c.touches(all)) {

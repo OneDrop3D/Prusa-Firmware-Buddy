@@ -13539,14 +13539,6 @@ msgstr ""
 "Quítalo y vuelve a empezar."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
-msgid ""
-"Raise the bed up to the tip.\n"
-"Stop as soon as it touches."
-msgstr ""
-"Sube la cama hasta la punta.\n"
-"Para en cuanto toque."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
 msgid ""
 "Too much pressure: %d g.\n"
@@ -15149,11 +15141,6 @@ msgid ""
 msgstr ""
 "El cabezal se mueve.\n"
 "Mantén las manos lejos."
-
-#: src/gui/od3d/screen_stylo_od3d.cpp
-#, c-format
-msgid "The pen sticks out %d mm. This drawing needs %d. Pull it out further."
-msgstr "El lápiz sobresale %d mm. Este dibujo necesita %d. Sácalo más."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 #, c-format
@@ -17191,14 +17178,6 @@ msgstr ""
 
 #: src/gui/od3d/stylo_steps_od3d.hpp
 msgid ""
-"Crash detected: drawing stopped.\n"
-"Remove the pen. Check that nothing blocks the head, then start the file again."
-msgstr ""
-"Choque detectado: trazado detenido.\n"
-"Retira el lápiz. Comprueba que nada bloquea el cabezal y lanza el archivo de nuevo."
-
-#: src/gui/od3d/stylo_steps_od3d.hpp
-msgid ""
 "The sensor no longer answers: drawing stopped.\n"
 "Start the file again to redo it."
 msgstr ""
@@ -17237,15 +17216,6 @@ msgid ""
 msgstr ""
 "La hoja está %d mm más alta de lo previsto.\n"
 "¿Está plana? Revísala y vuelve a probar."
-
-#: src/gui/od3d/stylo_steps_od3d.hpp
-#, c-format
-msgid ""
-"Sheet not felt %d mm below the expected height.\n"
-"Check that the pen has not moved, then try again."
-msgstr ""
-"Hoja no detectada %d mm por debajo de lo previsto.\n"
-"Comprueba que el lápiz no se ha movido y vuelve a probar."
 
 #: src/gui/od3d/stylo_steps_od3d.hpp
 msgid "Try again"
@@ -17312,38 +17282,12 @@ msgstr ""
 "Varía %d g, para una presión de %d g."
 
 #: src/gui/od3d/stylo_steps_od3d.hpp
-#, c-format
-msgid ""
-"The sensor answers badly.\n"
-"%d readings in %d ms."
-msgstr ""
-"El sensor responde mal.\n"
-"%d medidas en %d ms."
-
-#: src/gui/od3d/stylo_steps_od3d.hpp
 msgid ""
 "The sensor answers badly.\n"
 "Its value no longer changes."
 msgstr ""
 "El sensor responde mal.\n"
 "Su valor ya no cambia."
-
-#: src/gui/od3d/stylo_steps_od3d.hpp
-#, c-format
-msgid ""
-"Pen not felt %d mm below the expected contact.\n"
-"It may have moved. The sensor test and the search start again."
-msgstr ""
-"Lápiz no detectado %d mm bajo el contacto previsto.\n"
-"Quizá se ha movido. La prueba del sensor y la búsqueda vuelven a empezar."
-
-#: src/gui/od3d/stylo_steps_od3d.hpp
-msgid ""
-"Pen not felt, less than 1 mm below the expected contact.\n"
-"It may have moved. The sensor test and the search start again."
-msgstr ""
-"Lápiz no detectado, menos de 1 mm bajo el contacto previsto.\n"
-"Quizá se ha movido. La prueba del sensor y la búsqueda vuelven a empezar."
 
 #: src/gui/od3d/stylo_steps_od3d.hpp
 msgid ""
@@ -18161,6 +18105,84 @@ msgstr ""
 msgid "doubt"
 msgstr "límite"
 
+#: src/gui/od3d/stylo_steps_od3d.hpp
+msgid ""
+"Raise the bed up to the tip.\n"
+"As soon as they touch, press \"It touches\"."
+msgstr ""
+"Sube la cama hasta la punta.\n"
+"En cuanto toque, pulsa \"Ya toca\"."
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+#, c-format
+msgid ""
+"The pen sticks out %d mm.\n"
+"This drawing needs %d mm.\n"
+"Pull it out further."
+msgstr ""
+"El lápiz sobresale %d mm.\n"
+"Este dibujo necesita %d mm.\n"
+"Sácalo más."
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+#, c-format
+msgid ""
+"Sheet not felt.\n"
+"The tip went %d mm lower than expected.\n"
+"Check that the pen has not moved, then try again."
+msgstr ""
+"Hoja no detectada.\n"
+"La punta bajó %d mm más de lo previsto.\n"
+"Comprueba que el lápiz no se ha movido y vuelve a probar."
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+#, c-format
+msgid ""
+"The sensor answers badly.\n"
+"Too few readings: %d in %d ms."
+msgstr ""
+"El sensor responde mal.\n"
+"Muy pocas medidas: %d en %d ms."
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+#, c-format
+msgid ""
+"Pen not felt.\n"
+"The tip went %d mm lower than expected.\n"
+"Has the pen moved?\n"
+"The sensor test and the search start again."
+msgstr ""
+"Lápiz no detectado.\n"
+"La punta bajó %d mm más de lo previsto.\n"
+"¿Se ha movido el lápiz?\n"
+"La prueba del sensor y la búsqueda vuelven a empezar."
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+msgid ""
+"Pen not felt.\n"
+"The tip went a little lower than expected.\n"
+"Has the pen moved?\n"
+"The sensor test and the search start again."
+msgstr ""
+"Lápiz no detectado.\n"
+"La punta bajó un poco más de lo previsto.\n"
+"¿Se ha movido el lápiz?\n"
+"La prueba del sensor y la búsqueda vuelven a empezar."
+
+#: src/gui/od3d/page_stylo_od3d.cpp
+msgid "Height"
+msgstr "Altura"
+
 #: src/gui/od3d/page_move_od3d.cpp
 msgid "Touch here"
 msgstr "Toca aquí"
+
+#: src/gui/od3d/stylo_steps_od3d.hpp
+msgid ""
+"Crash detected: drawing stopped.\n"
+"Remove the pen.\n"
+"Check that nothing blocks the head, then start the file again."
+msgstr ""
+"Choque detectado: trazado detenido.\n"
+"Retira el lápiz.\n"
+"Comprueba que nada bloquea el cabezal y lanza el archivo de nuevo."

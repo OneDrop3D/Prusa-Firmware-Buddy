@@ -171,7 +171,10 @@ suite de ce document cite souvent les anciens :
   « Réglage : capteur » ; « À la main » → « Régler à la main » ; « Force » → « Pression » (« 23 / 40 g » au test du capteur) ;
 - « Ok » d'un refus → ce qu'il fait : « Recommencer » (retour à E6, à la mesure ou à la recherche) ou « Régler à la main » ;
 - « Fini », « Confirmer », « C'est fait », « Oui », « Non » → « Base et feuille en place », « Stylo retiré », « La pointe est au
-  centre », « La pointe est au-dessus », « Vis retirée », « Il reste monté », « Je l'ai retiré ».
+  centre », « La pointe est au-dessus », « Vis retirée », « Il reste monté », « Je l'ai retiré » ;
+- depuis le 26/12 : « Ok » d'un arrêt → « Quitter » (pas « Fermer », sur des pages qui parlent de la porte) ; « Stylo pas senti » et
+  « Feuille pas sentie » en titre court, la distance dessous ; « la vitre » → « la porte » ; « Réglage : gravité » → « Réglage : par
+  son poids » ; « Arrêtez dès qu'elle touche » → « Dès le contact, appuyez sur « Elle touche » » (« Arrêter » arrête le tracé).
 
 Déroulé : `M2020` contrôle le fichier, coupe les chauffes, fait retirer le stylo, attend le refroidissement (buse
 ≤ 50 °C, plateau ≤ 40 °C), fait vider le plateau (STY-05 : « Retirez la base et la feuille. La buse va toucher le plateau nu. », schéma de la base qui sort par l'avant, « Le plateau est vide »), puis met en file d'injection `G28`, `G29 I-1` (maillage vidé) et
@@ -219,8 +222,9 @@ déplace la lecture d'autant : sur un plateau qui varie de 0,1 mm sur 100 mm, qu
 font environ 80 g de plus sur 2000 g/mm : peu visible sur un Bic.
 
 Écran du guide (T129) : à gauche un schéma (la base vue de dessus, avec le rond, la poche ou la feuille en évidence ;
-le stylo vu de côté avec son dépassement ; la poche vue de côté ; la porte), à droite le titre, la consigne et la valeur
-en direct (force, poids) ; en bas le bouton principal à gauche, le second, puis « Arrêter ». Une flèche avance sur le
+le stylo vu de côté avec son dépassement ; la poche vue de côté ; l'imprimante vue de face, sa porte ouverte ou fermée, ou sa tête
+qui bouge ; le porte-stylo de près, avec sa vis) où seule la pièce dont parle la phrase est en couleur, à droite le titre, la
+consigne et la valeur en direct (force, et hauteur aux calages à la main) ; en bas le bouton principal à gauche, le second, puis « Arrêter ». Une flèche avance sur le
 schéma quand un geste est demandé (retirer le stylo, glisser la feuille, descendre la pointe). Le calage X/Y à la main
 reprend la croix de « Déplacer », le rond au milieu. La couleur du stylo (`M2021 C"RRGGBB"`) donne la pastille de
 « Stylo i sur n » ; mal écrite ou absente : pas de pastille.

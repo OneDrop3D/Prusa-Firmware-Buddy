@@ -42,6 +42,11 @@ namespace {
         return stylo_page::contenu(v, stylo::mode(), buddy::door_sensor().state() == buddy::DoorSensor::State::sensor_detached);
     }
 
+    /// « 21.3 mm » : la hauteur (calages à la main)
+    void height(std::span<char> out) {
+        snprintf(out.data(), out.size(), "%.1f mm", static_cast<double>(marlin_vars().native_pos[Z_AXIS].get()));
+    }
+
     /// Copie s dans out ; vrai s'il a changé
     template <size_t N>
     bool set_text(std::array<char, N> &out, const char *s) {
@@ -87,7 +92,7 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
         header.set_title(string_view_utf8::MakeRAM(head.data()));
         stylo_page::pressure(v, force);
         model.force = c.force ? ui::raw(force.data()) : ui::Text {};
-        snprintf(z.data(), z.size(), "Z %.1f", static_cast<double>(marlin_vars().native_pos[Z_AXIS].get()));
+        height(z);
         model.z = z.data();
         if (model.settings) {
             show_settings();
@@ -101,6 +106,7 @@ void ScreenStylo::show(const stylo::Vue &v, bool nouvelle) {
     std::array<char, 192> full {};
     stylo_page::format(c, v, stylo::nom(), full);
     stylo_page::split(full.data(), title, text);
+    stylo_page::even(model, title, text);
     model.title = title.data();
     model.text = text.data();
     if (!nouvelle) {
@@ -187,9 +193,9 @@ void ScreenStylo::update() {
         }
     }
     if (model.layout != M::Layout::guide) {
-        snprintf(s, sizeof(s), "Z %.1f", static_cast<double>(marlin_vars().native_pos[Z_AXIS].get()));
+        height(s);
         if (set_text(z, s)) {
-            mark(move::value_line(0));
+            mark(stylo_page::force(model));
         }
     }
 }

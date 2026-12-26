@@ -129,6 +129,27 @@ struct FSMScreenDefBase {
 
         return true;
     }
+
+    // OneDrop3D: the same code for all the screens, FSMScreenDef only gives theirs
+
+    static void close_base(ScreenFactory::Creator::Func screen) {
+        debug_assert(Screens::Access()->IsScreenOnStack(screen));
+        Screens::Access()->close_screen(screen);
+    }
+
+    [[gnu::noinline]] static bool lost(ScreenFactory::Creator::Func screen) {
+        return !gui_get_nesting() && !Screens::Access()->IsScreenOnStack(screen);
+    }
+
+    /// \p screen is a ScreenFSM. See FSMScreenDef::change()
+    [[nodiscard]] static bool change_base(ScreenFactory::Creator::Func screen, fsm::BaseData data) {
+        screen_t *const current = Screens::Access()->Get();
+        if (gui_get_nesting() || !current || !Screens::Access()->IsScreenOpened(screen)) {
+            return false;
+        }
+        static_cast<ScreenFSM *>(current)->Change(data);
+        return true;
+    }
 };
 
 template <ClientFSM fsm_, typename Screen>
@@ -141,11 +162,14 @@ struct FSMScreenDef : public FSMScreenDefBase {
     }
 
     static void close() {
-        debug_assert(Screens::Access()->IsScreenOnStack<Screen>());
-        Screens::Access()->close_screen<Screen>();
+        close_base(screen);
     }
 
     [[nodiscard]] static bool change(fsm::BaseData data) {
+        if constexpr (std::is_base_of_v<ScreenFSM, Screen>) {
+            return change_base(screen, data);
+        }
+
         // DO NOT change screens while in the nested loop
         // We would be potentially changing phases while the GUI widgets are on the stack
         if (gui_get_nesting()) {

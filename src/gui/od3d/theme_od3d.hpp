@@ -58,7 +58,7 @@ struct Theme {
     bool translated;
     Category category;
     const char *art; ///< illustration (fichier art/<art>.art), nullptr : aucune (Classique)
-    uint8_t band; ///< tuile du choix du thème : son bandeau commence à cette ligne de la scène (le sujet)
+    uint8_t center; ///< milieu du sujet dans la vignette : une case étroite du choix du thème se coupe autour de lui
     style::Palette palette;
     Color page_top, page_bottom; ///< dégradé du fond des pages (style::screen) ; égaux : fond uni (Classique)
 };

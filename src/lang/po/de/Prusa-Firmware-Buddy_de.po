@@ -18233,3 +18233,7 @@ msgstr ""
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "doubt"
 msgstr "knapp"
+
+#: src/gui/od3d/screen_themes_od3d.cpp
+msgid "from USB"
+msgstr "von USB"

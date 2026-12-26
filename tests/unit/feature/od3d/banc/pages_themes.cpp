@@ -168,6 +168,7 @@ struct Preview {
     std::vector<Color> px;
     Color screen, surface, accent;
     bool current = false;
+    uint8_t center = theme_tile_w / 2;
 };
 
 struct Choice {
@@ -177,7 +178,7 @@ struct Choice {
 
 Color preview_point(const void *ctx, int x, int y, Color under) {
     const Preview &p = *static_cast<const Preview *>(ctx);
-    const ThemesSource s = themes_source(p.rect, x, y);
+    const ThemesSource s = themes_source(p.rect, x, y, p.center);
     const Color image = !p.px.empty() && s.x >= 0 ? p.px[size_t(s.y) * theme_tile_w + size_t(s.x)] : themes_mock(p.rect, x, y, p.screen, p.surface, p.accent);
     // Coins arrondis comme ThemeThumb (radius_small), lissés sur ce qui est dessous
     constexpr int rad = style::radius_small;
@@ -235,6 +236,7 @@ void add(Choice &e, ThemesModel::Tile tile, std::optional<theme::Id> id, Color s
         p.screen = t.palette.screen;
         p.surface = t.palette.surface;
         p.accent = tile.accent = t.palette.accent;
+        p.center = t.center;
     } else {
         tile.accent = accent; // un thème de la clé : son trait
     }
@@ -260,7 +262,9 @@ int16_t word_w(const ui::Text &t, bool whole) {
 Choice finish(Choice e, uint8_t focus) {
     e.model.word_w = 0;
     for (uint8_t i = 0; i < e.model.count; ++i) {
-        if (e.model.tiles[i].kind != ThemesModel::Tile::Kind::tool) {
+        if (e.model.tiles[i].icon && themes_narrow(themes_tile(i, e.model.count))) {
+            e.model.word_w = std::max(e.model.word_w, word_w(e.model.tiles[i].title, false));
+        } else if (e.model.tiles[i].kind != ThemesModel::Tile::Kind::tool) {
             const bool whole = e.model.tiles[i].kind == ThemesModel::Tile::Kind::category && themes_grid(e.model.count).cols == 2;
             e.model.word_w = std::max({ e.model.word_w, word_w(e.model.tiles[i].title, whole), word_w(e.model.tiles[i].subtitle, whole) });
         }
@@ -304,7 +308,7 @@ Choice example_categories(bool mine, bool driver) {
         add(e, { .kind = K::category, .title = ui::tr(N_("My themes")), .subtitle = count_text(3) }, std::nullopt, Color::from_raw(0x2A2233), Color::from_raw(0x3E3447), Color::from_raw(0xFFB38A)); // style: couleurs d'un thème personnel d'exemple
         add(e, { .kind = K::category, .title = ui::raw("Saisons"), .subtitle = count_text(4) }, std::nullopt, Color::from_raw(0x101A14), Color::from_raw(0x22302A), Color::from_raw(0x7CFC9A)); // style: couleurs d'un thème personnel d'exemple
     }
-    add_tool(e, &img::transfer_icon_16x16, ui::tr(N_("Import from USB")), ui::raw("OD3D_THEMES"));
+    add_tool(e, &img::transfer_icon_16x16, ui::tr(mine ? N_("Import") : N_("Import from USB")), mine ? ui::tr(N_("from USB")) : ui::raw("OD3D_THEMES"));
     e.model.tiles[e.model.count++] = { .kind = ThemesModel::Tile::Kind::tool, .title = mine ? ui::tr(N_("Theme LEDs")) : ui::tr(N_("Theme LEDs\nThe bar below the screen takes its colors")), .accessory = ui::Accessory::toggle_on };
     return finish(std::move(e), 2);
 }
@@ -322,15 +326,19 @@ Choice example_list(const char *title, theme::Category category, theme::Id curre
     return finish(std::move(e), uint8_t(focus + 1 < n ? focus + 1 : 0));
 }
 
-/// Importer depuis la clé : 4 fichiers (un refusé, un importé à l'instant), puis « Tout importer » (5 tuiles)
-Choice example_import() {
+/// Importer depuis la clé : 4 fichiers (un refusé, un importé à l'instant), puis « Tout importer » (5 tuiles) ; fifth : un de plus,
+/// « Tout importer » dans une case étroite
+Choice example_import(bool fifth) {
     using K = ThemesModel::Tile::Kind;
     Choice e { .model = { .chrome = choice_chrome(ui::tr(N_("Import from USB"))) } };
     add(e, { .kind = K::theme, .title = ui::raw("Aube") }, std::nullopt, Color::from_raw(0x2A2233), Color::from_raw(0x3E3447), Color::from_raw(0xFFB38A)); // style: couleurs d'un thème personnel d'exemple
     add(e, { .kind = K::theme, .title = ui::raw("Circuit"), .current = true }, std::nullopt, Color::from_raw(0x101A14), Color::from_raw(0x22302A), Color::from_raw(0x7CFC9A)); // style: couleurs d'un thème personnel d'exemple
     add(e, { .kind = K::theme, .title = ui::raw("ancien.od3t"), .dimmed = true }, std::nullopt, Color::from_raw(0x1B1C1E), Color::from_raw(0x26282B), Color::from_raw(0x6B6F75)); // style: couleurs d'un fichier refusé
     add(e, { .kind = K::theme, .title = ui::raw("Mon atelier") }, std::nullopt, Color::from_raw(0x1E1A14), Color::from_raw(0x332C22), Color::from_raw(0xF2C14E)); // style: couleurs d'un thème personnel d'exemple
-    add_tool(e, &img::transfer_icon_16x16, ui::tr(N_("Import all")), ui::raw("OD3D_THEMES"));
+    if (fifth) {
+        add(e, { .kind = K::theme, .title = ui::raw("Vagues") }, std::nullopt, Color::from_raw(0x0E1A24), Color::from_raw(0x223240), Color::from_raw(0x6FC8E8)); // style: couleurs d'un thème personnel d'exemple
+    }
+    add_tool(e, &img::transfer_icon_16x16, ui::tr(N_("Import all")), fifth ? ui::tr(N_("from USB")) : ui::raw("OD3D_THEMES"));
     return finish(std::move(e), 4);
 }
 
@@ -361,8 +369,10 @@ TEST_CASE("od3d banc: theme choice (T109)") {
     banc::page("themes-ambiances", choice_page, moods, thumbs(moods));
     const Choice france = example_list(N_("Team France"), theme::Category::france, theme::Id::france_rugby);
     banc::page("themes-france", choice_page, france, thumbs(france));
-    const Choice import = example_import();
+    const Choice import = example_import(false);
     banc::page("themes-importer", choice_page, import, thumbs(import));
+    const Choice import6 = example_import(true);
+    banc::page("themes-importer-6", choice_page, import6, thumbs(import6));
 }
 
 TEST_CASE("od3d banc: every theme, home and a list (T109)") {

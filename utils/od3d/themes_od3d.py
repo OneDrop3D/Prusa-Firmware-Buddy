@@ -271,10 +271,19 @@ class Theme:
         """Première ligne (dans la scène) du bandeau des tuiles du choix du thème : là où est le sujet"""
         return BANDS.get(self.art, 0)
 
+    @property
+    def center(self) -> int:
+        """Où se coupe la vignette dans une case étroite du choix du thème"""
+        return CENTERS.get(self.art, 110)
+
 
 # Tuiles du choix du thème : un bandeau de 140 × 24 px de la scène (1 px pour 1,34 de la scène), à partir de cette
 # ligne de la scène, pour montrer le sujet (voiture, ruines, soleil, ballon…)
 BANDS = dict(team=38, legend=32, aurora=8, synthwave=38, ocean=24, stars=18, forge=42, football=50, rugby=48)
+
+# Milieu du sujet dans la vignette (0 à 219, ses 220 points) : une case plus étroite qu'elle se coupe autour de lui (l'aileron et
+# la roue arrière d'une voiture, l'observatoire, un ballon) ; sans valeur ici, le milieu de la vignette
+CENTERS = dict(team=58, stars=52, football=150, rugby=145)
 
 TEAM_TINT = 1.0  # part de la teinte de l'écurie dans ses pages (comme une ambiance)
 
@@ -376,7 +385,7 @@ def table_text() -> str:
         name = f'N_("{t.name}")' if t.translated else f'"{t.name}"'
         art = f'"{t.ident}"' if t.art else "nullptr"
         top, bottom = t.page or (t.palette["screen"], t.palette["screen"])
-        lines.append(f"    {{ {name}, {'true' if t.translated else 'false'}, Category::{t.category}, {art}, {t.band}, {{ {pal} }}, {cpp_color(top)}, {cpp_color(bottom)} }},")
+        lines.append(f"    {{ {name}, {'true' if t.translated else 'false'}, Category::{t.category}, {art}, {t.center}, {{ {pal} }}, {cpp_color(top)}, {cpp_color(bottom)} }},")
     lines.append("} };")
     lines.append("#endif")
     return "\n".join(lines) + "\n"

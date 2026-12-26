@@ -576,7 +576,7 @@ void apply(const External &theme) {
     perso.art = theme.art;
     perso.boot = theme.boot;
     perso.name.back() = perso.path.back() = '\0';
-    perso_theme = Theme { perso.name.data(), false, Category::classic, nullptr, 0, theme.palette, theme.page_top, theme.page_bottom };
+    perso_theme = Theme { perso.name.data(), false, Category::classic, nullptr, tile_w / 2, theme.palette, theme.page_top, theme.page_bottom };
     set_current(perso_theme);
     open_current_art();
 }

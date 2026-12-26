@@ -9,7 +9,8 @@
 /// - tuile haute et pas plus large que la vignette (themes_stacked) : en haut, le nom au milieu dessous ;
 /// - sinon à gauche, sur toute la hauteur, le texte à droite ; dans une tuile basse, le nom d'un thème sur deux lignes s'il le
 ///   faut (« Michael / Schumacher »).
-/// Les outils sont des tuiles d'icône (importer : ui::tile) ou une ligne à interrupteur (LED du thème : ui::row).
+/// Les outils sont des tuiles d'icône (importer : ui::tile ; dans une case étroite, l'icône à la place de l'aperçu) ou une ligne à
+/// interrupteur (LED du thème : ui::row).
 #pragma once
 
 #include "layout_od3d.hpp"
@@ -74,6 +75,10 @@ constexpr Rect16 themes_tile(uint8_t i, uint8_t n) {
 constexpr bool themes_low(Rect16 body) {
     return body.Height() < 2 * style::h_tile;
 }
+/// Une tuile de trois par rangée : « Importer / de la clé », le nom du dossier n'y tient pas
+constexpr bool themes_narrow(Rect16 body) {
+    return body.Width() < theme_tile_w;
+}
 /// L'aperçu au-dessus du nom (sinon à sa gauche)
 constexpr bool themes_stacked(Rect16 body) {
     return !themes_low(body) && body.Width() <= theme_tile_w + 2 * style::pad_s;
@@ -119,14 +124,16 @@ constexpr Rect16 themes_text(Rect16 body, int16_t word_w) {
 // ---- La vignette (fenêtre directe de l'écran, et le banc d'images) ----
 
 /// Le point de la vignette montré en (x, y) (absolus) de la case r : la vignette réduite juste assez pour couvrir la case
-/// (jamais agrandie), centrée ; hors d'elle (case plus grande) : x = -1, les couleurs du thème
+/// (jamais agrandie), coupée autour de center (theme::Theme) ; hors d'elle (case plus grande) : x = -1, les couleurs du thème
 struct ThemesSource {
     int16_t x, y;
 };
 inline constexpr int themes_unit = 256; ///< échelle en 1/256
-constexpr ThemesSource themes_source(Rect16 r, int x, int y) {
+constexpr ThemesSource themes_source(Rect16 r, int x, int y, int center = theme_tile_w / 2) {
     const int scale = std::min(themes_unit, std::max(r.Width() * themes_unit / theme_tile_w, r.Height() * themes_unit / theme_tile_h));
-    const int sx = (theme_tile_w - r.Width() * themes_unit / scale) / 2 + (x - r.Left()) * themes_unit / scale;
+    const int shown = r.Width() * themes_unit / scale; // ce que la case montre de la largeur de la vignette
+    const int left = shown < theme_tile_w ? std::clamp(center - shown / 2, 0, theme_tile_w - shown) : (theme_tile_w - shown) / 2;
+    const int sx = left + (x - r.Left()) * themes_unit / scale;
     const int sy = (theme_tile_h - r.Height() * themes_unit / scale) / 2 + (y - r.Top()) * themes_unit / scale;
     const bool in = sx >= 0 && sx < theme_tile_w && sy >= 0 && sy < theme_tile_h;
     return in ? ThemesSource { int16_t(sx), int16_t(sy) } : ThemesSource { -1, -1 };
@@ -134,6 +141,7 @@ constexpr ThemesSource themes_source(Rect16 r, int x, int y) {
 static_assert(themes_source(Rect16(0, 0, theme_tile_w, theme_tile_h), theme_tile_w - 1, theme_tile_h - 1).x == theme_tile_w - 1);
 static_assert(themes_source(Rect16(0, 0, theme_tile_w / 2, theme_tile_h / 2), 0, 0).x == 0, "réduite de moitié : toute la vignette");
 static_assert(themes_source(Rect16(0, 0, theme_tile_w + 2 * style::gap, theme_tile_h), 0, 0).x == -1, "jamais agrandie : bord du thème");
+static_assert(themes_source(Rect16(0, 0, 60, theme_tile_h), 30, 0, 150).x == 150 && themes_source(Rect16(0, 0, 60, theme_tile_h), 59, 0, 210).x == theme_tile_w - 1, "autour du sujet, sans sortir de la vignette");
 
 /// Sans vignette (Classique, thème personnel qui n'en a pas) : le fond du thème, une carte, un trait de son accent
 constexpr Color themes_mock(Rect16 r, int x, int y, Color screen, Color surface, Color accent) {

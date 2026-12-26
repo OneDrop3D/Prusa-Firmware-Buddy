@@ -116,7 +116,7 @@ void DialogTextInput::screenEvent([[maybe_unused]] window_t *sender, GUI_event_t
 }
 
 void DialogTextInput::setup_ui() {
-    int16_t y = GuiDefaults::HeaderHeight + 8;
+    int16_t y = GetRect().Top() + 4; // OneDrop3D : dans le dialogue, sinon la consigne est refusée (window_t::RegisterSubWin)
 
     // Setup prompt text
     {

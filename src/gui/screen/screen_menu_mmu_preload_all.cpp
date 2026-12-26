@@ -56,16 +56,11 @@ WindowMenuMMUPreloadAll::WindowMenuMMUPreloadAll(window_t *parent, Rect16 rect)
 }
 
 int WindowMenuMMUPreloadAll::item_count() const {
-    // +1 for the return item
-    return 1 + filament_list.size();
+    return filament_list.size(); // OneDrop3D : pas de ligne « Retour », l'en-tête a déjà sa flèche
 }
 
 void WindowMenuMMUPreloadAll::setup_item(ItemVariant &variant, int index) {
-    if (index == 0) {
-        variant.emplace<MI_RETURN>();
-    } else {
-        variant.emplace<MI_FILAMENT>(filament_list[index - 1]);
-    }
+    variant.emplace<MI_FILAMENT>(filament_list[index]);
 }
 
 ScreenMenuMMUPreloadAll::ScreenMenuMMUPreloadAll()

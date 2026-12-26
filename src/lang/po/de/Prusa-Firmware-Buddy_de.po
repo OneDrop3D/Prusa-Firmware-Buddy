@@ -11648,10 +11648,6 @@ msgstr "Vibr. vs. ohne Filter"
 msgid "(estimated)"
 msgstr "(geschätzt)"
 
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "motors"
-msgstr "Motoren"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "%d h max"
 msgstr "max %d h"
@@ -11720,14 +11716,6 @@ msgstr "Drucklüfter-Anstieg:"
 msgid "Fan lead applied:"
 msgstr "Lüfter-Vorlauf angewandt:"
 
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "print fan"
-msgstr "Drucklüfter"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "lead"
-msgstr "Vorl."
-
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Measured"
 msgstr "Gemessen"
@@ -11780,10 +11768,6 @@ msgstr "Bei 250°C vs. Prusa:"
 msgid "Hysteresis:"
 msgstr "Hysterese:"
 
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "nozzle at 250°C"
-msgstr "Düse bei 250°C"
-
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Safe jump"
 msgstr "Sprung OK"
@@ -11831,14 +11815,6 @@ msgstr "Max. Filament-Beschl. je Spule, mm/s² (vorher):"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Line 0.45 x 0.2 mm, mm/s² (estimated):"
 msgstr "Linie 0,45 x 0,2 mm, mm/s² (geschätzt):"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "filament accel."
-msgstr "Filament-Beschl."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "lines"
-msgstr "Linien"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Pulley speed"
@@ -11934,10 +11910,6 @@ msgstr "Laden + Entladen (gemessen):"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Last speed without error:"
 msgstr "Letztes Tempo ohne Fehler:"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "MMU change"
-msgstr "MMU-Wechsel"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU speed:"
@@ -12215,10 +12187,6 @@ msgid "vs reference"
 msgstr "vs. Referenz"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "max accel."
-msgstr "max Beschl."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "A fan vibrates much more than its reference: imbalance or wear? Touch Fans."
 msgstr ""
@@ -12315,10 +12283,6 @@ msgstr "Vom Filter entferntes Ringing:"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "--: no filter on this axis, or no ringing even without it."
 msgstr "--: kein Filter auf dieser Achse, oder auch ohne ihn kein Ringing."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "filter removes"
-msgstr "Filter entfernt"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accelerometer:"
@@ -18323,3 +18287,7 @@ msgstr "Achse %c, Filter %3s"
 #: src/gui/MItem_tools.cpp src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ": "
 msgstr ": "
+
+#: src/gui/wizard/selftest_frame_axis.cpp
+msgid "Z axis"
+msgstr "Z-Achse"

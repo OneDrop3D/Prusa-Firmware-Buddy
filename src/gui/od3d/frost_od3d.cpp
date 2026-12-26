@@ -2,6 +2,7 @@
 /// Fermeture d'une fenêtre posée sur un écran (frost_od3d.hpp)
 #include "frost_od3d.hpp"
 #include "page_screen_od3d.hpp"
+#include "screen_progress_od3d.hpp"
 #include "style_od3d.hpp"
 
 #include <array>
@@ -28,9 +29,9 @@ namespace {
 
 void close() {
     screen_t *screen = Screens::Access()->Get();
-    // Un écran migré recompose lui-même la place de la fenêtre fermée (PageScreen::draw) ; ses cibles ne peignent rien :
-    // repeindre ici ses fenêtres effacerait la page
-    if (!screen || ui::PageScreen::is_current_page()) {
+    // Un écran migré recompose lui-même la place de la fenêtre fermée (PageScreen::draw, ScreenLoadUnload::draw) ; ses cibles ne
+    // peignent rien : repeindre ici ses fenêtres effacerait la page
+    if (!screen || ui::PageScreen::is_current_page() || Screens::Access()->IsScreenOpened<ScreenLoadUnload>()) {
         return;
     }
 

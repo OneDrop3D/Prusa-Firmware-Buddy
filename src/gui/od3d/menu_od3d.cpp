@@ -245,12 +245,23 @@ namespace {
         int selected; ///< MenuListBase::selected
         int pressed; ///< ligne sous le doigt, éclairée ; -1 : aucune
         bool icons; ///< au moins la moitié des lignes ont leur icône ; sinon aucune
+        bool partial; ///< une liste virtuelle : ses lignes hors de l'écran n'existent pas
         std::span<char> text; ///< le libellé d'une ligne éteinte avec sa raison, refait à chaque place
         const int16_t *text_w; ///< text_w de chaque ligne entière
     };
 
     IWindowMenuItem *item_of(const ListView &v, int place) {
         return place < v.count ? v.menu->item_at(v.first + place) : v.next;
+    }
+
+    /// La ligne prise de « Ordre des filaments » (screen_filaments_reorder.cpp), la seule d'une liste virtuelle à porter cette icône
+    bool is_taken(const ListView &v, const img::Resource *icon) {
+        return v.partial && icon == &img::move_16x16;
+    }
+
+    /// Une ligne éclairée : sous la molette, sous le doigt, ou prise (au doigt, le repère de la molette est éteint)
+    bool is_lit(const ListView &v, const IWindowMenuItem &item, int place) {
+        return knob_on(item) || place == v.pressed || is_taken(v, ItemAccess::icon(item));
     }
 
     bool section_at(IWindowMenu &menu, int index) {
@@ -307,8 +318,9 @@ namespace {
         } else if (icon == &img::folder_up_16x16) {
             icon = &img::arrow_left_16x16; // « ‹ Retour » : la flèche de l'en-tête
         }
-        if (!v.icons) {
-            icon = nullptr; // deux lignes décalées par leur icône au milieu des autres : les mots zigzaguaient
+        // Deux lignes décalées par leur icône au milieu des autres : les mots zigzaguaient. Une icône qui dit un état reste
+        if (!v.icons && !is_taken(v, icon) && std::ranges::find(img::spinner_16x16_stages, icon) == img::spinner_16x16_stages.end()) {
+            icon = nullptr;
         }
         const bool cut = place >= v.count; // sa valeur n'est pas peinte
         const Rect16 value = cut ? Rect16() : value_rect(*item, layout::list_row(v.rect, v.pitch, place), v.text_w[place]);
@@ -323,7 +335,7 @@ namespace {
             .edited = item->is_edited(),
             .selected = v.first + place == v.selected,
         };
-        out.state = { .focused = knob_on(*item) || place == v.pressed, .disabled = !item->IsEnabled() };
+        out.state = { .focused = is_lit(v, *item, place), .disabled = !item->IsEnabled() };
         const bool opens = place == 0 || section_at(*v.menu, v.first + place - 1);
         const bool closes = (place == v.count - 1 && !v.next) || section_at(*v.menu, v.first + place + 1);
         out.edge = ui::Edge(uint8_t(opens ? ui::Edge::first : ui::Edge::middle) | uint8_t(closes ? ui::Edge::last : ui::Edge::middle));
@@ -420,12 +432,19 @@ void MenuListBase::draw() {
     const uint8_t rows = count + (next ? 1 : 0);
     const bool all = IsInvalid() || menu.IsInvalid() || drawn_rows != rows;
 
+    const int total = menu.item_count();
     int own_icons = 0; // moins les lignes sans icône
-    for (int i = 0; i < menu.item_count(); ++i) {
+    bool partial = false;
+    for (int i = 0; i < total; ++i) {
         const IWindowMenuItem *item = menu.item_at(i); // nul hors de l'écran dans une liste virtuelle
+        partial |= !item;
         if (item && !MI_SECTION_BASE::is_section(*item)) {
             own_icons += ItemAccess::icon(*item) ? 1 : -1;
         }
+    }
+    if (!partial || total != icons_of) { // une liste virtuelle : décidé une fois, sinon les mots sautaient de côté au défilement
+        icons_of = total;
+        icons = own_icons >= 0;
     }
     std::array<char, 96> text; // un titre et une raison
     std::array<int16_t, max_rows> widths {};
@@ -433,8 +452,8 @@ void MenuListBase::draw() {
         const IWindowMenuItem *item = menu.item_at(first + place);
         widths[place] = item ? text_w(*item) : int16_t(-1);
     }
-    const ListView view { &menu, rect, pitch, first, count, next, selected, pressed, own_icons >= 0, text, widths.data() };
-    const ui::ListSpec spec { .rect = rect, .pitch = pitch, .places = rows, .count = menu.item_count(), .first = first, .shown = menu.max_items_on_screen_count(), .item = describe, .ctx = &view };
+    const ListView view { &menu, rect, pitch, first, count, next, selected, pressed, icons, partial, text, widths.data() };
+    const ui::ListSpec spec { .rect = rect, .pitch = pitch, .places = rows, .count = total, .first = first, .shown = menu.max_items_on_screen_count(), .item = describe, .ctx = &view };
 
     // La liste entière, ou les lignes changées (la molette : la ligne quittée et la ligne atteinte) ; une valeur seule : sa
     // place
@@ -444,7 +463,7 @@ void MenuListBase::draw() {
     uint16_t lit = 0, leaving = 0; // lignes éclairées ; lignes qui viennent de s'éteindre, en douceur
     for (int place = 0; place < rows; ++place) {
         const IWindowMenuItem *item = item_of(view, place);
-        const bool now = item && (knob_on(*item) || place == pressed);
+        const bool now = item && is_lit(view, *item, place);
         lit |= uint16_t(now << place);
         const bool wider = place < count && widths[place] != drawn_w[place]; // sa valeur a changé de largeur : le libellé aussi change de place
         if (all || !item || !(wider || (item->IsInvalid() && (item->IsIconInvalid() || item->IsLabelInvalid())))) {
@@ -517,6 +536,11 @@ void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param)
             list->SetFocus(); // une alerte venue sur une liste de choix l'a emporté : la molette repartait des onglets
         }
         if (const bool hidden = knob_marker::hidden(); hidden != std::exchange(knob_hidden, hidden)) { // un doigt se pose, ou la molette reprend
+            const int top = list->scroll_offset();
+            if (const auto focused = list->focused_item_index(); !hidden && focused && (*focused < top || *focused >= top + list->current_items_on_screen_count())) {
+                // Le doigt a fait défiler la liste : la molette repart d'une ligne qu'on voit. Le clic ouvrait celle hors de l'écran
+                list->move_focus_to_index(top, gui_event::FocusInEvent::Reason::forward_focus_chain);
+            }
             if (const auto focused = list->focused_item_index()) {
                 if (IWindowMenuItem *item = list->item_at(*focused)) {
                     item->Invalidate();

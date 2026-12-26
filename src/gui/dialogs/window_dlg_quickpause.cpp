@@ -10,15 +10,16 @@
 #include "marlin_server_shared.h"
 #include <buddy/filename_defs.hpp>
 #include <find_error.hpp>
+#include <gui/od3d/widgets_od3d.hpp> // OneDrop3D
 
 constexpr static const char *quick_pause_txt = find_error(ErrCode::CONNECT_QUICK_PAUSE).err_text;
 
 DialogQuickPause::DialogQuickPause(fsm::BaseData data)
-    : IDialogMarlin(GuiDefaults::RectScreenBody)
+    : IDialogMarlin(od3d::Header::below(GuiDefaults::RectScreenNoHeader)) // OneDrop3D : sous notre en-tête, et par-dessus nos onglets entiers
     , icon(this, GuiDefaults::MessageIconRect, &img::warning_48x48)
     , text(this, GuiDefaults::MessageTextRect, is_multiline::yes, is_closed_on_click_t::yes, _(quick_pause_txt))
     , gcode_name(this, Rect16(GuiDefaults::MsgBoxLayoutRect.Left(), 45, GuiDefaults::MsgBoxLayoutRect.Width(), 21))
-    , radio(this, GuiDefaults::GetButtonRect_AvoidFooter(GuiDefaults::RectScreenBody), GetEnumFromPhaseIndex<PhasesQuickPause>(data.GetPhase())) {
+    , radio(this, GuiDefaults::GetButtonRect(GuiDefaults::RectScreenNoHeader), GetEnumFromPhaseIndex<PhasesQuickPause>(data.GetPhase())) {
 
     const char *msg = nullptr;
     memcpy(&msg, (uint32_t *)data.GetData().data(), sizeof(uint32_t));

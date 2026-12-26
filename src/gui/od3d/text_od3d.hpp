@@ -274,15 +274,20 @@ inline char *split_first_sentence(char *s) {
 /// La plus petite largeur qui coupe s en autant de lignes que max : elles ont des longueurs proches, au lieu d'un mot seul sur la
 /// dernière (« Bobine 2 trop courte, » / « reste ~120 g »)
 constexpr int balanced(std::string_view s, int max, FontRole role = style::font_body) {
+    constexpr uint8_t too_narrow = UINT8_MAX;
     const auto lines = [s, role](int width) {
         uint8_t n = 0;
         for (size_t at = 0; at < s.size(); ++n) {
-            at = next_line(s, at, width, role).next;
+            const Line l = next_line(s, at, width, role);
+            if (l.width > width) {
+                return too_narrow; // un mot plus long que la ligne : seul, il tient toujours « en une ligne »
+            }
+            at = l.next;
         }
         return n;
     };
     constexpr int step = 4;
-    for (const uint8_t n = lines(max); max > step && lines(max - step) == n;) {
+    for (const uint8_t n = lines(max); n != too_narrow && max > step && lines(max - step) == n;) {
         max -= step;
     }
     return max;

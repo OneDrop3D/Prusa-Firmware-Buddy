@@ -28,7 +28,7 @@ static constexpr Rect16 ChangeableRect = { col_texts, top_of_changeable_area, Wi
 
 static constexpr uint8_t qr_size = 130;
 static constexpr Rect16 rect_phase_text = Rect16(col_texts, row_2, WizardDefaults::X_space, txt_h * 3);
-static constexpr Rect16 rect_text_side = Rect16(col_texts, row_2, WizardDefaults::X_space - qr_size - 5, txt_h * 3);
+static constexpr Rect16 rect_text_side = Rect16(col_texts, row_2, WizardDefaults::X_space - qr_size - 5, txt_h * 5); // OneDrop3D : 3 lignes coupaient la consigne
 static constexpr Rect16 rect_qr = Rect16(GuiDefaults::ScreenWidth - WizardDefaults::MarginRight - qr_size, top_of_changeable_area, qr_size, qr_size);
 static constexpr Rect16 rect_details = Rect16(col_texts, rect_qr.Bottom(), WizardDefaults::X_space, txt_h);
 static constexpr Rect16 rect_qr_link = Rect16(col_texts, rect_details.Bottom(), WizardDefaults::X_space, txt_h);

@@ -12,6 +12,7 @@
 #pragma once
 
 #include "canvas_od3d.hpp"
+#include "kept_focus_od3d.hpp"
 #include "motion_od3d.hpp"
 #include "ui_od3d.hpp"
 #include "why_od3d.hpp"
@@ -222,6 +223,10 @@ private:
 /// s'éteint et une liste finit de se peindre. Dessous, plus rien ne les redessinerait (« pourquoi la 3 est grise »)
 struct Uncovered {
     Uncovered();
+    ~Uncovered(); ///< la feuille n'est plus là : la molette revient où elle était, si l'écran ne l'a pas remise lui-même
+
+private:
+    KeptFocus kept;
 };
 
 /// Base d'une feuille (§3.6) : un dialogue dont le dessin est un flux. Sa zone est recomposée d'un seul flux : la page
@@ -235,6 +240,8 @@ public:
     ~Sheet();
     /// La feuille du dessus ; nullptr : aucune
     static const Sheet *open() { return top_sheet; }
+    /// Il faut toucher un de ses boutons : rien d'autre ne la ferme
+    bool must_answer() const { return must_answer_; }
 
 protected:
     Sheet(SheetSize size, Paint paint, const void *model, Paint under = nullptr, const void *under_model = nullptr);
@@ -243,6 +250,7 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
     Rect16 get_rect_for_touch() const override; ///< tout l'écran : un toucher au-dessus de la feuille arrive ici
     virtual void on_dismiss(); ///< par défaut : fermer
+    bool must_answer_ = false;
 
 private:
     static void compose(Canvas &c, const void *sheet);

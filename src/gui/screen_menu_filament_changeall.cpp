@@ -172,6 +172,7 @@ void MI_ApplyChanges::click(IWindowMenu &menu) {
 
 MenuMultiFilamentChange::MenuMultiFilamentChange(window_t *parent, const Rect16 &rect)
     : WindowMenu(parent, rect) {
+    container.Item<MI_RETURN>().hide(); // OneDrop3D : l'en-tête a déjà sa flèche
     BindContainer(container);
 }
 

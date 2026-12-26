@@ -320,6 +320,7 @@ struct SheetSpec {
     bool busy = false; ///< une opération en cours : l'anneau à la place du repère
     uint8_t spin = 0; ///< position de l'anneau (spinner::step_at)
     int8_t percent = -1; ///< 0 à 100 ; -1 : inconnu, l'anneau tourne
+    bool handle = true; ///< la poignée : la feuille se ferme sans répondre
 };
 /// Le repère de la feuille : l'icône du ton, ou l'anneau
 constexpr Rect16 sheet_mark(SheetSize s) {

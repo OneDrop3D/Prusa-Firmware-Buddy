@@ -46,19 +46,23 @@ namespace {
 
     /// Faux : un texte qui ne tiendrait pas dans notre police, que Prusa écrit dans la sienne
     bool paint(Rect16 rc, const string_view_utf8 &view, Font font, Color bg, Color fg, padding_ui8_t padding, text_flags flags, bool fill_rect) {
-        const bool several = bool(flags.multiline);
         const font_t &old = *resource_font(font);
         if (old.h > style::line_h(style::font_value)) {
             return false; // de grands chiffres : notre plus grande police n'a pas les lettres
         }
-        const bool title = old.h > style::line_h(style::font_title) && !several; // la plus haute des autres : un titre, sauf un long texte
-        Job j { .all = rc, .font = title ? style::font_title : style::font_body, .bg = bg, .fg = fg, .side = flags.align.Horizontal() };
+        Job j { .all = rc, .font = style::font_body, .bg = bg, .fg = fg, .side = flags.align.Horizontal() };
         if (view.copyToRAM(j.text.data(), j.text.size()) + 1 >= j.text.size()) {
             return false;
         }
         Rect16 in = rc;
         in.CutPadding(padding);
         const std::string_view s(j.text.data());
+        bool several = bool(flags.multiline);
+        // La plus haute des autres : un titre, même là où il pourrait prendre plusieurs lignes ; pas un long texte
+        if (old.h > style::line_h(style::font_title) && (!several || (s.find('\n') == s.npos && text::width(s, style::font_title) <= in.Width()))) {
+            j.font = style::font_title;
+            several = false;
+        }
         const int lh = style::line_h(j.font);
         j.count = several ? count_lines(s, in.Width(), j.font) : 1;
         int width = in.Width();
@@ -92,6 +96,12 @@ namespace {
 
 void take_prusa_texts() {
     render_text_hook = paint;
+}
+
+uint16_t prusa_text_width(const string_view_utf8 &text) {
+    std::array<char, 48> s;
+    text.copyToRAM(s.data(), s.size());
+    return uint16_t(text::width(s.data(), style::font_body));
 }
 
 } // namespace od3d

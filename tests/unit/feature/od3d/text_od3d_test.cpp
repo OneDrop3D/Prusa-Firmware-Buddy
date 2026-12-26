@@ -160,6 +160,16 @@ TEST_CASE("paragraphe : pas de coupure entre un nombre et son unité, ni avant �
     CHECK(mot.substr(0, next_line(mot, 0, as("Il reste 3 ")).end) == "Il reste 3"); // « bobines » n'est pas une unité
 }
 
+TEST_CASE("paragraphe : lignes de longueurs proches, jamais plus étroites que leur plus long mot") {
+    using od3d::text::balanced;
+    CHECK(balanced("Recommencez.", 400) >= as("Recommencez.")); // seul, il disparaissait (26/12)
+    CHECK(balanced("Fichier_sans_espace", as("Fichier")) == as("Fichier")); // plus long que la place : elle ne bouge pas
+    const char *deux = "Bobine 2 trop courte, reste 120 g";
+    const int max = as("Bobine 2 trop courte, reste"), width = balanced(deux, max);
+    CHECK(width < max);
+    CHECK(wrapped(deux, width) == "Bobine 2 trop\ncourte, reste 120 g");
+}
+
 TEST_CASE("paragraphe : next_line donne les lignes sans toucher au texte") {
     constexpr std::string_view s = "Chargez la bobine puis Continuer";
     using od3d::text::next_line;

@@ -6,6 +6,7 @@
 #include "perf_od3d.hpp"
 
 #include <algorithm>
+#include <DialogHandler.hpp>
 #include <display.hpp>
 #include <feature/od3d/ui_sounds_od3d.hpp>
 #include <gui_invalidate.hpp>
@@ -465,7 +466,7 @@ void PageScreen::draw() {
     // Un dessin entier passe sous les dialogues, qui se repeignent ensuite ; sinon ce qui les coupe attend
     Rect16 dialogs;
     for (window_t *w = GetFirstDialog(); w && !whole; w = w->GetNext()) {
-        if (w->IsVisible()) {
+        if (w->HasVisibleFlag()) { // aussi une alerte sous une feuille : elle est encore à l'écran
             dialogs += w->GetRect();
         }
     }
@@ -552,6 +553,19 @@ Uncovered::Uncovered() {
     Targets::release();
     MenuListBase::release();
     Screens::Access()->Draw();
+}
+
+Uncovered::~Uncovered() {
+    if (!window_t::GetFocusedWindow() && kept.window) {
+        kept.window->SetFocus();
+    }
+    screen_t *const screen = Screens::Access()->Get();
+    if (window_t::GetFocusedWindow() || !screen || screen->HasDialog()) {
+        return;
+    }
+    if (window_t *const first = screen->GetFirstEnabledSubWin()) { // disparue ou éteinte entre-temps : comme à l'ouverture de l'écran (ScreenHandler)
+        first->SetFocus();
+    }
 }
 
 Sheet::Sheet(SheetSize size, Paint paint, const void *model, Paint under, const void *under_model)
@@ -658,7 +672,8 @@ namespace {
         if (w && ui::Sheet::open()) {
             return w->GetParent() == ui::Sheet::open();
         }
-        return w && (MenuListBase::owns(w) || (ui::PageScreen::is_current_page() && !Screens::Access()->Get()->HasDialog()));
+        // Une liste sous une alerte de Prusa : la molette va à l'alerte, dont le bouton est déjà éclairé
+        return w && ((MenuListBase::owns(w) && !DialogHandler::Access().IsOpen()) || (ui::PageScreen::is_current_page() && !Screens::Access()->Get()->HasDialog()));
     }
 
     /// L'élément qui a le focus se redessine avec ou sans repère : il croit le prendre ou le perdre, et le garde

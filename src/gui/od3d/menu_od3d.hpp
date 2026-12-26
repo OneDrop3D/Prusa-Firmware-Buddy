@@ -131,6 +131,8 @@ private:
     std::array<int16_t, max_rows> drawn_w {}; ///< la largeur de leurs valeurs au dernier dessin (text_w)
     int8_t finger_slot = -1; ///< ligne sous le doigt au LOOP d'avant
     bool knob_hidden; ///< le repère de la molette au LOOP d'avant (knob_marker_od3d.hpp)
+    bool icons = false; ///< la place des icônes est réservée
+    int icons_of = -1; ///< pour une liste de tant de lignes
     static inline MenuListBase *top_list = nullptr;
     MenuListBase *below; ///< la liste d'avant, sous elle (un choix ouvert depuis une liste)
 };

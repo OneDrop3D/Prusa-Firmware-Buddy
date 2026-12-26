@@ -32,6 +32,7 @@ namespace {
                 zones[i].Hide();
             }
             zones[first].SetFocus();
+            must_answer_ = model.must_answer(); // comme chez Prusa
         }
 
         int8_t answer = -1; ///< le bouton touché ; -1 : aucun
@@ -59,7 +60,7 @@ namespace {
         }
 
         void on_dismiss() override {
-            if (!model.message || model.count == 1) { // plusieurs réponses : comme chez Prusa, il en faut une
+            if (!must_answer()) {
                 ui::Sheet::on_dismiss();
             }
         }
@@ -77,7 +78,7 @@ namespace {
     int8_t ask(ConfirmModel &model, uint8_t first, const stdext::inplace_function<void()> *loop = nullptr) {
         // L'appui long d'un écran (« Déplacer Z », la veille pendant l'impression) : ici, il ferme la feuille, sauf s'il faut choisir
         const auto old_long_press = gui::knob::GetLongPressScreenAction();
-        gui::knob::RegisterLongPressScreenAction(model.message && model.count > 1 ? +[] {} : +[] { Screens::Access()->close_dialog(); });
+        gui::knob::RegisterLongPressScreenAction(model.must_answer() ? +[] {} : +[] { Screens::Access()->close_dialog(); });
         int8_t answer;
         {
             ConfirmSheet sheet(model, first);
@@ -132,8 +133,12 @@ std::optional<Response> message(const MsgBoxBuilder &box) {
     if (!model.fit()) {
         return std::nullopt;
     }
+    std::array<std::array<char, 32>, 3> labels; // « ABANDONNER » chez Prusa, « Abandonner » comme les autres boutons
+    static_assert(std::tuple_size_v<decltype(labels)> == std::tuple_size_v<decltype(model.buttons)>);
     for (uint8_t i = 0; i < n; ++i) {
-        model.buttons[i] = ui::tr(op_status::response_text(box.responses[i]));
+        _(op_status::response_text(box.responses[i])).copyToRAM(labels[i].data(), labels[i].size());
+        text::title_case(labels[i].data());
+        model.buttons[i] = ui::raw(labels[i].data());
     }
     // Un seul bouton : comme nos feuilles, elle s'efface aussi quand une machine de Prusa ouvre son écran
     const int8_t answer = ask(model, std::min<uint8_t>(uint8_t(box.default_button), n - 1), n > 1 || box.loop_callback ? &box.loop_callback : nullptr);

@@ -474,13 +474,13 @@ msgid ""
 "Are you sure you want to overwrite the encryption key? Previously encrypted "
 "G-Codes for this printer won't work."
 msgstr ""
-"Êtes-vous sur de vouloir écraser la clé de chiffrement ? Les G-codes "
-"précédemment cryptés pour cette imprimante ne fonctionneront pas."
+"Êtes-vous sûr de vouloir écraser la clé de chiffrement ? Les G-codes déjà "
+"chiffrés pour cette imprimante ne marcheront plus."
 
 #: src/feature/door_sensor_calibration/screen_door_sensor_calibration.cpp:21
 msgid "Are you sure you want to skip the door sensor calibration for now?"
 msgstr ""
-"Êtes-vous sur de vouloir ignorer la calibration du capteur de porte pour le "
+"Êtes-vous sûr de vouloir ignorer la calibration du capteur de porte pour le "
 "moment ?"
 
 #: src/gui/MItem_hardware.cpp:242 src/gui/screen_menu_e2ee.cpp:66
@@ -1767,7 +1767,7 @@ msgstr "Assombrir aussi l'écran"
 
 #: src/gui/MItem_tools.cpp:1051
 msgid "Display Refresh Speed"
-msgstr "Vitesse de rafraîchissement de l'écran"
+msgstr "Vitesse d'affichage"
 
 #: tmp_error_headers/error_list.hpp:842
 msgid ""
@@ -2801,7 +2801,7 @@ msgstr "Réglage des capteurs de filament"
 #: src/common/tool_index.cpp:220
 #, c-format
 msgid "Filament Slot %i"
-msgstr "Emplacement de filament %i"
+msgstr "Bobine %i"
 
 #: src/feature/compatibility_checks/filament_compatibility.cpp:31
 msgid "Filament abrasive"
@@ -3253,7 +3253,7 @@ msgstr "Pied de page"
 
 #: src/gui/MItem_tools.cpp:781
 msgid "For Filament Change, Preheat"
-msgstr "Préchauffe au changement de filament"
+msgstr "Chauffe au changement"
 
 #: src/gui/screen/screen_menu_internal_storage.cpp:82
 msgid "Format Internal Storage"
@@ -3442,9 +3442,8 @@ msgid ""
 "G-Code transfer running too slow. Check your network for issues or use "
 "different USB drive. Press Continue to resume printing."
 msgstr ""
-"Le transfert du G-code est trop lent. Vérifiez votre réseau pour détecter "
-"tout problème ou utilisez une clé USB différente. Appuyez sur Continuer pour"
-" reprendre l'impression."
+"Le G-code arrive trop lentement. Vérifiez votre réseau, ou essayez une autre"
+" clé USB. Touchez le bouton pour reprendre l'impression."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:72
 msgid "G-Code version mismatch"
@@ -3760,7 +3759,7 @@ msgstr ""
 #: src/gui/wizard/screen_heaters_selftest.cpp:66
 #: src/gui/wizard/selftest_frame_temp.cpp:62
 msgid "Heatbed heater check"
-msgstr "Test chauf. plateau"
+msgstr "Chauffe du plateau"
 
 #: tmp_error_headers/error_list.hpp:534
 #, c-format
@@ -3876,7 +3875,7 @@ msgstr "Tension de l'élément de chauffe"
 #: src/gui/wizard/screen_heaters_selftest.cpp:68
 #: src/gui/wizard/selftest_frame_temp.cpp:64
 msgid "Heater testing"
-msgstr "Test chauf."
+msgstr "Test de chauffe"
 
 #: src/gui/wizard/selftest_result_heaters.cpp:12
 msgid "Heaters check"
@@ -5803,7 +5802,7 @@ msgstr ""
 #: src/gui/wizard/screen_heaters_selftest.cpp:65
 #: src/gui/wizard/selftest_frame_temp.cpp:61
 msgid "Nozzle heater check"
-msgstr "Test chauf. buse"
+msgstr "Chauffe de la buse"
 
 #: src/gui/wizard/screen_heaters_selftest.cpp:145
 msgid "Nozzle heater test failed."
@@ -6312,7 +6311,7 @@ msgstr "Calibration du Pas à pas en phase"
 
 #: src/gui/screen_phase_stepping_calibration.cpp:211
 msgid "Phase stepping calibration completed"
-msgstr "Calibration du pas à pas en phase terminé"
+msgstr "Calibration du pas à pas en phase terminée"
 
 #: src/gui/screen_phase_stepping_calibration.cpp:287
 msgid "Phase stepping defaults have been successfully restored."
@@ -7016,7 +7015,7 @@ msgstr "Recalibration de l'origine. Cela peut prendre un certain temps."
 
 #: tmp_error_headers/error_list.hpp:1310 tmp_error_headers/error_list.hpp:1317
 msgid "Recommendation"
-msgstr "Recomm."
+msgstr "Conseil"
 
 #. %c is the axis letter ('X' or 'Y')
 #: src/gui/screen_input_shaper_calibration.cpp:161
@@ -7231,7 +7230,8 @@ msgstr "Reprise des températures"
 
 #: src/gui/screen/dialog_safety_timer.cpp:14
 msgid "Resuming to print temperatures after safety timer timeout."
-msgstr "Reprise des températures après timeout de sécurité."
+msgstr ""
+"La buse et le plateau remontent en température après l'arrêt de sécurité."
 
 #: src/gui/ScreenPrintingModel.cpp:52
 msgid "Resuming..."
@@ -8895,7 +8895,7 @@ msgstr "Fuseau horaire (heures)"
 
 #: src/gui/MItem_tools.cpp:479
 msgid "Time Zone Minute Offset"
-msgstr "Fuseau horaire (minutes)"
+msgstr "Fuseau (minutes)"
 
 #: src/gui/MItem_tools.hpp:281
 msgid "Time Zone Summertime"
@@ -11370,10 +11370,6 @@ msgstr "Vibrations avec filtre"
 msgid "(estimated)"
 msgstr "(estimé)"
 
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "motors"
-msgstr "moteurs"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "%d h max"
 msgstr "%d h max"
@@ -11435,14 +11431,6 @@ msgstr "Montée du ventilateur :"
 msgid "Fan lead applied:"
 msgstr "Ventilation anticipée appliquée :"
 
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "print fan"
-msgstr "ventilateur"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "lead"
-msgstr "anticipation"
-
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Measured"
 msgstr "Mesurée"
@@ -11493,10 +11481,6 @@ msgstr "À 250 °C, écart avec Prusa :"
 msgid "Hysteresis:"
 msgstr "Hystérésis :"
 
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "nozzle at 250°C"
-msgstr "buse à 250 °C"
-
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Safe jump"
 msgstr "Saut sûr"
@@ -11540,14 +11524,6 @@ msgstr "Accél. max du filament par bobine, mm/s² (avant) :"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Line 0.45 x 0.2 mm, mm/s² (estimated):"
 msgstr "Ligne 0.45 x 0.2 mm, mm/s² (estimé) :"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "filament accel."
-msgstr "accél. filament"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "lines"
-msgstr "lignes"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Pulley speed"
@@ -11639,10 +11615,6 @@ msgstr "Chargement + déchargement (mesuré) :"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Last speed without error:"
 msgstr "Dernière vitesse sans erreur :"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "MMU change"
-msgstr "changement MMU"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU speed:"
@@ -11915,10 +11887,6 @@ msgid "vs reference"
 msgstr "face à la référence"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "max accel."
-msgstr "accél. max"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "A fan vibrates much more than its reference: imbalance or wear? Touch Fans."
 msgstr "Un ventilateur vibre bien plus que sa référence : balourd ou usure ? Touchez Ventilateurs."
 
@@ -11993,10 +11961,6 @@ msgstr "Vibrations retirées par le filtre :"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "--: no filter on this axis, or no ringing even without it."
 msgstr "-- : pas de filtre sur cet axe, ou pas de vibrations même sans lui."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "filter removes"
-msgstr "le filtre retire"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accelerometer:"
@@ -14910,7 +14874,7 @@ msgid ""
 "Bed hold (Z motor)\n"
 "Lower: quieter. Released: it drops"
 msgstr ""
-"Tenue du plateau (moteur Z)\n"
+"Tenue du plateau\n"
 "Bas : calme. Coupé : il descend"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
@@ -17888,3 +17852,7 @@ msgstr "Axe %c, filtre %3s"
 #: src/gui/MItem_tools.cpp src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ": "
 msgstr " : "
+
+#: src/gui/wizard/selftest_frame_axis.cpp
+msgid "Z axis"
+msgstr "Axe Z"

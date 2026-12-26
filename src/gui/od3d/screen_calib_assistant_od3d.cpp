@@ -1298,50 +1298,32 @@ namespace {
             return;
         }
         _("Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers.").copyToRAM(format, sizeof(format));
+        text::split_first_sentence(format); // le compte en titre de la feuille
         w.add(format, ok, failed, skipped);
-        bool first = true;
-        const auto next = [&](const char *msgid) {
-            w.add(first ? "\n" : ", ");
-            first = false;
-            w.text(msgid);
-        };
         const auto done = [&](Test t) {
             return (flow.started & test_bit(t)) && assistant::result(t) == Result::ok;
         };
-        if (const auto &a = assistant::numbers_after(Test::input_shaper); done(Test::input_shaper) && a[4] != none && a[5] != none) {
-            next(N_("Vibrations vs no filter"));
+        // Les gains qui se voient à l'impression, un par ligne ; le reste est dans chaque test. Après un échec, sa raison seulement :
+        // tout ensemble ne tenait pas dans la feuille (26/12)
+        const auto gained = [&](Test t) { return !failed && done(t); };
+        const auto line = [&](Test t) {
+            w.add("\n");
+            w.text(naming(t).title);
+            w.text(N_(": "));
+        };
+        if (const auto &a = assistant::numbers_after(Test::input_shaper); gained(Test::input_shaper) && a[4] != none && a[5] != none) {
+            w.add("\n");
+            w.text(N_("Vibrations vs no filter"));
             w.add(" X %+d %%, Y %+d %% ", -int(a[4]), -int(a[5]));
             w.text(N_("(estimated)"));
         }
-        if (const auto &a = assistant::numbers_after(Test::phase_stepping); done(Test::phase_stepping) && a[0] != none) {
-            next(N_("motors"));
-            w.add(" X -%d %%, Y -%d %%", int(a[0]), int(a[1] == none ? 0 : a[1]));
-        }
-        if (const auto &a = assistant::numbers_after(Test::fan_response); done(Test::fan_response) && a[0] != none) {
-            next(N_("print fan"));
-            w.add(" %.2f s, ", a[0] / 1000.0);
-            w.text(N_("lead"));
-            if (a[1] == 0) {
-                w.add(" ");
-                w.text(N_("Off")); // comme le détail et l'écran du ventilateur
-            } else {
-                w.add(" %.1f s", a[1] / 10.0);
-            }
-        }
-        if (const auto &a = assistant::numbers_after(Test::accel_limit); done(Test::accel_limit) && (a[0] != none || a[1] != none)) {
-            next(N_("max accel."));
+        if (const auto &a = assistant::numbers_after(Test::accel_limit); gained(Test::accel_limit) && (a[0] != none || a[1] != none)) {
+            line(Test::accel_limit);
             for (uint8_t i = 0; i < 2; ++i) { // CALIB-15 : « -- » comme le détail, jamais la limite M201 déjà réglée
-                w.add(i ? ", %c " : " %c ", "XY"[i]);
+                w.add(i ? ", %c " : "%c ", "XY"[i]);
                 w.scaled(a[i], 1);
             }
             w.add(" mm/s\xC2\xB2");
-        }
-        if (const auto &a = assistant::numbers_after(Test::shaper_check); done(Test::shaper_check) && (a[0] != none || a[1] != none)) {
-            next(N_("filter removes"));
-            for (uint8_t i = 0; i < 2; ++i) {
-                w.add(i ? ", %c " : " %c ", "XY"[i]);
-                w.scaled(a[i], 1, " %");
-            }
         }
         // Pose de l'accéléromètre, vérification du filtre : la raison d'un échec, jamais un « échec » seul
         if ((flow.started & test_bit(Test::accel_mount)) && assistant::result(Test::accel_mount) == Result::failed) {
@@ -1392,10 +1374,6 @@ namespace {
             w.add("\n");
             w.text(N_("A fan vibrates much more than its reference: imbalance or wear? Touch Fans."));
         }
-        if (const auto &a = assistant::numbers_after(Test::nozzle_expansion); done(Test::nozzle_expansion) && a[2] != none) {
-            next(N_("nozzle at 250\xC2\xB0""C"));
-            w.add(" %+.1f \xC2\xB5m", a[2] / 10.0);
-        }
         // MMU muet pendant la série (flash par l'USB avant...) : ses tests sont reportés, pas en échec
         if (const int later = std::popcount(assistant::postponed() & flow.started & still_to_do()); later > 0) { // CALIB-13
             char line[96];
@@ -1409,8 +1387,8 @@ namespace {
             w.label(N_("Expansion:"));
             w.text(nozzle_expansion_result_text(nozzle_expansion::status()));
         }
-        if (done(Test::e_jump)) {
-            // L'emplacement qui gagne le plus : F avant → après, et la ligne 0,45 × 0,2 permise (calculée)
+        if (gained(Test::e_jump)) {
+            // L'emplacement qui gagne le plus : F avant → après
             const auto &a = assistant::numbers_after(Test::e_jump);
             const auto &b = assistant::numbers_before(Test::e_jump);
             // Seuls les emplacements que la série a changés comptent : le plus grand écart, pas la plus grande valeur
@@ -1424,18 +1402,14 @@ namespace {
                 }
             }
             if (gain > 0) {
-                const int before = b[best];
-                next(N_("filament accel."));
-                w.add(" %d->%d mm/s\xC2\xB2, ", before, int(a[best]));
-                w.text(N_("lines"));
-                w.add(" %ld->%ld mm/s\xC2\xB2 ", std::lround(e_jump::line_accel(float(before))), std::lround(e_jump::line_accel(float(a[best]))));
-                w.text(N_("(estimated)"));
+                line(Test::e_jump);
+                w.add("%d->%d mm/s\xC2\xB2", int(b[best]), int(a[best]));
             }
         }
         // Vitesse de la poulie du MMU (N4) : gain mesuré d'un changement d'outil
-        if (const auto &a = assistant::numbers_after(Test::mmu_speed); done(Test::mmu_speed) && a[1] != none && a[2] != none && a[2] < a[1]) {
-            next(N_("MMU change"));
-            w.add(" %+.1f s", (a[2] - a[1]) / 10.0);
+        if (const auto &a = assistant::numbers_after(Test::mmu_speed); gained(Test::mmu_speed) && a[1] != none && a[2] != none && a[2] < a[1]) {
+            line(Test::mmu_speed);
+            w.add("%+.1f s", (a[2] - a[1]) / 10.0);
         }
         if ((flow.started & test_bit(Test::mmu_speed)) && assistant::result(Test::mmu_speed) == Result::failed) {
             if (const char *why = mmu_speed_result_text(mmu_speed::last().result)) {

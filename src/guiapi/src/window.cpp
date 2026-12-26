@@ -7,6 +7,7 @@
 #include "display.hpp"
 #include "marlin_client.hpp"
 #include "knob_event.hpp"
+#include <gui/od3d/kept_focus_od3d.hpp> // OneDrop3D
 #include <gui/od3d/style_od3d.hpp> // OneDrop3D
 
 bool window_t::IsVisible() const { return flags.visible && !flags.hidden_behind_dialog; }
@@ -206,6 +207,7 @@ window_t::window_t(window_t *parent, Rect16 rect, win_type_t type, is_closed_on_
 }
 
 window_t::~window_t() {
+    od3d::KeptFocus::forget(this); // OneDrop3D
     if (GetFocusedWindow() == this) {
         focused_ptr = nullptr;
     }

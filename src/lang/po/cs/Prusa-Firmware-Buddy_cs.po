@@ -11339,10 +11339,6 @@ msgstr "Vibrace vs bez filtru"
 msgid "(estimated)"
 msgstr "(odhad)"
 
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "motors"
-msgstr "motory"
-
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "%d h max"
 msgstr "max %d h"
@@ -11410,14 +11406,6 @@ msgstr "Náběh vent. tisku:"
 msgid "Fan lead applied:"
 msgstr "Použitý předstih:"
 
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "print fan"
-msgstr "vent. tisku"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "lead"
-msgstr "předstih"
-
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Measured"
 msgstr "Měřeno"
@@ -11470,10 +11458,6 @@ msgstr "Při 250°C vs Prusa:"
 msgid "Hysteresis:"
 msgstr "Hystereze:"
 
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "nozzle at 250°C"
-msgstr "tryska 250°C"
-
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Safe jump"
 msgstr "Max skok"
@@ -11521,14 +11505,6 @@ msgstr "Max. akcel. fil. na cívku, mm/s² (před):"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Line 0.45 x 0.2 mm, mm/s² (estimated):"
 msgstr "Čára 0.45 x 0.2 mm, mm/s² (odhad):"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "filament accel."
-msgstr "akcel. fil."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "lines"
-msgstr "čáry"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Pulley speed"
@@ -11625,10 +11601,6 @@ msgstr "Cyklus zavedení + vyjmutí (měřeno):"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Last speed without error:"
 msgstr "Poslední rychlost bez chyby:"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "MMU change"
-msgstr "výměna filamentu"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU speed:"
@@ -11903,10 +11875,6 @@ msgid "vs reference"
 msgstr "vs reference"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "max accel."
-msgstr "max akcel."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "A fan vibrates much more than its reference: imbalance or wear? Touch Fans."
 msgstr ""
@@ -12001,10 +11969,6 @@ msgstr "Zvlnění odstraněné filtrem:"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "--: no filter on this axis, or no ringing even without it."
 msgstr "--: na této ose není filtr, nebo ani bez něj není zvlnění."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "filter removes"
-msgstr "filtr odstraní"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Accelerometer:"
@@ -17984,3 +17948,7 @@ msgstr "Osa %c, filtr %3s"
 #: src/gui/MItem_tools.cpp src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ": "
 msgstr ": "
+
+#: src/gui/wizard/selftest_frame_axis.cpp
+msgid "Z axis"
+msgstr "Osa Z"

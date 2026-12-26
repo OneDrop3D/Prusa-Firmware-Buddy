@@ -8,6 +8,7 @@
 #include "cmath_ext.h"
 #include "display_helper.h"
 #include "gui_time.hpp"
+#include <gui/od3d/prusa_text_od3d.hpp> // OneDrop3D
 
 namespace {
 std::optional<PhysicalToolIndex> physical_tool_override_;
@@ -71,7 +72,7 @@ void IFooterItem::windowEvent(window_t *sender, GUI_event_t event, void *param) 
 }
 
 Rect16::Width_t IFooterItem::TextWidth(const string_view_utf8 &text) {
-    return calculate_text_size(text, GuiDefaults::FooterFont, is_multiline::no).w;
+    return od3d::prusa_text_width(text); // OneDrop3D : dans notre police, celle où il est peint
 }
 
 IFooterIconText::IFooterIconText(window_t *parent, const img::Resource *icon, Rect16::W_t width)
@@ -81,7 +82,7 @@ IFooterIconText::IFooterIconText(window_t *parent, const img::Resource *icon, Re
 }
 
 Rect16::Width_t IFooterIconText::MeasureTextWidth(const string_view_utf8 &text) {
-    return calculate_text_size(text, GuiDefaults::FooterFont, is_multiline::no).w;
+    return od3d::prusa_text_width(text); // OneDrop3D : dans notre police, celle où il est peint
 }
 
 FooterIconText_IntVal::FooterIconText_IntVal(window_t *parent, const img::Resource *icon,

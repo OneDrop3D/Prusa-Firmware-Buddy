@@ -47,10 +47,7 @@ namespace {
     };
 
     Response show_msg_box(const string_view_utf8 &msg, PhaseResponses responses, size_t default_button = 0) {
-        MsgBoxBase msgbox(GuiDefaults::DialogFrameRect, responses, default_button, msg, is_multiline::yes);
-        msgbox.set_text_alignment(Align_t::Center());
-        Screens::Access()->gui_loop_until_dialog_closed();
-        return msgbox.GetResult();
+        return MsgBoxQuestion(msg, responses, default_button); // OneDrop3D : dans notre feuille
     }
 
     void disconnect_virtual_tool(VirtualToolIndex virtual_tool) {
@@ -945,7 +942,7 @@ void FrameToolMapping::update_status_text(ShowGuide show_guide) {
                     sb.append_std_string_view(tool.compact_display_name()); //
                 });
 
-            sb.append_string(": ");
+            sb.append_string_view(_(": ")); // OneDrop3D : l'espace du français
             sb.append_string_view(_(failed_check->meta->title));
 
             // Force update even though the reader has the same ref

@@ -510,6 +510,8 @@ void ScreenMenuSTSWizard::windowEvent(window_t *sender, GUI_event_t event, void 
             return;
         }
 
+        draw_enabled = true; // OneDrop3D : la liste reprend la place du visage, sous la feuille suivante
+
         // Now show always, bed heater selftest can fail if there is no sheet on the bed
         MsgBoxInfo(_("Before you continue, make sure the print sheet is installed on the heatbed."), Responses_Ok);
 

@@ -55,6 +55,7 @@ struct ConfirmModel {
     std::array<ui::Text, 3> buttons { ui::tr(N_("Yes")), ui::tr(N_("No")) }; ///< leurs mots ; le 1er agit
     uint8_t count = 2;
     bool message = false; ///< un message : son 1er bouton n'est jamais rouge
+    bool must_answer() const { return message && count > 1; } ///< comme chez Prusa : seul un bouton la ferme
     uint8_t focus = ui::no_focus; ///< le bouton de la molette
     uint8_t body = 0; ///< fit() : où commence l'explication dans text, après le titre et son '\0' ; 0 : pas de titre
     uint16_t width = 0; ///< fit() : largeur de ses lignes, de longueurs proches (pas un mot seul en bas)

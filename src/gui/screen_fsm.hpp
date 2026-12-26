@@ -128,7 +128,7 @@ class DialogFSM : public WindowFSM<IDialogMarlin, 1124> {
 
 public:
     DialogFSM(fsm::BaseData data)
-        : WindowFSM(GuiDefaults::RectScreenNoHeader, GuiDefaults::RectScreenNoHeader) {
+        : WindowFSM(od3d::Header::below(GuiDefaults::RectScreenNoHeader), od3d::Header::below(GuiDefaults::RectScreenNoHeader)) { // OneDrop3D : sous notre en-tête
         fsm_base_data = data;
     }
 };

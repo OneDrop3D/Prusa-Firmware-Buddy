@@ -44,7 +44,7 @@ bool ConfirmModel::fit() {
 
 void draw_confirm(ui::Canvas &c, const ConfirmModel &m) {
     const ui::SheetSize s = m.size;
-    ui::sheet(c, s, {});
+    ui::sheet(c, s, { .handle = !m.must_answer() });
     ui::tone_icon(c, point_i16_t { ui::sheet_mark(s).Left(), ui::sheet_mark(s).Top() }, m.tone);
     const Rect16 r = confirm_text(s);
     if (m.body) {

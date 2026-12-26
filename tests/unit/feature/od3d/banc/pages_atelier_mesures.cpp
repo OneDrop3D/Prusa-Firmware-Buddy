@@ -86,7 +86,7 @@ MmuSpeedModel example_speed(bool running) {
         say(m.note, N_("Preload the spool first. The MMU speeds up, then keeps the fastest speed without error, minus one step (~4 min)."));
     }
     m.busy = running;
-    say(m.slot, N_("Slot %i"), 2);
+    say(m.slot, N_("Slot %d"), 2);
     m.enabled = { true, !running, !running };
     m.chrome.focus = MmuSpeedModel::tag_action;
     return m;

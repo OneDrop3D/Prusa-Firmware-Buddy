@@ -1084,7 +1084,7 @@ void Header::refresh(bool all) {
     ui::HeaderParts p = parts();
     const uint32_t now = ticks_ms();
 
-    if (const bool covered = view.GetParent() == Screens::Access()->Get() && Screens::Access()->Get()->HasDialog() && !ui::Sheet::open(); covered != ch.covered) {
+    if (const bool covered = view.GetParent() == Screens::Access()->Get() && Screens::Access()->Get()->HasDialog() && (!ui::Sheet::open() || ui::Sheet::open()->must_answer()); covered != ch.covered) {
         ch.covered = covered;
         view.mark(view.GetRect());
     }

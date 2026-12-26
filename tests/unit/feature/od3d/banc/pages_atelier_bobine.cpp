@@ -50,7 +50,7 @@ ui::Chrome chrome_of(ui::Text title) {
 ChangeSpoolModel example_change(uint8_t step) {
     using M = ChangeSpoolModel;
     static std::array<char, 24> header;
-    say(header, N_("Slot %i"), 2);
+    say(header, N_("Slot %d"), 2);
     ChangeSpoolModel m { .chrome = chrome_of(ui::raw(header.data())), .step = step, .slot = 1 };
     m.steps = { {
         { ui::tr(N_("1 \xC2\xB7 Remove")), step == 1 ? Mark::current : Mark::done },
@@ -118,7 +118,7 @@ void change_page(ui::Canvas &c, const ChangeSpoolModel &m) {
 
 SpoolUsageModel example_usage(bool low) {
     static std::array<char, 24> header;
-    say(header, N_("Slot %i"), 3);
+    say(header, N_("Slot %d"), 3);
     SpoolUsageModel m { .chrome = chrome_of(ui::raw(header.data())), .look = { Color::from_raw(0x2F6FD6), uint8_t(low ? 10 : 52) }, .low = low }; // style: teinte de bobine d'exemple
     set(m.weight, low ? "119 g" : "523 g");
     set(m.detail, low ? "~39 m \xC2\xB7 12 %" : "~175 m \xC2\xB7 52 %");

@@ -6,6 +6,12 @@
 #include <stdio.h>
 #include <stdint.h>
 
+/// OneDrop3D: the short texts already read in the files are kept in RAM (string_view_utf8.cpp)
+namespace od3d::texts {
+bool is_kept(FILE *file, uint32_t offset);
+void forget(); ///< a file is opened again
+} // namespace od3d::texts
+
 class gettext_hash_table {
 public:
     gettext_hash_table() = default;

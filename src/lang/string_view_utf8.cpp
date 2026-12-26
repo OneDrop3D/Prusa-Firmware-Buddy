@@ -1,4 +1,5 @@
 #include "string_view_utf8.hpp"
+#include "gettext_string_hash.hpp"
 #include "texts_od3d.hpp"
 
 #include <stdarg.h>
@@ -22,16 +23,46 @@ unichar string_view_utf8::getFirstUtf8Char() const {
     return reader.getUtf8Char();
 }
 
+namespace {
+/// OneDrop3D: the short texts of the files, once read: the same pages come back (gettext_string_hash.hpp)
+struct Kept {
+    FILE *file;
+    uint32_t offset;
+    char text[16];
+} kept_texts[64];
+
+Kept &kept_text(uint32_t offset) { return kept_texts[offset * 2654435761u >> 26]; }
+} // namespace
+
+bool od3d::texts::is_kept(FILE *file, uint32_t offset) {
+    const Kept &kept = kept_text(offset);
+    return kept.file == file && kept.offset == offset;
+}
+
+void od3d::texts::forget() {
+    memset(kept_texts, 0, sizeof(kept_texts));
+}
+
 string_view_utf8 string_view_utf8::loaded(char *dst, size_t size) const {
     if (type() != Type::file_string) {
         return *this;
     }
     FILE *file = reinterpret_cast<FILE *>(magical_value);
     const od3d::texts::FileLock lock(file);
+    Kept &kept = kept_text(file_offset);
     size_t length = 0;
-    if (fseek(file, file_offset, SEEK_SET) == 0) {
-        for (int c; length < size && (c = getc_unlocked(file)) > 0; ++length) {
+    if (od3d::texts::is_kept(file, file_offset)) {
+        for (; length < size && kept.text[length]; ++length) {
+            dst[length] = kept.text[length];
+        }
+    } else if (fseek(file, file_offset, SEEK_SET) == 0) {
+        int c = EOF;
+        for (; length < size && (c = getc_unlocked(file)) > 0; ++length) {
             dst[length] = char(c);
+        }
+        if (c == 0 && length < sizeof(kept.text)) {
+            kept = { file, file_offset, {} };
+            memcpy(kept.text, dst, length);
         }
     }
     return MakeRAM(std::string_view(dst, length));

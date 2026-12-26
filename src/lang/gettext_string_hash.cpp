@@ -214,6 +214,9 @@ int32_t gettext_hash_table::getPlace(const char *key) const {
     if (places.scale <= 2) { // 2: every text fits in its place, nothing to read (English)
         return places.scale ? offset : TranslationNotFound;
     }
+    if (od3d::texts::is_kept(m_File, offset)) {
+        return offset;
+    }
     const od3d::texts::FileLock lock(m_File);
     uint32_t start = 0;
     if (fseek(m_File, offset, SEEK_SET) != 0 || fread(&start, sizeof(start), 1, m_File) != 1) {

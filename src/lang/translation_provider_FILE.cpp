@@ -68,6 +68,7 @@ bool FILETranslationProvider::EnsureFile() const {
         return false;
     }
 
+    od3d::texts::forget(); // OneDrop3D: this FILE may have been another one
     return true;
 }
 

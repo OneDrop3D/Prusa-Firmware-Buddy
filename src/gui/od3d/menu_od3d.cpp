@@ -345,12 +345,12 @@ MenuListBase::MenuListBase(window_t *parent, Rect16 rect)
     SetBackColor(style::screen);
     Enable(); // la molette entre dans la liste depuis l'en-tête ou les onglets
     knob_hidden = knob_marker::hidden();
-    below = std::exchange(top, this);
+    below = std::exchange(top_list, this);
 }
 
 MenuListBase::~MenuListBase() {
     motion::forget(this);
-    MenuListBase **p = &top;
+    MenuListBase **p = &top_list;
     while (*p && *p != this) {
         p = &(*p)->below;
     }
@@ -358,13 +358,13 @@ MenuListBase::~MenuListBase() {
 }
 
 void MenuListBase::release() {
-    if (top && top->pressed >= 0) {
-        top->press(-1);
+    if (top_list && top_list->pressed >= 0) {
+        top_list->press(-1);
     }
 }
 
 bool MenuListBase::owns(const window_t *w) {
-    return top && (w == top || w->GetParent() == top);
+    return top_list && (w == top_list || w->GetParent() == top_list);
 }
 
 void MenuListBase::moved(Rect16 r) {

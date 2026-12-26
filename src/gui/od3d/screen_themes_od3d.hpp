@@ -49,7 +49,7 @@ struct ThemeTileInfo {
     bool current = false; ///< contient le thème en place, ou l'est
     std::array<char, theme_perso::name_size> name {}; ///< nom du thème ou de la catégorie
     std::array<char, 13> text {}; ///< file : nom court (8.3) du fichier sur la clé ; catégorie : « 7 thèmes »
-    Color accent, surface, screen; ///< aperçu sans vignette, trait de l'accent
+    Color accent {}, surface {}, screen {}; ///< aperçu sans vignette, trait de l'accent
     uint32_t tile_at = 0, tile_size = 0; ///< vignette dans le fichier de l'emplacement
     theme_perso::Error error = theme_perso::Error::ok; ///< file : refusé à la lecture de son en-tête
 };

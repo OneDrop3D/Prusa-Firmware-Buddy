@@ -234,7 +234,7 @@ class Sheet : Uncovered, public IDialogMarlin, public Targets { // Marlin : Dial
 public:
     ~Sheet();
     /// La feuille du dessus ; nullptr : aucune
-    static const Sheet *open() { return top; }
+    static const Sheet *open() { return top_sheet; }
 
 protected:
     Sheet(SheetSize size, Paint paint, const void *model, Paint under = nullptr, const void *under_model = nullptr);
@@ -251,7 +251,7 @@ private:
     Paint under_;
     const void *under_model_;
     SheetSize size_;
-    static inline Sheet *top = nullptr;
+    static inline Sheet *top_sheet = nullptr;
     Sheet *below; ///< celle d'avant, sous elle
 };
 

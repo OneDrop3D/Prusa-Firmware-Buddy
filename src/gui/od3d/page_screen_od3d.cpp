@@ -561,14 +561,14 @@ Sheet::Sheet(SheetSize size, Paint paint, const void *model, Paint under, const 
     , under_(under)
     , under_model_(under_model)
     , size_(size)
-    , below(top) {
+    , below(top_sheet) {
     bounds_ = sheet_rect(size); // compose() peint toute la feuille, rien au-dessus
     marker_hides_ = true;
-    top = this;
+    top_sheet = this;
 }
 
 Sheet::~Sheet() {
-    Sheet **p = &top; // pas toujours celle du dessus : « Patientez » se ferme sous la feuille d'une opération
+    Sheet **p = &top_sheet; // pas toujours celle du dessus : « Patientez » se ferme sous la feuille d'une opération
     while (*p && *p != this) {
         p = &(*p)->below;
     }

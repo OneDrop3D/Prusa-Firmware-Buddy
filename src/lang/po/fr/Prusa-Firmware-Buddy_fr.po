@@ -3253,7 +3253,9 @@ msgstr "Pied de page"
 
 #: src/gui/MItem_tools.cpp:781
 msgid "For Filament Change, Preheat"
-msgstr "Chauffe au changement"
+msgstr ""
+"Préchauffe\n"
+"Au changement de filament"
 
 #: src/gui/screen/screen_menu_internal_storage.cpp:82
 msgid "Format Internal Storage"

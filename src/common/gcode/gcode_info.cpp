@@ -582,16 +582,16 @@ void GCodeInfo::parse_comment(GcodeBuffer::String comment, bool plaintext_gcodes
                     info_.filament_described = true;
 
                 } else if (is_filament_used_mm) {
-                    float val;
-                    sscanf(item->data(), "%f", &val);
-                    if (std::isfinite(val)) {
+                    char *end;
+                    const float val = strtof(item->data(), &end); // OneDrop3D : sscanf("%f") pèse 1 Ko
+                    if (end != item->data() && std::isfinite(val)) {
                         per_extruder_info[extruder].filament_used_mm = val;
                     }
 
                 } else if (is_filament_used_g) {
-                    float val;
-                    sscanf(item->data(), "%f", &val);
-                    if (std::isfinite(val)) {
+                    char *end;
+                    const float val = strtof(item->data(), &end); // OneDrop3D : sscanf("%f") pèse 1 Ko
+                    if (end != item->data() && std::isfinite(val)) {
                         per_extruder_info[extruder].filament_used_g = val;
                     }
 
@@ -607,9 +607,7 @@ void GCodeInfo::parse_comment(GcodeBuffer::String comment, bool plaintext_gcodes
 #if EXTRUDERS > 1
         else if (name == gcode_info::filament_wipe_tower_g) {
             // load amount of material used filament for wipe tower
-            float temp;
-            sscanf(val.c_str(), "%f", &temp);
-            info_.filament_wipe_tower_g = temp;
+            info_.filament_wipe_tower_g = strtof(val.c_str(), nullptr); // OneDrop3D
         } else if (name == gcode_info::total_toolchanges) {
             // Number of toolchanges over the whole print; used to estimate INDX nozzle-cleaner wastebin fill.
             uint16_t tmp = 0;

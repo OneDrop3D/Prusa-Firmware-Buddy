@@ -6,9 +6,6 @@
 
 #include "concepts.hpp"
 
-#pragma GCC push_options
-#pragma GCC optimize("Os")
-
 namespace journal {
 
 template <typename Child, StoreItemDataC DataT, auto default_val_, ItemFlags flags_, auto backend, uint8_t item_count_>
@@ -227,5 +224,3 @@ public:
 };
 
 } // namespace journal
-
-#pragma GCC pop_options

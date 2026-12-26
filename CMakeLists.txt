@@ -316,6 +316,7 @@ if(CMAKE_CROSSCOMPILING)
   endif()
   add_compile_options(${MCU_FLAGS})
   add_link_options(${MCU_FLAGS})
+  include_directories(include/od3d_single_core) # OneDrop3D : std::atomic sans dmb (un seul cœur)
 
   # better FreeRTOS support
   add_link_options(-Wl,--undefined=init_task)

@@ -694,7 +694,7 @@ namespace {
         if (csv) {
             force_probe::csv_printf(csv, "C,%.4f,%u,%u,%.3f,%.4f,%.4f\n", double(choice.k), unsigned(choice.confidence), unsigned(choice.fit), double(choice.slope),
                 double(choice.k_lag), double(choice.k_cost));
-            force_probe::csv_printf(csv, "# stack_free_min %u B after the lines\n", unsigned(stack_free));
+            force_probe::csv_printf(csv, "# stack %u\n", unsigned(stack_free));
         }
         st_k = k_to_e4(choice.k);
         if (choice.fit != Fit::ok) {
@@ -947,11 +947,11 @@ void calibrate(const Request &rq, bool load_tried) {
         snprintf(path, sizeof(path), "/usb/OD3D_PA%u.CSV", unsigned(rq.slot + 1));
         csv = fopen(path, "w");
         if (csv) {
-            force_probe::csv_printf(csv, "# OneDrop3D PA (F4) slot %u, %s, nozzle %d C, bed %d C, %s pattern, printed lines %.2f x %.2f mm from X%.1f Y%.1f pitch %.1f, slow %.2f mm3/s %.2f s, fast %.2f mm3/s %.2f s, cycles %u, stack_free_min %u B\n",
+            force_probe::csv_printf(csv, "# PA slot %u, %s, %d C, bed %d C, %s, lines %.2fx%.2f X%.1f Y%.1f pitch %.1f, %.2f mm3/s %.2f s, %.2f mm3/s %.2f s, %u cycles, stack %u\n",
                 unsigned(rq.slot + 1), material.name.data(), int(t.nozzle), int(t.bed), rq.compact ? "compact" : "large", double(rq.params.bead.width), double(rq.params.bead.height),
                 double(rq.x), double(rq.y), double(rq.pitch), double(rq.params.slow_flow), double(rq.params.slow_s), double(rq.params.fast_flow),
                 double(rq.params.fast_s), unsigned(rq.params.cycles), unsigned(stack_free));
-            force_probe::csv_printf(csv, "# force up positive. D,k,t_s,x_mm,force_g / R,k,lag_s,cost,overshoot,undershoot,amplitude_g,noise,cycles / C,k,confidence,fit,slope,k_lag,k_cost\n");
+            force_probe::csv_printf(csv, "# D,k,t_s,x_mm,force_g / R,k,lag_s,cost,overshoot,undershoot,amplitude_g,noise,cycles / C,k,confidence,fit,slope,k_lag,k_cost\n");
         }
     }
     ScopeGuard close_csv = [&] {

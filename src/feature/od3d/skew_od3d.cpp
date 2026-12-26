@@ -32,14 +32,12 @@ Result factor_from_measures(float ac_f, float bd_f, float ad_f) {
         return { Status::inconsistent, 0.0f }; // pas la pièce de mesure (ou AD faux)
     }
 
-    const double cos_a = (ac * ac - ab * ab - ad * ad) / (2 * ad * ab);
+    // (AC² - AB² - AD²) / (2·AD·AB), AB² remplacé ; tan(90° - acos(c)) = c / sqrt(1 - c²), sans tan ni acos en double (2,5 Ko)
+    const double cos_a = (ac * ac - bd * bd) / (4 * ad * ab);
     if (!(cos_a > -1 && cos_a < 1)) {
         return { Status::inconsistent, 0.0f };
     }
-    const double k = std::tan(pi * 0.5 - std::acos(cos_a));
-    if (!std::isfinite(k)) {
-        return { Status::inconsistent, 0.0f };
-    }
+    const double k = cos_a / std::sqrt(1 - cos_a * cos_a);
     if (std::fabs(k) > double(max_factor)) {
         return { Status::too_large, 0.0f };
     }
@@ -47,7 +45,9 @@ Result factor_from_measures(float ac_f, float bd_f, float ad_f) {
 }
 
 float factor_to_degrees(float factor) {
-    return float(std::atan(double(factor)) * 180.0 / pi);
+    // atan(x) = x - x³/3 + x⁵/5 : juste à 1e-13 près pour |x| <= max_factor, sans atan en double (0,9 Ko)
+    const double x = factor, x2 = x * x;
+    return float(x * (1.0 - x2 * (1.0 / 3 - x2 / 5)) * (180.0 / pi));
 }
 
 bool is_valid_factor(float factor) {

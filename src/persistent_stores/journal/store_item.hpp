@@ -6,9 +6,6 @@
 #include "concepts.hpp"
 #include <freertos/task.hpp>
 
-#pragma GCC push_options
-#pragma GCC optimize("Os")
-
 namespace journal {
 
 /// OneDrop3D: a value read by a single instruction needs no lock (415 cycles, and a wait of several ms while another task writes the EEPROM)
@@ -267,5 +264,3 @@ struct DeprecatedStoreItemArray {
 };
 
 } // namespace journal
-
-#pragma GCC pop_options

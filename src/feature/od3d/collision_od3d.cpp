@@ -3,6 +3,7 @@
 
 #include "force_probe_od3d.hpp"
 #include "pause_reason_od3d.hpp"
+#include "sort_od3d.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -116,7 +117,7 @@ namespace {
             if (fresh) {
                 force_probe::csv_printf(f, "t_ms,x_mm,y_mm,z_mm,peak_g,noise_g,duration_ms,accel_g,threshold_g,hit,near,alert,sensitivity,test,lost\n");
             }
-            std::sort(rows.begin(), rows.begin() + row_count, [](const Row &a, const Row &b) { return int32_t(a.time_ms - b.time_ms) < 0; });
+            insertion_sort(std::span(rows.data(), row_count), [](const Row &a, const Row &b) { return int32_t(a.time_ms - b.time_ms) < 0; });
             for (uint8_t i = 0; i < row_count; ++i) {
                 const Row &r = rows[i];
                 force_probe::csv_printf(f, "%lu,%.1f,%.1f,%.2f,%.0f,%.1f,%u,%.2f,%.0f,%d,%u,%d,%u,%d,%u\n",

@@ -70,6 +70,21 @@ def pretty(name):
 # fichier, vide dans un nouveau)
 COLUMNS = ['t_ms', 'screen', 'cause', 'input_ms', 'draws', 'span_ms', 'draw_us', 'bytes', 'windows', 'dma_wait_us', 'art_reads',
            'art_bytes', 'whole', 'res_reads', 'res_us', 'black_ms']
+# Légende (dans le CSV lui-même jusqu'au 26/12) :
+# - art_reads, art_bytes : illustration du thème lue dans la flash externe ; whole=1 : écran entier (changement de page).
+#   Un fichier commencé avant n'a pas ces colonnes dans son en-tête
+# - res_reads, res_us : lectures des icônes de /system/res/qoi.data, et temps passé à les chercher et à les lire
+# - lignes « u », screen = étape (STEPS) + 256 × lectures coupées : draw_us = travail, input_ms = tranche la plus longue,
+#   draws = tranches, bytes = lus, windows = lectures USB, dma_wait_us = attente de la clé ; étapes 3 et 10 : input_ms =
+#   plus longue attente entre deux tours de l'interface
+# - lignes « u » 3, 11, 12, 13, du geste aux images (22/12) : span_ms = du doigt à toutes les images, draw_us = du doigt au
+#   début de la page, input_ms = plus long tour, bytes et windows = USB depuis le doigt
+# - lignes « h » : bytes = tas libre avant, dma_wait_us = après, windows = 1 dossier 2 informations 4 vignettes, draws = Ko
+#   de vignettes
+# - lignes « b », essai de l'affichage (T101) : screen = page, draws = dessins complets, draw_us = médiane, art_bytes = min
+#   µs, res_us = max µs, dma_wait_us = attente médiane du DMA, windows = par dessin, res_reads = octets par image (0 : pas de
+#   tas, chemin lent), bytes = tas libre
+# - « # touch » : ghosts = contacts rejetés depuis le démarrage (tactile coupé 5 s chacun)
 # Calculées ici, pour les lignes whole=1 seulement (T111)
 DERIVED = ['mbit_s', 'off_wire_us']
 

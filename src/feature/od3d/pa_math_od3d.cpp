@@ -1,6 +1,7 @@
 /// @file
 /// Méthode inspirée de PrusaPATuner (CNC Kitchen, AGPL-3.0), réimplémentée d'après sa description : aucun code repris.
 #include "pa_math_od3d.hpp"
+#include "sort_od3d.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -42,7 +43,7 @@ float median(std::span<float> v) {
     if (v.empty()) {
         return NAN;
     }
-    std::sort(v.begin(), v.end());
+    insertion_sort(v);
     const size_t n = v.size();
     return n % 2 ? v[n / 2] : 0.5f * (v[n / 2 - 1] + v[n / 2]);
 }

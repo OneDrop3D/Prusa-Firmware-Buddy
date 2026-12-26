@@ -306,43 +306,19 @@ bool dump(const char *path) {
     if (fresh) {
         ok &= force_probe::csv_printf(f, "t_ms,screen,cause,input_ms,draws,span_ms,draw_us,bytes,windows,dma_wait_us,art_reads,art_bytes,whole,res_reads,res_us\n") > 0;
     }
-    ok &= force_probe::csv_printf(f, "# OneDrop3D UI %s, at %lu ms, %lu rows, %lu lost\n", version::project_version_full,
+    // La légende des colonnes est dans utils/od3d/decode_ui_csv.py, pas en flash
+    ok &= force_probe::csv_printf(f, "# UI %s, at %lu ms, %lu rows, %lu lost\n", version::project_version_full,
               static_cast<unsigned long>(ticks_ms()), static_cast<unsigned long>(kept), static_cast<unsigned long>(count - kept))
         > 0;
-    ok &= force_probe::csv_printf(f, "# heap free now %lu B, lowest at a draw %lu B, never used %lu B of %lu B\n",
+    ok &= force_probe::csv_printf(f, "# heap: free %lu, lowest at a draw %lu, never used %lu of %lu, largest block %lu B; longest loop gap %lu ms\n",
               static_cast<unsigned long>(xPortGetFreeHeapSize()), static_cast<unsigned long>(heap_free_min),
-              static_cast<unsigned long>(heap_bytes_remaining()), static_cast<unsigned long>(heap_total_size()))
-        > 0;
-    ok &= force_probe::csv_printf(f, "# heap: largest free block %lu B; loop: longest gap %lu ms since the last dump\n",
+              static_cast<unsigned long>(heap_bytes_remaining()), static_cast<unsigned long>(heap_total_size()),
               static_cast<unsigned long>(largest_free_block()), static_cast<unsigned long>(gap_since_dump_us / 1000))
         > 0;
     gap_since_dump_us = 0;
-    ok &= force_probe::csv_printf(f, "# thumbs since start: %u kept, %u no picture, %u no heap, %u flash refused, %u unreadable, %u stopped\n",
+    ok &= force_probe::csv_printf(f, "# thumbs: %u kept, %u no picture, %u no heap, %u flash refused, %u unreadable, %u stopped\n",
               unsigned(preps[0]), unsigned(preps[1]), unsigned(preps[2]), unsigned(preps[3]), unsigned(preps[4]), unsigned(preps[5]))
         > 0;
-    // Onglet Imprimer (AUDIT_PERF_IMPRIMER.md) : lignes « u » et « h », colonnes réutilisées. Trois lignes : csv_printf
-    // coupe à 255 caractères, et la ligne d'avant (404) perdait sa fin et son retour à la ligne (09/12)
-    ok &= force_probe::csv_printf(f, "# u: screen=step (1 folder 2 card 3 page 4 preview 5 preview image 6 stored 7 store write "
-                                     "8 read ahead 9 tab shown 10 stall)+256*split reads\n")
-        > 0;
-    // Du geste aux images (22/12) : le résultat attendu tient dans ces lignes
-    ok &= force_probe::csv_printf(f, "# u: 3 files 11 home 12 before print 13 printing: span_ms=touch to all pictures, draw_us=touch to page start, "
-                                     "input_ms=longest loop gap, bytes/windows=USB since touch\n")
-        > 0;
-    ok &= force_probe::csv_printf(f, "# u: draw_us=work, input_ms=longest slice, draws=slices, bytes=read, windows=USB reads, "
-                                     "dma_wait_us=USB wait; steps 3 and 10: input_ms=longest wait between two UI loops\n")
-        > 0;
-    ok &= force_probe::csv_printf(f, "# h: bytes=free heap before, dma_wait_us=after, windows=1 folder 2 infos 4 thumbs, draws=thumbs KB\n") > 0;
-    // Page d'essai de l'affichage (T101) : une série de dessins complets de la même page
-    ok &= force_probe::csv_printf(f, "# b: display engine test, screen=page, draws=full draws, draw_us=median, art_bytes=min us, res_us=max us, "
-                                     "dma_wait_us=median DMA wait\n")
-        > 0;
-    ok &= force_probe::csv_printf(f, "# b: windows=per draw, res_reads=frame bytes (0: no heap, slow path), bytes=free heap\n") > 0;
-    // Thème (08/12 au soir) : lectures et octets de son illustration, whole=1 pour un écran entier (changement de page).
-    // Un fichier commencé avant n'a pas ces trois colonnes dans son en-tête : l'effacer pour repartir d'un en-tête juste
-    ok &= force_probe::csv_printf(f, "# art_reads, art_bytes: theme picture read from external flash; whole=1: full-screen draw (page change)\n") > 0;
-    // Icônes (09/12) : deux colonnes de plus à la fin ; decode_ui_csv.py aligne les lignes d'un fichier commencé avant
-    ok &= force_probe::csv_printf(f, "# res_reads, res_us: icon reads from /system/res/qoi.data and time spent seeking and reading them\n") > 0;
     // T111 : la vitesse du lien avec l'écran (la colonne black_ms du changement de page « éclair » est partie avec lui, T135)
     ok &= force_probe::csv_printf(f, "# lcd spi %s\n", config_store().reduce_display_baudrate.get() ? "21 MHz (Low)" : "42 MHz (High)") > 0;
     // T169b : relevé pendant les dessins ; un écart long reste possible hors dessin (lecture de la clé dans un LOOP...).
@@ -352,7 +328,7 @@ bool dump(const char *path) {
 #else
     const unsigned long touch_errors = 0;
 #endif
-    ok &= force_probe::csv_printf(f, "# touch: longest gap between two reads %lu ms; since start: %lu ghost touches ignored (touch off 5 s each), %lu read errors\n",
+    ok &= force_probe::csv_printf(f, "# touch: longest gap %lu ms, %lu ghosts, %lu read errors\n",
               static_cast<unsigned long>(longest_touch_gap_ms), static_cast<unsigned long>(touch_ghosts), touch_errors)
         > 0;
     longest_touch_gap_ms = 0;

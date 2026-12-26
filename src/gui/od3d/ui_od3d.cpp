@@ -791,7 +791,7 @@ void step_band(Canvas &c, Rect16 r, std::span<const StepSpec> list) {
         const bool now = list[i].mark == StepSpec::Mark::current;
         c.round(chip, style::pill(chip.Height()), now ? style::choice : skin(Look::card, {}, c.ground()).fill);
         if (now) {
-            c.border(chip, style::pill(chip.Height()), style::accent, style::line_w);
+            c.border(chip, style::pill(chip.Height()), style::chosen(), style::line_w);
         }
         const int mx = chip.Left() + style::pad_s;
         step_mark(c, mx, chip.Top() + (chip.Height() - style::icon) / 2, list[i].mark);

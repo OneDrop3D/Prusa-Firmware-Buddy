@@ -532,6 +532,9 @@ void ScreenPrinting::update_pen() {
     const bool pen = stylo_gui::printing(p);
     if (assign(model.pen, pen)) {
         mark(style::page_area); // la colonne, le puits et les blocs changent de forme
+        buttons[PrintingModel::tag_adjust - PrintingModel::tag_speed].move(printing_button(PrintingModel::tag_adjust, pen));
+        ui::Zone &live_z = buttons[PrintingModel::tag_live_z - PrintingModel::tag_speed]; // « Appui » a pris sa place
+        pen ? live_z.Hide() : live_z.Show();
     }
     pen_less = p.less;
     pen_more = p.more;
@@ -548,7 +551,7 @@ void ScreenPrinting::update_pen() {
     char text[12];
     snprintf(text, sizeof(text), "%+.2f mm", double(p.pressure)); // le signe (le sens) et l'unité, comme sa feuille
     if (assign_text(model.pressure, text)) {
-        mark(printing_button(PrintingModel::tag_adjust));
+        mark(printing_button(PrintingModel::tag_adjust, pen));
     }
 }
 

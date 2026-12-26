@@ -50,7 +50,7 @@ struct PrintingModel {
 
     /// Fichier stylo (T129) : son numéro, son nom (last_line) et la pastille de sa couleur à la place de la bobine, le
     /// pictogramme d'un stylo sans image ; « Appui » (tag_adjust, actif : adjust_on) et sa valeur (« +0.10 ») à la place de
-    /// Paramètres, rien à la place de Live Z
+    /// Paramètres et de Live Z
     bool pen = false;
     std::optional<Color> pen_colour {};
     std::array<char, 40> last_line {}; ///< le stylo, « 2/3 · Rouge » ; à la fin, à droite du bandeau : « Retirez la pièce »
@@ -108,10 +108,12 @@ constexpr Rect16 printing_spool() {
     return layout::centered(layout::right(printing_head(), style::spool_s), style::spool_s, style::spool_s);
 }
 
-/// Le bloc d'une cible (Tag, dès tag_speed)
-constexpr Rect16 printing_button(uint8_t tag) {
-    return layout::cell(printing_actions(), 3, printing_rows, uint8_t(tag - PrintingModel::tag_speed), style::gap_s);
+/// Le bloc d'une cible (Tag, dès tag_speed) ; pen : « Appui » prend aussi la place de Live Z, sinon un trou dans la grille
+constexpr Rect16 printing_button(uint8_t tag, bool pen = false) {
+    const Rect16 cell = layout::cell(printing_actions(), 3, printing_rows, uint8_t(tag - PrintingModel::tag_speed), style::gap_s);
+    return pen && tag == PrintingModel::tag_adjust ? layout::join(cell, printing_button(PrintingModel::tag_live_z)) : cell;
 }
+static_assert(printing_button(PrintingModel::tag_adjust, true) == layout::after(layout::top(printing_actions(), style::h_button), printing_button(PrintingModel::tag_speed).Width(), style::gap_s));
 
 /// Le contenu (l'en-tête et les onglets sont des fenêtres de l'écran)
 void draw_printing(ui::Canvas &c, const PrintingModel &m);

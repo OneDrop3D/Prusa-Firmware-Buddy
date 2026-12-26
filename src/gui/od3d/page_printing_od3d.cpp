@@ -9,8 +9,8 @@ namespace od3d {
 
 namespace {
     /// Un bloc : l'icône dans sa tuile, puis le mot et sa valeur dessous, ou un mot seul (deux lignes s'il est long)
-    void action(ui::Canvas &c, uint8_t tag, const img::Resource *icon, const ui::Text &label, const ui::Text &value, ui::State st, ui::Look look = ui::Look::card) {
-        const Rect16 r = printing_button(tag);
+    void action(ui::Canvas &c, uint8_t tag, const img::Resource *icon, const ui::Text &label, const ui::Text &value, ui::State st, ui::Look look = ui::Look::card, bool pen = false) {
+        const Rect16 r = printing_button(tag, pen);
         if (!c.touches(r)) {
             return;
         }
@@ -143,8 +143,8 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     // Les blocs
     const auto state = [&m](uint8_t tag, bool on) { return ui::state(m.chrome.focus, tag, on); };
     action(c, Tag::tag_speed, &img::speed_16x16, ui::tr(N_("Speed")), ui::raw(m.speed.data()), state(Tag::tag_speed, m.speed_on));
-    if (m.pen) { // « Appui » (sa feuille : − et +) à la place de Paramètres ; rien à la place de Live Z
-        action(c, Tag::tag_adjust, &img::height_16x16, ui::tr(N_("Pen depth")), ui::raw(m.pressure.data()), state(Tag::tag_adjust, m.adjust_on));
+    if (m.pen) { // « Appui » (sa feuille : − et +) à la place de Paramètres et de Live Z
+        action(c, Tag::tag_adjust, &img::height_16x16, ui::tr(N_("Pen depth")), ui::raw(m.pressure.data()), state(Tag::tag_adjust, m.adjust_on), ui::Look::card, m.pen);
     } else {
         action(c, Tag::tag_adjust, m.adjust_icon, m.adjust, {}, state(Tag::tag_adjust, m.adjust_on));
         action(c, Tag::tag_live_z, &img::height_16x16, ui::tr(N_("Live Z")), ui::raw(m.live_z.data()), state(Tag::tag_live_z, m.live_z_on));

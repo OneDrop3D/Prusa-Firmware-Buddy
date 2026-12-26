@@ -3478,12 +3478,9 @@ msgstr "Gコードノ ツールガ マッピングサレテイマセン."
 
 #: tmp_error_headers/error_list.hpp:1493
 msgid ""
-"G-Code transfer running too slow. Check your network for issues or use "
-"different USB drive. Press Continue to resume printing."
+"The G-code download is behind the print. The print resumes when enough data "
+"has arrived."
 msgstr ""
-"Gcodeノ テンソウニ ジカンガ カカリスギテイマス.ネットワークニ モンダイガナイ"
-"カ カクニンシテクダサイ.マタハ ベツノ USBドライブヲ タメシテクダサイ.ゾッコウ"
-"ヲ オシテ プリントヲ サイカイ シマス."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:72
 msgid "G-Code version mismatch"

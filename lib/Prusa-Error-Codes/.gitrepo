@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/prusa3d/Prusa-Error-Codes.git
 	branch = master
-	commit = e9c852300765e35af2b52439fa4887ba0ac56894
+	commit = 27d6a279d14cc590e70f054b14db2781250b2d7e
 	parent = ce133c01a225e19fdd513775bd0f5b95d8e608ab
 	method = merge
 	cmdver = 0.4.9

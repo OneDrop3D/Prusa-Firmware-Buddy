@@ -3493,12 +3493,11 @@ msgstr "G-Code Werkzeug ist nicht zugeordnet."
 
 #: tmp_error_headers/error_list.hpp:1493
 msgid ""
-"G-Code transfer running too slow. Check your network for issues or use "
-"different USB drive. Press Continue to resume printing."
+"The G-code download is behind the print. The print resumes when enough data "
+"has arrived."
 msgstr ""
-"Die G-Code-Übertragung ist zu langsam. Prüfen Sie Ihr Netzwerk auf Probleme "
-"oder verwenden Sie einen anderen USB-Stick. Drücken Sie Weiter, um den Druck "
-"fortzusetzen."
+"Der G-Code-Download kommt dem Druck nicht hinterher. Der Druck geht weiter, "
+"sobald genug Daten da sind."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:72
 msgid "G-Code version mismatch"

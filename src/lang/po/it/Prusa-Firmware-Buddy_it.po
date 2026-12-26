@@ -3469,12 +3469,11 @@ msgstr "Lo strumento del G-code non è mappato."
 
 #: tmp_error_headers/error_list.hpp:1493
 msgid ""
-"G-Code transfer running too slow. Check your network for issues or use "
-"different USB drive. Press Continue to resume printing."
+"The G-code download is behind the print. The print resumes when enough data "
+"has arrived."
 msgstr ""
-"Il trasferimento del G-code è troppo lento. Controlla che la rete non abbia "
-"problemi o utilizza un'altra unità USB. Premi Continua per riprendere la "
-"stampa."
+"Il download del G-code è più lento della stampa. La stampa riprende quando "
+"sono arrivati abbastanza dati."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:72
 msgid "G-Code version mismatch"

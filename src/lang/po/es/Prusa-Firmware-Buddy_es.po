@@ -3463,12 +3463,11 @@ msgstr "El cabezal del código G no está asignado."
 
 #: tmp_error_headers/error_list.hpp:1493
 msgid ""
-"G-Code transfer running too slow. Check your network for issues or use "
-"different USB drive. Press Continue to resume printing."
+"The G-code download is behind the print. The print resumes when enough data "
+"has arrived."
 msgstr ""
-"La transferencia del Código G es demasiado lenta. Comprueba si hay problemas "
-"en la red o utiliza una unidad USB diferente. Pulsa Continuar para reanudar "
-"la impresión."
+"La descarga del G-Code va más lenta que la impresión. La impresión se "
+"reanuda cuando llegan datos suficientes."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:72
 msgid "G-Code version mismatch"

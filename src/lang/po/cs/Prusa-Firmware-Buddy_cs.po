@@ -3384,11 +3384,10 @@ msgstr "Nástroj z G-kódu není namapován."
 
 #: tmp_error_headers/error_list.hpp:1493
 msgid ""
-"G-Code transfer running too slow. Check your network for issues or use "
-"different USB drive. Press Continue to resume printing."
+"The G-code download is behind the print. The print resumes when enough data "
+"has arrived."
 msgstr ""
-"Přenos G-code je moc pomalý. Zkontrolujte síť nebo použijte jiný USB disk. "
-"Vyberte Pokračovat pro navázání tisku."
+"Stahování G-kódu nestíhá tisk. Tisk bude pokračovat, až dorazí dostatek dat."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:72
 msgid "G-Code version mismatch"

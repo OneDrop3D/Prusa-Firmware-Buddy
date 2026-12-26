@@ -3441,11 +3441,11 @@ msgstr "L'outil du G-code n'est pas attribué."
 
 #: tmp_error_headers/error_list.hpp:1493
 msgid ""
-"G-Code transfer running too slow. Check your network for issues or use "
-"different USB drive. Press Continue to resume printing."
+"The G-code download is behind the print. The print resumes when enough data "
+"has arrived."
 msgstr ""
-"Le G-code arrive trop lentement. Vérifiez votre réseau, ou essayez une autre"
-" clé USB. Touchez le bouton pour reprendre l'impression."
+"Le G-code se télécharge moins vite que l'impression. Elle reprend seule "
+"quand assez de données sont arrivées."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:72
 msgid "G-Code version mismatch"

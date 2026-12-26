@@ -134,7 +134,7 @@ ExampleList example_printing() {
         real(&img::heatbed_16x16, heat, N_("Build plate\nPrusa, Bambu 257 mm, CryoGrip"), nullptr, A::chevron),
         real(&img::heatbed_16x16, heat, N_("Bed heat soak\nOff: faster, uneven 1st layer"), nullptr, A::toggle_on),
         real(&img::nozzle_16x16, heat, N_("Nozzle settle wait\nOff: no pause at each heat-up"), nullptr, A::toggle_off),
-        real(&img::heatbed_16x16, heat, N_("Reuse bed mesh\nCan be changed before each print"), "24 h max >"),
+        real(&img::heatbed_16x16, heat, N_("Reuse bed mesh\nCan be changed before each print"), "24 h max", ui::Accessory::chevron),
         real(&img::heatbed_16x16, heat, N_("Redo bed mesh\nFull probing at the next print")),
         real(&img::calibrate_white_16x16, style::tile_motion, N_("Pen holder mounted\nThe printer allows for its weight"), nullptr, A::toggle_off),
         real(&img::print_16x16, style::tile, N_("3D prints with pen holder\nTurn off if it touches on the right"), nullptr, A::toggle_on),
@@ -143,7 +143,7 @@ ExampleList example_printing() {
         real(&img::fan_16x16, heat, N_("Fan lead\nPrint fan speeds up to 1 s early"), "0.4 s"),
         real(&img::print_16x16, style::tile, N_("Clean resume\nPrime inside the infill first"), nullptr, A::chevron),
         title(ui::tr(N_("Unlock the printer"))),
-        real(&img::print_16x16, style::tile, N_("Speed limits\nTop speed allowed"), "[Normal (Prusa)]"),
+        real(&img::print_16x16, style::tile, N_("Speed limits\nTop speed allowed"), "Normal (Prusa)", ui::Accessory::chevron),
         title(ui::tr(N_("Prusa functions"))),
         real(&img::settings_16x16, style::tile, N_("Printer functions\nStealth mode, sensors, alerts, crashes"), nullptr, A::chevron),
     };
@@ -164,7 +164,7 @@ ExampleList example_printing_locked() {
     ExampleList l = example_printing();
     l.first = 5;
     l.focus = 7;
-    l.items[6] = line(&img::calibrate_white_16x16, style::tile_motion, "Porte-stylo mont\xC3\xA9\nIndisponible : impression en cours", nullptr, ui::Accessory::toggle_off);
+    l.items[6] = line(&img::calibrate_white_16x16, style::tile_motion, "Porte-stylo mont\xC3\xA9\nImpression en cours", nullptr, ui::Accessory::toggle_off);
     l.items[6].state.disabled = true;
     return l;
 }
@@ -183,7 +183,7 @@ ExampleList example_network() {
         title(ui::tr(N_("Services"))),
         real(&img::connect_16x16, net, N_("Prusa Connect\nOff: follow it over the internet"), nullptr, A::chevron),
         real(&img::display_16x16, style::tile, N_("PrusaLink\nOn: web page on your network"), nullptr, A::chevron),
-        real(&img::connect_16x16, net, N_("Pair PrintForge\n6-digit code to pair PrintForge")),
+        real(&img::transfer_icon_16x16, net, N_("Pair PrintForge\n6-digit code to pair PrintForge")),
     };
     l.focus = 2;
     return l;
@@ -305,7 +305,7 @@ ExampleList example_plate() {
     ExampleList l { .chrome = chrome_of(ui::tr(N_("Build plate"))) };
     const Color heat = style::tile_heat;
     l.items = {
-        line(&img::heatbed_16x16, heat, "Plateau pos\xC3\xA9\nCelui sur l'imprimante", "CryoGrip"),
+        real(&img::heatbed_16x16, heat, N_("Plate on the bed\nCold plates: cooler bed"), "CryoGrip"),
         line(&img::heatbed_16x16, heat, "D\xC3\xA9" "calage Z\nPropre \xC3\xA0 ce plateau", "+0.020 mm"),
         line(&img::heatbed_16x16, heat, "Maillage\nGard\xC3\xA9 24 h", nullptr, ui::Accessory::chevron),
     };

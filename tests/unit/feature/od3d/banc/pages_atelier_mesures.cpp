@@ -293,13 +293,13 @@ void list_page(ui::Canvas &c, const List &l) {
 List example_mmu_settings(bool end) {
     using A = ui::Accessory;
     List l { .chrome = chrome_of(ui::tr(N_("MMU settings"))) };
-    l.items = { line(&img::arrow_left_16x16, ui::tr(N_("Return")), A::none), section(N_("Operation")), line(&img::spool_16x16, ui::raw("MMU"), A::toggle_on), line(&img::spool_16x16, ui::tr(N_("Cutter")), A::toggle_off),
+    l.items = { section(N_("Operation")), line(&img::spool_16x16, ui::raw("MMU"), A::toggle_on), line(&img::spool_16x16, ui::tr(N_("Cutter")), A::toggle_off),
         line(&img::spool_16x16, ui::tr(N_("Spool Join"))), line(&img::spool_16x16, ui::tr(N_("Stealth Mode")), A::toggle_off),
         section(N_("Tube and speed")), line(&img::metrics_16x16, ui::tr(N_("Front PTFE Length")), A::none, "341 mm"), line(&img::spool_16x16, ui::tr(N_("Measure automatically\nWith a preloaded spool"))),
         line(&img::speed_16x16, ui::raw("Vitesse MMU\n115 mm/s, mesur\xC3\xA9" "e")), line(&img::selftest_16x16, ui::tr(N_("Rub test\nFinds where the filament rubs"))),
         section(N_("Update")), line(&img::spool_16x16, ui::tr(N_("Update the MMU via the front USB\nMMU micro-USB into the front port"))), line(&img::spool_16x16, ui::tr(N_("Update the MMU from a computer\nThe printer stops talking to it"))) };
-    l.first = end ? 8 : 0;
-    l.focus = end ? 12 : 2;
+    l.first = end ? 7 : 0;
+    l.focus = end ? 11 : 1;
     return l;
 }
 
@@ -307,9 +307,9 @@ List example_tube() {
     List l { .chrome = chrome_of(ui::tr(N_("MMU tube"))) };
     static char result[96];
     std::snprintf(result, sizeof(result), "Derni\xC3\xA8re mesure\nFilament dans l'extrudeur : d\xC3\xA9" "chargez-le");
-    l.items = { line(&img::arrow_left_16x16, ui::tr(N_("Return")), ui::Accessory::none), line(&img::metrics_16x16, ui::tr(N_("Front PTFE Length")), ui::Accessory::none, "341 mm"),
+    l.items = { line(&img::metrics_16x16, ui::tr(N_("Front PTFE Length")), ui::Accessory::none, "341 mm"),
         line(&img::warning_16x16, ui::raw(result), ui::Accessory::none), line(&img::wizard_16x16, ui::tr(N_("Measure the tube\nThe MMU loads the spool twice")), ui::Accessory::none) };
-    l.focus = 3;
+    l.focus = 2;
     return l;
 }
 

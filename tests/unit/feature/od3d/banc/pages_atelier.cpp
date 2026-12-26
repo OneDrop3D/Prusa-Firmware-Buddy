@@ -258,7 +258,7 @@ PanelsModel example_music(bool playing) {
     PanelsModel::Panel &sound = m.panel[1];
     sound = { .title = ui::tr(N_("Sound settings")), .columns = 3, .cells = 3 };
     sound.cell[0] = { .label = ui::tr(N_("3 voices")), .enabled = !playing, .first = 0 };
-    sound.cell[1] = { .label = ui::raw("Vitesse 100%"), .first = 1 };
+    sound.cell[1] = { .label = ui::raw("Vitesse 100 %"), .first = 1 };
     sound.cell[2] = { .label = ui::raw("Hauteur +0"), .first = 2 };
     PanelsModel::Panel &play = m.panel[2];
     play = { .title = ui::tr(N_("Playback")), .note = playing ? ui::tr(N_("Playing...")) : ui::Text {}, .columns = 4, .cells = 3 };

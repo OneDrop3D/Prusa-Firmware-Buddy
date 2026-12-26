@@ -70,9 +70,9 @@ TemperaturesModel example_temperatures(bool printing) {
     TemperaturesModel m { .chrome = chrome_of(ui::tr(N_("Temperatures"))), .idle = !printing };
     const int16_t current[] = { 212, 60, 31 }, target[] = { 215, 60, 0 };
     const char *values[] = { "212\xC2\xB0", "60\xC2\xB0", "31\xC2\xB0" };
-    const char *targets[] = { "cible 215\xC2\xB0"
+    const char *targets[] = { "cible 215 \xC2\xB0"
                               "C",
-        "cible 60\xC2\xB0"
+        "cible 60 \xC2\xB0"
         "C",
         "sans cible" };
     for (uint8_t i = 0; i < 3; ++i) {

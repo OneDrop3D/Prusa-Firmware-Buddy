@@ -10050,7 +10050,7 @@ msgstr "Relais de bobine"
 #: src/gui/od3d/screen_menu_od3d.cpp
 #, c-format
 msgid "Slot %i"
-msgstr "Emplacement %i"
+msgstr "Bobine %i"
 
 #: src/gui/od3d/screen_home_od3d.cpp
 msgid "Files"
@@ -13735,7 +13735,7 @@ msgid ""
 "Slot %d · %s\n"
 "Printing"
 msgstr ""
-"Emplacement %d · %s\n"
+"Bobine %d · %s\n"
 "Imprimer"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
@@ -13744,7 +13744,7 @@ msgid ""
 "Slot %d · %s\n"
 "Ramming, before a change"
 msgstr ""
-"Emplacement %d · %s\n"
+"Bobine %d · %s\n"
 "Façonner la pointe (ramming)"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
@@ -15377,7 +15377,9 @@ msgstr "Gain mesuré : %.1f s par changement"
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
 msgid "Test %d of %d, at %d mm/s. Cancel stops after this one."
-msgstr "Essai %d sur %d, à %d mm/s. « Annuler » arrête après celui-ci."
+msgstr ""
+"Essai %d sur %d, à %d mm/s.\n"
+"« Annuler » arrête après celui-ci."
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Prusa speed"
@@ -16595,7 +16597,8 @@ msgid ""
 "Tighten the screw."
 msgstr ""
 "Montez le stylo : %s\n"
-"La pointe dépasse de 15 à 25 mm sous la buse.\n"
+"La pointe dépasse de\n"
+"15 à 25 mm sous la buse.\n"
 "Serrez la vis."
 
 #: src/gui/od3d/stylo_steps_od3d.hpp

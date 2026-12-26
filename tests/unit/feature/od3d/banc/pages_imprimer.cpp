@@ -252,7 +252,7 @@ PreviewExample example_preview_unread() {
     PreviewExample p = example_preview_single();
     p.m.duration = p.m.grams = p.m.meters = ui::raw("");
     p.m.slot_count = p.m.slot_rows = 0;
-    p.m.can_print = false;
+    p.m.can_print = p.m.can_map = p.m.can_plate = false;
     alert(p, "Cl\xC3\xA9 occup\xC3\xA9"
              "e : impression en cours",
         false);

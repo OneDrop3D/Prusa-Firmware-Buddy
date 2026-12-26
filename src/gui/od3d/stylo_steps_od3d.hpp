@@ -55,10 +55,10 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         constexpr const char *texte = N_("Fit the pen: %s\nTip 15 to 25 mm below the nozzle.\nTighten the screw.");
         if (v.blanc) {
             // STY-1 : essai à blanc : rien à monter, la bague reste vide
-            return { .texte = N_("Test without pen: %s\nLeave the holder empty."), .principal = N_("The holder is empty"), .pic = P::pen_out };
+            return { .texte = N_("Test without pen: %s\nLeave the holder empty."), .principal = N_("The holder is empty"), .pic = P::holder };
         }
         if (mode == stylo::Mode::gravite) { // le stylo se monte au-dessus de la poche
-            return { .texte = N_("Take the pen: %s\nKeep it in hand: the head goes over the pocket."), .principal = N_("Pen in hand"), .second = N_("Test without pen"), .pic = P::gravity };
+            return { .texte = N_("Take the pen: %s\nKeep it in hand: the head goes over the pocket."), .principal = N_("Pen in hand"), .second = N_("Test without pen"), .pic = P::pocket }; // là que va la tête ; le stylo se pose à l'étape d'après
         }
         return { .texte = texte, .principal = N_("Pen in place"), .second = N_("Test without pen"), .pic = P::pen };
     }

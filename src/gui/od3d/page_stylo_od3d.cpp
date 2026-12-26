@@ -80,7 +80,7 @@ namespace {
         case M::Pic::pen_out: // le stylo sort par le haut
             return upright(at_x(in, 910), at_y(in, 760), at_y(in, 360));
         case M::Pic::push: // le doigt pousse la pointe vers le haut
-            return upright(at_x(in, 810), at_y(in, 940), at_y(in, 740));
+            return upright(at_x(in, 810), at_y(in, 900), at_y(in, 700));
         case M::Pic::gravity: // le stylo glisse dans la bague jusqu'à la tôle
             return upright(at_x(in, 910), at_y(in, 300), at_y(in, 700));
         case M::Pic::plate: // la plaque monte jusqu'à la pointe (sur la CORE One, c'est le plateau qui bouge)

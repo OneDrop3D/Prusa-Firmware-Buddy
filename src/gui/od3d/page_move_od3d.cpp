@@ -1,5 +1,6 @@
 /// @file
 #include "page_move_od3d.hpp"
+#include "why_od3d.hpp"
 
 #include <cstdlib>
 #include <iterator>
@@ -125,7 +126,8 @@ namespace {
         ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
         const Rect16 inner = layout::before(layout::after(r, style::pad, 0), style::pad, 0);
         if (!m.head_known) {
-            const ui::Text say = m.busy ? ui::tr(N_("Homing, please wait...")) : ui::tr(N_("Position unknown: touch here to home"));
+            const ui::Text say = m.locked ? ui::tr(ui::why::printing) : m.busy ? ui::tr(N_("Homing, please wait..."))
+                                                                              : ui::tr(N_("Position unknown: touch here to home"));
             const std::span<const char> text = c.frame().chars(say);
             const uint8_t lines = uint8_t(std::min<int>(ui::line_count({ text.data(), text.size() }, inner.Width()), inner.Height() / style::line_h(style::font_body)));
             ui::paragraph(c, layout::lines(inner, lines), say, style::font_body, m.locked ? style::text_faint : style::text_soft, lines, Align_t::Center());

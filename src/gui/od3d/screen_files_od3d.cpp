@@ -1462,8 +1462,9 @@ void ScreenPreview::update_buttons() {
     const char *const usb = printing ? ui::why::printing : !marlin_vars().media_inserted ? ui::why::insert_usb
                                                                                          : ui::why::busy;
     zones[PreviewModel::tag_print].enable(model.can_print, usb); // inactif : grisé, la molette passe à côté
-    const ui::Text why_not = model.can_print || !marlin_vars().media_inserted ? ui::Text {} // sans clé, l'écran se ferme
-                                                                              : ui::tr(printing ? N_("Print in progress") : N_("Printer busy"));
+    // Sans clé, l'écran se ferme ; clé occupée : l'alerte au-dessus le dit déjà
+    const ui::Text why_not = model.can_print || unread || !marlin_vars().media_inserted ? ui::Text {}
+                                                                                        : ui::tr(printing ? N_("Print in progress") : N_("Printer busy"));
     if (!(why_not == model.why_not)) {
         model.why_not = why_not;
         mark(zones[PreviewModel::tag_print].GetRect());

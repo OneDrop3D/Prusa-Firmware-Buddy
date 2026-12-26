@@ -133,7 +133,9 @@ struct ThemesCrop {
         : scale(std::min(themes_unit, std::max(r.Width() * themes_unit / theme_tile_w, r.Height() * themes_unit / theme_tile_h)))
         , top((theme_tile_h - r.Height() * themes_unit / scale) / 2) {
         const int shown = r.Width() * themes_unit / scale; // ce que la case montre de la largeur de la vignette
-        left = shown < theme_tile_w ? std::clamp(center - shown / 2, 0, theme_tile_w - shown) : (theme_tile_w - shown) / 2;
+        const int middle = (theme_tile_w - shown) / 2;
+        // Jamais plus à gauche que l'avant du sujet : on voyait le bout du mur du garage, et le pilote était coupé
+        left = shown < theme_tile_w ? std::max(std::clamp(center - shown / 2, 0, theme_tile_w - shown), std::min(middle, center - 24)) : middle;
     }
     /// Le point de la vignette montré en (x, y) de la case ; hors d'elle (case plus grande) : les couleurs du thème
     constexpr int x(int at) const { return left + at * themes_unit / scale; }

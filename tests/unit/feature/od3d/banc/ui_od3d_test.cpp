@@ -93,8 +93,9 @@ TEST_CASE("od3d ui: every look reads at 4.5:1 in every theme (3:1 for primary)")
         CHECK(contrast(style::ok, style::ok_fill) >= 3.0);
         CHECK(contrast(style::ok, th.palette.surface) >= 4.5);
         CHECK(contrast(style::warning, th.palette.surface) >= 4.5);
-        // Une alerte n'a pas l'air d'un choix
+        // Une alerte n'a pas l'air d'un choix ; un choix n'est jamais entouré de rouge, la couleur d'un échec
         CHECK(hue_gap(style::warning, style::accent) >= 12);
+        CHECK(hue_gap(ui::skin(ui::Look::selected, {}, ui::Ground::page).border, COLOR_RED) >= 15);
         // La 2e ligne d'une ligne en réglage (accent sur choice)
         CHECK(contrast(th.palette.accent, th.palette.choice) >= 4.5);
     }

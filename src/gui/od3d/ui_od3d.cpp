@@ -242,7 +242,7 @@ Skin skin(Look look, State st, Ground ground) {
         if (style::choices.selection_notch) {
             s.notch = true;
         } else {
-            s.border = style::accent;
+            s.border = style::chosen();
             s.border_w = style::border_w;
         }
         break;
@@ -549,7 +549,7 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
     int right = r.Left() + r.Width() - style::pad;
     if (spec.selected) { // sa coche, de la couleur de son contour ; elle prend la place de l'accessoire
         right -= style::icon;
-        c.icon(point_i16_t { int16_t(right), int16_t(cy - style::icon / 2) }, img::ok_16x16, style::accent);
+        c.icon(point_i16_t { int16_t(right), int16_t(cy - style::icon / 2) }, img::ok_16x16, style::chosen());
         right -= style::pad_s;
     } else if (spec.accessory != Accessory::none) {
         right -= accessory_w(spec.accessory);

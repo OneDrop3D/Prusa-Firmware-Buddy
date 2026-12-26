@@ -327,6 +327,9 @@ if(CMAKE_CROSSCOMPILING)
   # wrap _dtoa to ensure formatting of floats isn't being called from ISR
   add_link_options(-Wl,--wrap=_dtoa_r)
 
+  # OneDrop3D : TZ n'est jamais posée, le tzset de newlib (et son lecteur de fuseaux) ne sert à rien (heap.cpp)
+  add_link_options(-Wl,--wrap=_tzset_unlocked)
+
   # disable warnings about RWX sections due to CrashCatcher's "safe" page
   add_link_options(-Wl,--no-warn-rwx-segments)
 endif()

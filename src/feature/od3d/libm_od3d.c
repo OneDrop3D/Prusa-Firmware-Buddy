@@ -1,0 +1,115 @@
+/// @file
+/// sin, cos, tan et exp de newlib sans ce que l'imprimante n'emploie jamais (6,8 Ko de flash) : la réduction modulo pi/2 à
+/// précision multiple des très grands angles, avec ses tables, et les cas spéciaux d'exp. L'éditeur de liens prend ces
+/// fonctions à la place de celles de libm.a (même nom) ; mêmes opérations dans le même ordre, donc mêmes bits.
+/// Compilé sans LTO ni contraction en FMA (CMakeLists.txt).
+
+#include <stdint.h>
+
+typedef union {
+    double d;
+    uint64_t u;
+} Double;
+
+typedef union {
+    float f;
+    uint32_t u;
+} Float;
+
+static uint32_t high(double x) {
+    return (uint32_t)(((Double) { .d = x }).u >> 32);
+}
+
+/// x = n·pi/2 + y[0] + y[1] ; rend n (sin, cos et tan n'en lisent que les 2 derniers bits)
+/// shortcut: au-delà de 2^19·pi/2 (823 000 rad) la précision baisse, et sin(3e9) rend n'importe quoi ; personne n'y va
+int32_t __ieee754_rem_pio2(double x, double *y) {
+    static const double part[3][2] = {
+        // pi/2 par tranches de 33 bits, et ce qui reste après chacune
+        { 1.57079632673412561417e+00, 6.07710050650619224932e-11 },
+        { 6.07710050630396597660e-11, 2.02226624879595063154e-21 },
+        { 2.02226624871116645580e-21, 8.47842766036889956997e-32 },
+    };
+    const double t = __builtin_fabs(x);
+    const int32_t n = (int32_t)(t * 6.36619772367581382433e-01 + 0.5);
+    const double fn = n;
+    double r = t - fn * part[0][0];
+    double w = fn * part[0][1];
+    // Trop de bits perdus par la soustraction : une tranche de plus. Seuils de newlib, qui ne regarde que si x ressemble à
+    // n·pi/2 (mot de poids fort) quand n < 32
+    if (n >= 32 || high(t) == high(fn * 1.57079632679489655800e+00)) {
+        for (int i = 1; i < 3 && (int)(high(t) >> 20) - (int)(high(r - w) >> 20 & 0x7ff) > (i == 1 ? 16 : 49); ++i) {
+            const double before = r;
+            w = fn * part[i][0];
+            r = before - w;
+            w = fn * part[i][1] - ((before - r) - w);
+        }
+    }
+    y[0] = r - w;
+    y[1] = (r - y[0]) - w;
+    if (x < 0) {
+        y[0] = -y[0];
+        y[1] = -y[1];
+        return -n;
+    }
+    return n;
+}
+
+int32_t __ieee754_rem_pio2f(float x, float *y) {
+    static const float part[3][2] = {
+        // pi/2 par tranches de 17 bits
+        { 1.5707855225e+00f, 1.0804334124e-05f },
+        { 1.0804273188e-05f, 6.0770999344e-11f },
+        { 6.0770943833e-11f, 6.1232342629e-17f },
+    };
+    const Float t = { .f = __builtin_fabsf(x) };
+    if (t.u > 0x43490f80) { // plus de 2^7·pi/2 : en double, plus juste et plus rapide que les tables de newlib
+        double d[2];
+        const int32_t n = __ieee754_rem_pio2(x, d);
+        y[0] = (float)d[0];
+        y[1] = (float)(d[0] - y[0]);
+        return n;
+    }
+    const int32_t n = (int32_t)__builtin_fmaf(t.f, 6.3661980629e-01f, 0.5f);
+    const float fn = (float)n;
+    float r = t.f - fn * part[0][0];
+    float w = fn * part[0][1];
+    const Float near = { .f = fn * 1.57079637e+00f };
+    if (n >= 32 || !((near.u ^ t.u) >> (n == 1 ? 4 : 8))) {
+        for (int i = 1; i < 3; ++i) {
+            const Float left = { .f = r - w };
+            if ((int)(t.u >> 23) - (int)(left.u >> 23 & 0xff) <= (i == 1 ? 8 : 25)) {
+                break;
+            }
+            const float before = r;
+            w = fn * part[i][0];
+            r = before - w;
+            w = __builtin_fmaf(fn, part[i][1], -((before - r) - w));
+        }
+    }
+    y[0] = r - w;
+    y[1] = (r - y[0]) - w;
+    if (x < 0) {
+        y[0] = -y[0];
+        y[1] = -y[1];
+        return -n;
+    }
+    return n;
+}
+
+double exp(double x) {
+    if (!(x > -708.0)) {
+        return x != x ? x : 0; // moins de 3e-308 (newlib : les nombres dénormalisés, inutiles ici)
+    }
+    if (x > 7.09782712893383973096e+02) {
+        return __builtin_inf();
+    }
+    const int k = (int)(x * 1.44269504088896338700e+00 + (x < 0 ? -0.5 : 0.5));
+    const double hi = x - k * 6.93147180369123816490e-01;
+    const double lo = k * 1.90821492927058770002e-10;
+    const double r = hi - lo;
+    const double t = r * r;
+    const double c = r - t * (1.66666666666666019037e-01 + t * (-2.77777777770155933842e-03 + t * (6.61375632143793436117e-05 + t * (-1.65339022054652515390e-06 + t * 4.13813679705723846039e-08))));
+    Double y = { .d = 1.0 - ((lo - (r * c) / (2.0 - c)) - hi) };
+    y.u += (uint64_t)(int64_t)k << 52;
+    return y.d;
+}

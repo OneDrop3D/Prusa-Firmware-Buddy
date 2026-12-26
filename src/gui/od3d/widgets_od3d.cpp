@@ -1034,11 +1034,18 @@ Header::Header(window_t *parent, const string_view_utf8 &title, bool has_back, A
     , first(parent, *this, ui::tag_island, ui::header_parts(true, compact, clock_chars).island)
     , second(parent, *this, ui::tag_temps, ui::header_parts(true, compact, clock_chars).temps) {
     ++header_count;
+    shown = this;
     refresh(true);
 }
 
 Header::~Header() {
     --header_count;
+    shown = shown == this ? nullptr : shown;
+}
+
+Rect16 Header::below(Rect16 r) {
+    const int cut = shown ? std::max(0, shown->parts().line.Bottom() + 1 - r.Top()) : 0;
+    return layout::below(r, int16_t(cut), 0);
 }
 
 ui::HeaderParts Header::parts() const {

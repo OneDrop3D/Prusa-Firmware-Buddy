@@ -5,6 +5,7 @@
 #include <img_resources.hpp>
 #include <option/has_tool_offset_pin_calibration.h>
 #include <option/has_indx.h>
+#include <gui/od3d/widgets_od3d.hpp>
 
 namespace {
 const img::Resource *warning_dialog_icon(WarningType warning_type) {
@@ -44,7 +45,7 @@ const img::Resource *warning_dialog_icon(WarningType warning_type) {
 } // namespace
 
 DialogWarning::DialogWarning(fsm::BaseData data)
-    : IDialogMarlin(GuiDefaults::RectScreenNoHeader) {
+    : IDialogMarlin(od3d::Header::below(GuiDefaults::RectScreenNoHeader)) { // OneDrop3D : notre en-tête est plus haut, l'alerte en coupait le bas
     Change(data);
 }
 

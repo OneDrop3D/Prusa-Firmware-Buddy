@@ -18,12 +18,12 @@ namespace od3d {
 
 namespace {
     struct Job {
-        std::array<char, 512> text; ///< les plus longs textes de Prusa : 430 octets
-        Rect16 all, lines; ///< à remplir ; à écrire
+        std::array<char, 512> text {}; ///< les plus longs textes de Prusa : 430 octets
+        Rect16 all, lines {}; ///< à remplir ; à écrire
         style::FontRole font;
         Color bg, fg;
         Align_t::horizontal side;
-        uint8_t count;
+        uint8_t count = 1;
     };
 
     uint8_t count_lines(std::string_view s, int width, style::FontRole font) {

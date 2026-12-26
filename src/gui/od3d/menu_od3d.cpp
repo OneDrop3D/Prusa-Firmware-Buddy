@@ -103,7 +103,7 @@ namespace {
             } else {
                 ui::label(c, r, ui::raw(s), style::font_body, v.off ? style::text_faint : v.fg, Align_t::RightCenter());
             }
-            r = layout::before(r, w, std::string_view(s).starts_with("\xC2\xB0") ? 0 : style::gap_s);
+            r = layout::before(r, w, std::string_view(s).starts_with("\xC2\xB0") ? 0 : std::string_view(s) == ">" ? style::pad_s : style::gap_s);
         }
     }
 

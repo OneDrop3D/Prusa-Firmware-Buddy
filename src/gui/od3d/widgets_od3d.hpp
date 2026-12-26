@@ -285,6 +285,9 @@ public:
     /// Montre ou cache le retour
     void show_back(bool show);
 
+    /// r, la place d'un dialogue de Prusa sous son en-tête de 32 px, sous celui de l'écran
+    static Rect16 below(Rect16 r);
+
     /// Change le titre, même s'il est dans le même tampon (menus Prusa)
     void set_title(const string_view_utf8 &text);
 
@@ -295,6 +298,7 @@ public:
     void set_inert();
 
 private:
+    static inline const Header *shown = nullptr; ///< celui de l'écran (un seul à la fois ; celui d'une liste de choix par-dessus)
     class View final : public ChromeView {
     public:
         View(window_t *parent, Header &owner, Rect16 rect);

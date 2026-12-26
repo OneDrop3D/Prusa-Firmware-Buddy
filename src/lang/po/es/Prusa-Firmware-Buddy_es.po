@@ -13561,7 +13561,7 @@ msgid ""
 "It would hit the door glass."
 msgstr ""
 "Quita el tornillo del lápiz.\n"
-"Tocaría el cristal."
+"Tocaría la puerta."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -13585,7 +13585,7 @@ msgid ""
 msgstr ""
 "Quita el tornillo del lápiz.\n"
 "Boquilla caliente.\n"
-"Tocaría el cristal."
+"El tornillo tocaría la puerta."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Rub test"

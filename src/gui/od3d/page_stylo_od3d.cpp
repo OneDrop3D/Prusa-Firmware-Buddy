@@ -2,6 +2,7 @@
 #include "page_stylo_od3d.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <optional>
 
@@ -52,44 +53,50 @@ namespace {
 
     /// La flèche du geste, dans sa position 0 ; elle avance de gap_s px par phase vers sa pointe
     struct Shaft {
-        int16_t x, from, to; ///< le trait, de from à la pointe to
+        point_i16_t from;
+        int16_t len;
+        int8_t dx, dy; ///< un point vers la pointe
+        /// Le point à along px de from vers la pointe, à side px de côté
+        point_i16_t at(int along, int side = 0) const {
+            return { int16_t(from.x + dx * along + dy * side), int16_t(from.y + dy * along + dx * side) };
+        }
     };
     constexpr int16_t travel = 3 * style::gap_s; ///< phases 0 à 3
+    constexpr int16_t arrow_w = 3, arrow_head = style::pad_s; ///< le trait, et ce que la pointe déborde de lui
+    constexpr uint8_t glass = 80; ///< la vitre d'une porte en évidence : on voit dedans
 
     std::optional<Shaft> shaft(const M &m) {
         const Rect16 in = layout::inset(p::pic(m), style::pad);
+        const auto upright = [](int16_t x, int16_t from, int16_t to) { return Shaft { { x, from }, int16_t(std::abs(to - from)), 0, int8_t(to < from ? -1 : 1) }; };
         switch (m.pic) {
         case M::Pic::bed_out: { // STY-05 : la base et la feuille sortent par l'avant
             const Plan pl = plan(in);
-            return Shaft { pl.at(126, 0).x, pl.at(0, 150).y, pl.at(0, 60).y };
+            return upright(pl.at(126, 0).x, pl.at(0, 150).y, pl.at(0, 60).y);
         }
         case M::Pic::base: { // la feuille glisse par l'avant jusqu'à la barre du haut
             const Plan pl = plan(in);
-            return Shaft { pl.at(126, 0).x, pl.at(0, 40).y, pl.at(0, 110).y };
+            return upright(pl.at(126, 0).x, pl.at(0, 40).y, pl.at(0, 110).y);
         }
         case M::Pic::pen_out: // le stylo sort par le haut
-            return Shaft { at_x(in, 910), at_y(in, 760), at_y(in, 360) };
+            return upright(at_x(in, 910), at_y(in, 760), at_y(in, 360));
         case M::Pic::push: // le doigt pousse la pointe vers le haut
-            return Shaft { at_x(in, 810), at_y(in, 940), at_y(in, 740) };
+            return upright(at_x(in, 810), at_y(in, 940), at_y(in, 740));
         case M::Pic::gravity: // le stylo glisse dans la bague jusqu'à la tôle
-            return Shaft { at_x(in, 910), at_y(in, 300), at_y(in, 700) };
+            return upright(at_x(in, 910), at_y(in, 300), at_y(in, 700));
         case M::Pic::plate: // la plaque monte jusqu'à la pointe (sur la CORE One, c'est le plateau qui bouge)
-            return Shaft { at_x(in, 760), at_y(in, 880), at_y(in, 560) };
+            return upright(at_x(in, 760), at_y(in, 880), at_y(in, 560));
+        case M::Pic::screw: // la vis sort par l'avant
+            return Shaft { { at_x(in, 650), at_y(in, 700) }, int16_t(in.Width() / 4), 1, 0 };
         default:
             return std::nullopt;
         }
     }
 
-    void draw_arrow(ui::Canvas &c, const M &m) {
-        const std::optional<Shaft> a = shaft(m);
-        if (!a) {
-            return;
-        }
-        const int16_t dir = a->to < a->from ? -1 : 1;
-        const int16_t d = int16_t(dir * m.phase * style::gap_s);
-        const int16_t y0 = int16_t(std::min(a->from, a->to) + d), y1 = int16_t(std::max(a->from, a->to) + d);
-        c.fill(Rect16(int16_t(a->x - 1), y0, style::border_w, uint16_t(y1 - y0)), style::accent);
-        move::chevron(c, { a->x, int16_t(a->to + d + dir * 3) }, dir < 0 ? move::Arrow::up : move::Arrow::down, style::accent);
+    void draw_arrow(ui::Canvas &c, const Shaft &a, uint8_t phase) {
+        const int tail = phase * style::gap_s, tip = tail + a.len;
+        c.line(a.at(tail), a.at(tip), arrow_w, style::accent);
+        c.line(a.at(tip - arrow_head, arrow_head), a.at(tip), arrow_w, style::accent);
+        c.line(a.at(tip - arrow_head, -arrow_head), a.at(tip), arrow_w, style::accent);
     }
 
     /// Vue de dessus : le plateau ; la base (cadre, socle, rond, poche, pions du fond) et la feuille A5 contre la barre
@@ -99,9 +106,6 @@ namespace {
         if (m.pic == M::Pic::bed_out) { // plateau à vider (STY-05) : la place de la base, en contour, et la flèche qui la sort
             c.border(pl.mm(16.9f, 2, 205.9f, 223), 0, style::text_muted, style::line_w);
             return;
-        }
-        if (m.pic == M::Pic::bed) {
-            return; // plateau vide
         }
         const Color hi = highlight(m);
         const Rect16 sheet = pl.mm(52.4f, 2, 200.4f, 212);
@@ -134,19 +138,39 @@ namespace {
         }
     }
 
+    /// La vis du stylo, de côté, dans un carré de side px dont at est le milieu du bord gauche : le filet, puis la tête large qu'on
+    /// tourne à la main
+    void pen_screw(ui::Canvas &c, point_i16_t at, int16_t side, Color color) {
+        const Rect16 box(at.x, int16_t(at.y - side / 2), side, side);
+        const int16_t head = int16_t(side / 3);
+        const Rect16 thread = layout::before(layout::centered(box, side, int16_t(side / 2)), head, 0);
+        c.fill(thread, color);
+        for (int16_t x = int16_t(thread.Left() + style::gap_s - 1); x < thread.Right(); x += style::gap_s) {
+            c.fill(Rect16(x, thread.Top(), 1, thread.Height()), style::thumb_back);
+        }
+        c.round(layout::right(box, head), style::ring, color);
+    }
+    constexpr int16_t screw_side = style::icon + style::ring; ///< à côté d'un stylo entier
+
+    /// La tête, sa buse et la bague du stylo qu'elle porte, dans r (vues de côté ; l'avant de l'imprimante à droite)
+    void head_side(ui::Canvas &c, Rect16 r, Color nozzle) {
+        c.round(part(r, 60, 0, 480, 230), style::radius_small, style::text_faint);
+        c.fill(part(r, 225, 230, 315, 320), nozzle);
+        c.fill(part(r, 250, 320, 290, 370), nozzle);
+        c.fill(part(r, 480, 175, 560, 235), style::text_muted); // le bras
+        c.border(part(r, 560, 110, 790, 300), style::radius_small, style::text_muted, style::border_w); // la bague
+    }
+
     /// Le stylo vu de côté, dans la bague devant la buse : le dépassement sous la buse (15 à 25 mm), ou la flèche qui le sort
     void pen_view(ui::Canvas &c, Rect16 r, const M &m) {
-        c.fill(part(r, 0, 950, 1000, 1000), style::secondary); // la tôle
-        c.round(part(r, 60, 0, 480, 230), style::radius_small, style::text_faint); // la tête
+        c.fill(part(r, 0, 950, 1000, 1000), style::text_faint); // la tôle
         const bool bare = m.pic == M::Pic::nozzle; // pas de stylo : la buse seule compte
-        c.fill(part(r, 225, 230, 315, 320), bare ? highlight(m) : style::text_muted); // la buse
-        c.fill(part(r, 250, 320, 290, 370), bare ? highlight(m) : style::text_muted);
-        c.border(part(r, 560, 110, 790, 300), style::radius_small, style::text_muted, style::border_w); // la bague
+        head_side(c, r, bare ? highlight(m) : style::text_muted);
         if (bare) {
             return;
         }
         const bool tip_only = m.pic == M::Pic::tip || m.pic == M::Pic::push;
-        c.fill(part(r, 790, 180, 880, 230), tip_only ? style::text_muted : style::accent); // la vis qui serre le stylo
+        pen_screw(c, { at_x(r, 790), at_y(r, 205) }, screw_side, tip_only ? style::text_muted : style::accent);
         c.round(part(r, 615, 20, 735, 770), style::radius_small, style::text_soft); // le stylo
         c.fill(part(r, 650, 770, 700, 840), tip_only ? highlight(m) : style::text_strong); // sa pointe
         if (m.pic != M::Pic::pen) {
@@ -164,14 +188,11 @@ namespace {
     /// Calage par gravité : la buse à 20 mm de la tôle, au-dessus de la poche ; le stylo glissé dans la bague touche la tôle,
     /// la vis (accent) se desserre puis se resserre
     void gravity_view(ui::Canvas &c, Rect16 r) {
-        c.fill(part(r, 0, 950, 1000, 1000), style::secondary); // la tôle, fond de la poche
+        c.fill(part(r, 0, 950, 1000, 1000), style::text_faint); // la tôle, fond de la poche
         c.fill(part(r, 0, 860, 60, 950), style::text_muted); // les murs de la poche
         c.fill(part(r, 940, 860, 1000, 950), style::text_muted);
-        c.round(part(r, 60, 0, 480, 230), style::radius_small, style::text_faint); // la tête
-        c.fill(part(r, 225, 230, 315, 320), style::text_muted); // la buse
-        c.fill(part(r, 250, 320, 290, 370), style::text_muted);
-        c.border(part(r, 560, 110, 790, 300), style::radius_small, style::text_muted, style::border_w); // la bague
-        c.fill(part(r, 790, 180, 880, 230), style::accent); // la vis
+        head_side(c, r, style::text_muted);
+        pen_screw(c, { at_x(r, 790), at_y(r, 205) }, screw_side, style::accent);
         c.round(part(r, 615, 140, 735, 880), style::radius_small, style::text_soft); // le stylo, plus bas
         c.fill(part(r, 650, 880, 700, 950), style::text_strong); // sa pointe sur la tôle
         const int16_t nozzle = at_y(r, 370), floor = at_y(r, 950), x = at_x(r, 570);
@@ -183,7 +204,7 @@ namespace {
 
     /// E8 : la pointe au-dessus de la poche, vue de côté ; la plaque (tôle nue) entre les murs
     void plate_view(ui::Canvas &c, Rect16 r) {
-        c.fill(part(r, 0, 880, 1000, 1000), style::secondary); // la tôle, fond de la poche
+        c.fill(part(r, 0, 880, 1000, 1000), style::text_faint); // la tôle, fond de la poche
         c.fill(part(r, 40, 700, 140, 880), style::text_muted); // les murs de la poche
         c.fill(part(r, 860, 700, 960, 880), style::text_muted);
         c.fill(part(r, 380, 880, 620, 905), style::accent); // là où la pointe doit toucher
@@ -191,25 +212,63 @@ namespace {
         c.fill(part(r, 475, 560, 525, 640), style::text_strong); // sa pointe
     }
 
-    /// L'imprimante vue de dessus : la tête et le porte-stylo qui dépasse devant ; la porte rabattue (ouverte) ou en
-    /// travers (fermée, le porte-stylo la touche)
-    void door_view(ui::Canvas &c, Rect16 r, const M &m) {
-        c.border(part(r, 120, 40, 880, 760), style::radius_small, style::text_muted, style::border_w);
-        c.fill(part(r, 410, 320, 590, 470), style::text_faint); // la tête
-        const bool moving = m.pic == M::Pic::moving;
-        c.fill(part(r, 470, 470, 530, 840), moving ? style::text_muted : highlight(m)); // le porte-stylo
-        if (moving) { // la tête va et vient
-            const int16_t y = at_y(r, 395);
-            move::chevron(c, { at_x(r, 330), y }, move::Arrow::left, style::accent);
-            move::chevron(c, { at_x(r, 670), y }, move::Arrow::right, style::accent);
+    /// Le porte-stylo de près, vu de côté : la tête, la bague, puis la vis, contre la porte fermée (screw_door) ou non. En
+    /// évidence, la bague (holder) ou la vis
+    void holder_view(ui::Canvas &c, Rect16 in, const M &m) {
+        const bool holder = m.pic == M::Pic::holder;
+        const Rect16 r = holder ? part(in, 180, 0, 1180, 1000) : in; // sans la vis, au milieu
+        const Color hi = m.tone == style::Tone::ok ? style::accent : highlight(m); // « Tracé terminé » : la vis reste à retirer
+        const Color ring = holder ? hi : style::text_muted;
+        c.round(part(r, 0, 170, 330, 630), style::radius_small, style::text_faint); // la tête
+        c.fill(part(r, 110, 630, 220, 710), style::text_muted); // la buse
+        c.fill(part(r, 140, 710, 190, 770), style::text_muted);
+        c.fill(part(r, 330, 270, 370, 570), ring); // la plaque et le bras du porte-stylo
+        c.fill(part(r, 370, 380, 420, 460), ring);
+        c.border(part(r, 410, 300, 640, 540), style::radius_small, ring, style::gap_s); // la bague
+        if (holder) {
+            return;
         }
-        if (m.pic == M::Pic::door_closed) {
-            c.fill(part(r, 120, 760, 880, 810), m.tone == style::Tone::neutral ? style::text_muted : style::tone_color(m.tone));
-        } else { // ouverte : en biais depuis le coin avant gauche
-            const int16_t x0 = at_x(r, 120), y0 = at_y(r, 760), n = int16_t(r.Height() * 220 / 1000);
-            for (int16_t k = 0; k < n; ++k) {
-                c.fill(Rect16(int16_t(x0 - k * 2 / 3 - 3), int16_t(y0 + k), 6, 1), style::text_muted);
+        pen_screw(c, { at_x(r, 640), at_y(r, 420) }, int16_t(r.Width() / 4), hi);
+        if (m.pic == M::Pic::screw_door) {
+            c.fill(part(r, 900, 0, 930, 1000), style::text_muted); // la porte, sa poignée dehors
+            c.border(part(r, 915, 640, 1000, 820), style::ring, style::text_muted, arrow_w);
+        }
+    }
+
+    /// L'imprimante vue de face : le caisson et son écran, dedans la tête sur son rail et le plateau. En évidence, la porte
+    /// ouverte vers la gauche, ou fermée devant ; ou la tête qui va et vient (moving)
+    void front_view(ui::Canvas &c, Rect16 in, const M &m) {
+        const int16_t w = int16_t(in.Width() * 2 / 3);
+        const Rect16 r = m.pic == M::Pic::door_open ? layout::right(in, w) : layout::centered(in, w, in.Height());
+        const Rect16 bay = part(r, 80, 60, 920, 800);
+        const Color hi = highlight(m);
+        c.round(r, style::radius, style::text_faint); // le caisson
+        c.round(bay, style::ring, style::thumb_back);
+        c.round(part(r, 580, 860, 860, 940), style::ring, style::thumb_back); // son écran
+        c.fill(part(r, 80, 225, 920, 245), style::text_faint); // le rail
+        c.round(part(r, 390, 140, 610, 330), style::ring, style::text_muted); // la tête
+        c.fill(part(r, 460, 330, 540, 380), style::text_muted);
+        c.fill(part(r, 200, 640, 800, 670), style::text_faint); // le plateau
+        if (m.pic == M::Pic::moving) {
+            for (const int8_t side : { -1, 1 }) {
+                draw_arrow(c, { { at_x(r, 500 + side * 170), at_y(r, 235) }, style::icon, side, 0 }, 0);
             }
+        } else if (m.pic == M::Pic::door_closed) {
+            c.fill(bay, hi, glass);
+            c.border(bay, style::ring, hi, arrow_w);
+            c.round(part(r, 800, 380, 840, 520), style::ring, hi); // la poignée
+        } else { // le battant vu de biais : le bord libre, plus près de nous, plus bas
+            const point_i16_t a { bay.Left(), bay.Top() }, d { bay.Left(), int16_t(bay.Bottom()) };
+            const point_i16_t b { int16_t(in.Left() + style::gap_s), int16_t(a.y + style::pad_min) }, e { b.x, int16_t(d.y + 2 * style::pad) };
+            for (int16_t x = b.x; x < a.x; ++x) {
+                const auto edge = [&](int16_t free, int16_t hinge) { return int16_t(free + (hinge - free) * (x - b.x) / (a.x - b.x)); };
+                c.fill(Rect16(x, edge(b.y, a.y), 1, uint16_t(edge(e.y, d.y) - edge(b.y, a.y))), hi, glass);
+            }
+            c.line(a, b, arrow_w, hi);
+            c.line(b, e, arrow_w, hi);
+            c.line(e, d, arrow_w, hi);
+            c.line(d, a, arrow_w, hi);
+            c.line({ int16_t(b.x + style::pad_s), at_y(r, 420) }, { int16_t(b.x + style::pad_s), at_y(r, 560) }, arrow_w, hi); // la poignée
         }
     }
 
@@ -235,7 +294,6 @@ namespace {
         switch (m.pic) {
         case M::Pic::none:
             break;
-        case M::Pic::bed:
         case M::Pic::bed_out:
         case M::Pic::base:
         case M::Pic::sheet:
@@ -256,13 +314,20 @@ namespace {
         case M::Pic::gravity:
             gravity_view(c, in);
             break;
+        case M::Pic::holder:
+        case M::Pic::screw:
+        case M::Pic::screw_door:
+            holder_view(c, in, m);
+            break;
         case M::Pic::door_open:
         case M::Pic::door_closed:
         case M::Pic::moving:
-            door_view(c, in, m);
+            front_view(c, in, m);
             break;
         }
-        draw_arrow(c, m);
+        if (const std::optional<Shaft> a = shaft(m)) {
+            draw_arrow(c, *a, m.phase);
+        }
     }
 
     /// Devant le titre : l'icône du ton, l'anneau d'attente, ou la pastille de la couleur du stylo
@@ -387,9 +452,8 @@ Rect16 stylo_page::arrow(const M &m) {
     if (!a) {
         return {};
     }
-    const int16_t chevron = style::icon; // le chevron déborde du trait de 7 px de part et d'autre
-    const int16_t y0 = int16_t(std::min(a->from, a->to) - travel - chevron), y1 = int16_t(std::max(a->from, a->to) + travel + chevron);
-    return Rect16(int16_t(a->x - chevron / 2), y0, uint16_t(chevron), uint16_t(y1 - y0));
+    const auto dot = [&a](int along) { return Rect16(a->at(along).x, a->at(along).y, 1, 1); };
+    return layout::inset(layout::join(dot(0), dot(a->len + travel)), -(arrow_head + arrow_w));
 }
 
 void draw_stylo(ui::Canvas &c, const StyloModel &m) {

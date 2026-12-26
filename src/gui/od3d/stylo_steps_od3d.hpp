@@ -28,6 +28,7 @@ struct Contenu {
     bool arret = true; ///< « Arrêter » (l'impression)
     bool force = false; ///< force sur la pointe, en direct (calages)
     bool attente = false; ///< l'anneau tourne
+    ui::Look look = ui::Look::primary; ///< du bouton principal : l'orange veut dire « continuer »
 };
 
 /// L'étape v ; porte_inconnue : pas de capteur de porte, l'utilisateur confirme qu'elle est ouverte
@@ -35,6 +36,8 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
     using stylo::Etape;
     using P = M::Pic;
     using style::Tone;
+    // Ni « Fermer » (sur une page qui parle de la porte, on lirait « fermez la porte »), ni « OK », qui ne dit pas ce qu'il fait
+    const char *const quitter = N_("Exit");
     switch (v.etape) {
     case Etape::aucune:
         break;
@@ -45,7 +48,7 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
     case Etape::vider:
         return { .texte = N_("Remove the base and the sheet.\nThe nozzle will touch the bare bed."), .principal = N_("The bed is empty"), .pic = P::bed_out, .tone = Tone::warning };
     case Etape::mesure:
-        return { .texte = N_("The printer gets its bearings.\nPosition of the head, height of the bed.\nKeep your hands away."), .pic = P::bed, .attente = true };
+        return { .texte = N_("The printer gets its bearings.\nPosition of the head, height of the bed.\nKeep your hands away."), .pic = P::moving, .attente = true };
     case Etape::base:
         return { .texte = N_("Place the base and the sheet.\nBase on the two rear pins.\nA5 sheet against the top bar."), .principal = N_("Base and sheet in place"), .pic = P::base };
     case Etape::monter: {
@@ -63,23 +66,23 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         return { .texte = N_("Drop the pen in: %s\nLoosen the screw, let the tip rest on the plate, tighten."), .principal = N_("Pen in place"), .pic = P::gravity };
     case Etape::arret_porte: // STYLO-6 : valeurs[0] = 0, aucun stylo monté (origine et mesure, essai sans stylo) : rien à retirer
         if (!v.valeurs[0]) {
-            return { .texte = N_("Door closed: drawing stopped.\nStart the file again to redo it."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+            return { .texte = N_("Door closed: drawing stopped.\nStart the file again to redo it."), .principal = quitter, .pic = P::door_closed, .tone = Tone::danger, .arret = false };
         }
         return { .texte = N_("Door closed: drawing stopped.\nRemove the pen, then start the file again."), .principal = N_("Pen removed"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
     case Etape::arret_choc:
         if (!v.valeurs[0]) {
-            return { .texte = N_("Crash detected: drawing stopped.\nCheck that nothing blocks the head, then start the file again."), .principal = N_("Ok"), .pic = P::nozzle, .tone = Tone::danger, .arret = false };
+            return { .texte = N_("Crash detected: drawing stopped.\nCheck that nothing blocks the head, then start the file again."), .principal = quitter, .pic = P::nozzle, .tone = Tone::danger, .arret = false };
         }
         return { .texte = N_("Crash detected: drawing stopped.\nRemove the pen. Check that nothing blocks the head, then start the file again."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
     case Etape::arret_capteur: // audit du 22/12, n° 50
         if (!v.valeurs[0]) {
-            return { .texte = N_("The sensor no longer answers: drawing stopped.\nStart the file again to redo it."), .principal = N_("Ok"), .pic = P::nozzle, .tone = Tone::danger, .arret = false };
+            return { .texte = N_("The sensor no longer answers: drawing stopped.\nStart the file again to redo it."), .principal = quitter, .pic = P::nozzle, .tone = Tone::danger, .arret = false };
         }
         return { .texte = N_("The sensor no longer answers: drawing stopped.\nRemove the pen, then start the file again."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::danger, .arret = false };
     case Etape::trajet: // audit du 22/12, n° 47
         return { .texte = N_("The head is moving.\nKeep your hands away."), .pic = P::moving, .attente = true };
     case Etape::decompte: // T175 : la main est encore à la porte ; « Annuler » arrête le départ
-        return { .texte = N_("Starting in %d s.\nKeep your hands away."), .principal = N_("Cancel start"), .pic = P::door_open, .arret = false, .attente = true };
+        return { .texte = N_("Starting in %d s.\nKeep your hands away."), .principal = N_("Cancel start"), .pic = P::moving, .arret = false, .attente = true, .look = ui::Look::outline };
     case Etape::retenu: // T175 : départ annulé ; R7 : la porte est ouverte, le texte le dit (« Ouvrez la porte » avant)
         return { .texte = N_("Door open: nothing moves.\nResume when your hands are out of the way."), .principal = N_("Resume print"), .pic = P::door_open };
     case Etape::auto_feuille: // T176 : « Arrêter » arrête d'abord la descente (relecture R7), puis « Stylo i sur n » (STYLO-2)
@@ -89,17 +92,17 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         // G-code de départ : la buse est chaude, le texte le dit
         const char *const froide = N_("Remove the pen screw.\nIt would hit the door glass.");
         const char *const chaude = N_("Remove the pen screw.\nHot nozzle.\nThe screw would hit the door glass.");
-        return { .texte = v.valeurs[0] ? chaude : froide, .principal = N_("Screw removed"), .pic = P::door_closed, .tone = Tone::warning };
+        return { .texte = v.valeurs[0] ? chaude : froide, .principal = N_("Screw removed"), .pic = P::screw_door, .tone = Tone::warning };
     }
     case Etape::arret_vis:
-        return { .texte = N_("Pen screw not removed: print stopped.\nRemove it, then start again."), .principal = N_("Ok"), .pic = P::door_closed, .tone = Tone::danger, .arret = false };
+        return { .texte = N_("Pen screw not removed: print stopped.\nRemove it, then start again."), .principal = quitter, .pic = P::screw_door, .tone = Tone::danger, .arret = false };
     case Etape::refus_feuille: { // A6 : le calage revient à « Stylo i sur n » ; T185 : « rien senti » dit sa borne (valeurs[1])
         const char *const haute = N_("The sheet is %d mm higher than expected.\nIs it flat? Check it, then try again.");
         const char *const rien = N_("Sheet not felt %d mm below the expected height.\nCheck that the pen has not moved, then try again.");
         return { .texte = v.valeurs[0] > 0 ? haute : rien, .principal = N_("Try again"), .pic = P::sheet, .tone = Tone::warning };
     }
     case Etape::refus_impression: // B1 : le texte de STY-10, d'avant T175
-        return { .texte = N_("Pen holder mounted: printing refused.\nRemove it, then start again."), .principal = N_("Ok"), .second = N_("I removed it"), .pic = P::door_open, .tone = Tone::warning, .arret = false };
+        return { .texte = N_("Pen holder mounted: printing refused.\nRemove it, then start again."), .principal = quitter, .second = N_("I removed it"), .pic = P::holder, .tone = Tone::warning, .arret = false };
     case Etape::meme_base: { // valeurs[0] = 0 : X et Y ont perdu leur origine, elle se refait (audit du 22/12, n° 46)
         const char *const rien = N_("Same base, new sheet?\nIf the base has not moved, the drawing starts without measuring.");
         const char *const origine = N_("Same base, new sheet?\nIf the base has not moved, the head finds its home again, but the bed is not measured.");
@@ -125,7 +128,7 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         return { .texte = N_("Remove pen %d.\nPut its cap back on."), .principal = N_("Pen removed"), .pic = P::pen_out };
     case Etape::fin:
         if (!v.valeurs[0]) { // essai sans stylo (audit du 22/12, n° 121)
-            return { .texte = N_("Drawing finished.\nRemove the pen screw."), .principal = N_("Screw removed"), .pic = P::door_closed, .tone = Tone::ok, .arret = false };
+            return { .texte = N_("Drawing finished.\nRemove the pen screw."), .principal = N_("Screw removed"), .pic = P::screw, .tone = Tone::ok, .arret = false };
         }
         // C3 : un seul bouton remet stylo et vis à « retirés » (T179) : il nomme les deux
         return { .texte = N_("Drawing finished.\nRemove the pen and its screw.\nPut its cap back on."), .principal = N_("Pen and screw removed"), .pic = P::pen_out, .tone = Tone::ok, .arret = false };
@@ -133,15 +136,16 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         return { .texte = N_("A pen may still be mounted.\nRemove it before doing anything else."), .principal = N_("Pen removed"), .pic = P::pen_out, .tone = Tone::warning, .arret = false };
     case Etape::refus_haut:
         // Le bouton dit ce qu'il fait : « Ok » arrêtait l'impression sans prévenir (audit du 22/12, n° 126)
-        return { .texte = N_("The drawing is %d mm too high for the pen.\nMove it on the computer, then start again."), .principal = N_("Stop print"), .pic = P::sheet, .tone = Tone::danger, .arret = false };
+        return { .texte = N_("The drawing is %d mm too high for the pen.\nMove it on the computer, then start again."), .principal = N_("Stop print"), .pic = P::sheet, .tone = Tone::danger, .arret = false, .look = ui::Look::danger };
     case Etape::refus_atteinte:
-        return { .texte = N_("The drawing is %d mm out of the pen's reach.\nMove it on the computer, then start again."), .principal = N_("Stop print"), .pic = P::sheet, .tone = Tone::danger, .arret = false };
+        return { .texte = N_("The drawing is %d mm out of the pen's reach.\nMove it on the computer, then start again."), .principal = N_("Stop print"), .pic = P::sheet, .tone = Tone::danger, .arret = false, .look = ui::Look::danger };
     case Etape::refus_rond:
         return { .texte = N_("The disc is not where expected. Check the base, then try again."), .principal = N_("Try again"), .pic = P::disc, .tone = Tone::warning };
     case Etape::refus_court:
         return { .texte = N_("The pen does not stick out enough. Pull it out 10 mm, then try again."), .principal = N_("Try again"), .pic = P::pen, .tone = Tone::warning };
     case Etape::refus_degagement:
-        return { .texte = N_("The pen sticks out %d mm. This drawing needs %d. Pull it out further."), .principal = N_("Try again"), .pic = P::pen, .tone = Tone::warning };
+        // Sans la cote « 15-25 mm » du schéma P::pen : elle contredirait les deux nombres du texte
+        return { .texte = N_("The pen sticks out %d mm. This drawing needs %d. Pull it out further."), .principal = N_("Try again"), .pic = P::tip, .tone = Tone::warning };
     case Etape::refus_long:
         return { .texte = N_("The pen sticks out too far. Push it back up."), .principal = N_("Try again"), .pic = P::pen, .tone = Tone::warning };
     case Etape::auto_z: { // T178 : valeurs[0] = 1, premier calage, sans dépassement connu (la descente part de haut)
@@ -170,12 +174,13 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
         return { .texte = N_("Open the door.\nKeep it open for the whole job: the pen screw would hit it."), .principal = porte_inconnue ? ouverte : nullptr, .pic = P::door_open };
     }
     case Etape::porte_fermee:
-        return { .texte = N_("Open the door again.\nThe pen screw would hit it.\nThe rest then follows by itself."), .pic = P::door_closed, .tone = Tone::warning };
+        return { .texte = N_("Open the door again.\nThe pen screw would hit it.\nThe rest then follows by itself."), .pic = P::door_open, .tone = Tone::warning };
     case Etape::porte_stylo:
-        // Le bouton nomme ce qu'il déclare : porte ouverte puis « C'est fait » notait la vis retirée (audit du 22/12, n° 45)
-        return { .texte = N_("Refused: the pen screw would hit the door.\nOpen the door or remove the screw, then start again."), .principal = N_("Ok"), .second = N_("Screw removed"), .pic = P::door_closed, .tone = Tone::warning, .arret = false };
+        // Le bouton nomme ce qu'il déclare : porte ouverte puis « C'est fait » notait la vis retirée (audit du 22/12, n° 45). Aucun
+        // en orange, pour la même raison : le bon dépend de ce que l'utilisateur vient de faire
+        return { .texte = N_("Refused: the pen screw would hit the door.\nOpen the door or remove the screw, then start again."), .principal = quitter, .second = N_("Screw removed"), .pic = P::screw_door, .tone = Tone::warning, .arret = false, .look = ui::Look::raised };
     case Etape::garder_porte_stylo:
-        return { .texte = N_("Is the pen holder staying on?"), .principal = N_("It stays"), .second = N_("I removed it"), .pic = P::door_open, .arret = false };
+        return { .texte = N_("Is the pen holder staying on?"), .principal = N_("It stays"), .second = N_("I removed it"), .pic = P::holder, .arret = false };
     case Etape::detecte:
         return { .texte = N_("Pen detected: %d g.\nKeep your hands away."), .pic = P::tip, .tone = Tone::ok };
     case Etape::doigt: {
@@ -340,7 +345,7 @@ inline void fill(M &m, const Contenu &c, const stylo::Vue &v, bool trace) {
     m.pic = c.pic;
     m.tone = c.tone;
     m.phase = 0;
-    const bool pastille = v.etape == stylo::Etape::monter && v.couleur != stylo::sans_couleur;
+    const bool pastille = (v.etape == stylo::Etape::monter || v.etape == stylo::Etape::gravite) && v.couleur != stylo::sans_couleur;
     m.marker = c.attente ? M::Marker::spinner : c.tone != Tone::neutral ? M::Marker::tone
         : pastille                                                      ? M::Marker::pen
                                                                         : M::Marker::none;
@@ -348,14 +353,14 @@ inline void fill(M &m, const Contenu &c, const stylo::Vue &v, bool trace) {
     m.settings = v.etape == stylo::Etape::monter && !v.blanc;
     m.buttons = {};
     if (c.principal) {
-        m.buttons[0] = { .label = ui::tr(c.principal), .look = ui::Look::primary };
+        m.buttons[0] = { .label = ui::tr(c.principal), .look = c.look };
     }
     if (c.second && c.principal) {
         m.buttons[1] = { .label = ui::tr(c.second) };
     } else if (c.second) { // calage automatique : « À la main » à la place de l'action, qui l'arrête
         m.buttons[0] = { .label = ui::tr(c.second), .look = ui::Look::outline };
     }
-    if (v.etape == stylo::Etape::refus_impression) { // « Je l'ai retiré » règle le refus, « Ok » non : l'orange seulement, ni l'ordre ni la molette
+    if (v.etape == stylo::Etape::refus_impression) { // « Je l'ai retiré » règle le refus, « Quitter » non : l'orange seulement, ni l'ordre ni la molette
         std::swap(m.buttons[0].look, m.buttons[1].look);
     }
     if (c.arret) {

@@ -1,6 +1,6 @@
 /// @file
 /// OneDrop3D (mode stylo, PLAN_2026-12-10_stylo.md §2 et §6, fiche T129) : le guide du mode stylo en page.
-/// - Guide : un schéma à gauche (vue de dessus du plateau et de la base, stylo vu de côté, porte), le texte à droite
+/// - Guide : un schéma à gauche (plateau et base vus de dessus, stylo vu de côté, imprimante vue de face), le texte à droite
 ///   (marqueur, titre gras, consigne, valeur en direct ou réglages du calage), puis le pied de 3 boutons : le principal
 ///   en bas à gauche (sur deux colonnes s'il est seul), le second, « Arrêter » à droite.
 /// - Calage X/Y à la main (E7) : la croix de « Déplacer » (page_move_od3d.hpp), le rond au milieu, la colonne Z, la
@@ -27,10 +27,11 @@ struct StyloModel {
         cross, ///< E7 : croix, colonne Z, force, pas
         depth, ///< E8 : la poche vue de côté, colonne Z, force, pas
     };
-    /// Le schéma : vue de dessus du plateau (vide ; base et feuille ; feuille, rond ou poche en évidence), stylo vu de
+    /// Le schéma : vue de dessus du plateau (à vider ; base et feuille ; feuille, rond ou poche en évidence), stylo vu de
     /// côté (dépassement ; à retirer ; glissé dans la bague jusqu'à la tôle : gravity ; sa pointe en évidence, ou poussée
-    /// vers le haut : tip, push), la buse sans stylo, poche vue de côté (E8), porte ouverte ou fermée, tête qui se déplace
-    enum class Pic : uint8_t { none, bed, base, sheet, disc, pocket, pen, pen_out, plate, door_open, door_closed, gravity, bed_out, tip, push, nozzle, moving };
+    /// vers le haut : tip, push), la buse sans stylo, poche vue de côté (E8) ; l'imprimante de face, porte ouverte ou fermée,
+    /// ou tête qui se déplace ; le porte-stylo de près, sa vis à retirer, ou sa vis contre la porte
+    enum class Pic : uint8_t { none, base, sheet, disc, pocket, pen, pen_out, plate, door_open, door_closed, gravity, bed_out, tip, push, nozzle, moving, holder, screw, screw_door };
     /// Devant le titre : rien, l'icône du ton, l'anneau d'attente, la pastille du stylo
     enum class Marker : uint8_t { none, tone, spinner, pen };
     /// Où en est le travail, pour le bandeau du bas (none : hors d'un travail, pas de bandeau)

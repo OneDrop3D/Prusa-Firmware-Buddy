@@ -13419,7 +13419,7 @@ msgid ""
 "It would hit the door glass."
 msgstr ""
 "Wyjmij śrubę pisaka.\n"
-"Uderzyłaby w szybę drzwi."
+"Uderzyłaby w drzwi."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -13443,7 +13443,7 @@ msgid ""
 msgstr ""
 "Wyjmij śrubę pisaka.\n"
 "Gorąca dysza.\n"
-"Śruba uderzyłaby w szybę."
+"Śruba uderzyłaby w drzwi."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Rub test"

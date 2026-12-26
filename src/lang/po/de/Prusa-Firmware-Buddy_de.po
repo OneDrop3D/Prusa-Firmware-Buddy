@@ -13627,7 +13627,7 @@ msgid ""
 "It would hit the door glass."
 msgstr ""
 "Stiftschraube entfernen.\n"
-"Sie würde die Scheibe treffen."
+"Sie würde die Tür treffen."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -13651,7 +13651,7 @@ msgid ""
 msgstr ""
 "Stiftschraube entfernen.\n"
 "Heiße Düse.\n"
-"Sie würde die Scheibe treffen."
+"Die Schraube würde die Tür treffen."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Rub test"

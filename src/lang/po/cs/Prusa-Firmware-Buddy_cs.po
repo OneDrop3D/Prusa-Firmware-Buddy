@@ -13307,7 +13307,7 @@ msgid ""
 "It would hit the door glass."
 msgstr ""
 "Odstraňte šroub pera.\n"
-"Narazil by do skla dvířek."
+"Narazil by do dvířek."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -13331,7 +13331,7 @@ msgid ""
 msgstr ""
 "Odstraňte šroub pera.\n"
 "Horká tryska.\n"
-"Šroub by narazil do skla."
+"Šroub by narazil do dvířek."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Rub test"

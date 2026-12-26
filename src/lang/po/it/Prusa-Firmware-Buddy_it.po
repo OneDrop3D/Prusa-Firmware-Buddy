@@ -13556,7 +13556,7 @@ msgid ""
 "It would hit the door glass."
 msgstr ""
 "Togli la vite della penna.\n"
-"Toccherebbe il vetro."
+"Toccherebbe lo sportello."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -13580,7 +13580,7 @@ msgid ""
 msgstr ""
 "Togli la vite della penna.\n"
 "Ugello caldo.\n"
-"Toccherebbe il vetro."
+"La vite toccherebbe lo sportello."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Rub test"

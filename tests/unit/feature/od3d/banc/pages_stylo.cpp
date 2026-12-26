@@ -110,6 +110,12 @@ void show(const Step &s) {
     INFO(s.name << " : " << title << " + " << text << " lignes");
     CHECK(title <= stylo_page::title_lines);
     CHECK(title * style::line_h(style::font_title) + (text ? style::gap_s : 0) + text * style::line_h(style::font_body) <= zone.Height());
+    // La flèche avance sans sortir de ce que l'écran repeint
+    if (const Rect16 arrow = stylo_page::arrow(e.m); !arrow.IsEmpty() && !s.phase) {
+        M last = e.m;
+        last.phase = 3;
+        banc::only_changes(stylo_page_draw, e.m, last, { arrow });
+    }
 }
 
 // ---- « Essuyeur de buse » et « Climat de la chambre » : leurs lignes (des menus de Prusa, dessinés par ui::list) ----
@@ -456,8 +462,8 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
         { .name = "stylo-premier-calage", .etape = Etape::auto_z, .valeurs = { 1 }, .force = 12 },
         { .name = "stylo-auto-xy", .etape = Etape::auto_xy, .force = 34 },
         { .name = "stylo-auto-feuille", .etape = Etape::auto_feuille, .force = 8 },
-        { .name = "stylo-gravite", .etape = Etape::gravite, .nom = "Bleu" },
-        { .name = "stylo-gravite-fleche", .etape = Etape::gravite, .nom = "Bleu", .phase = 3 },
+        { .name = "stylo-gravite", .etape = Etape::gravite, .nom = "Bleu", .couleur = 0x1E5BD6 }, // style: couleur d'un stylo d'exemple
+        { .name = "stylo-gravite-fleche", .etape = Etape::gravite, .nom = "Bleu", .couleur = 0x1E5BD6, .phase = 3 }, // style: couleur d'un stylo d'exemple
         { .name = "stylo-e7-calage-xy", .etape = Etape::calage_xy, .force = 2, .focus = M::tag_x_plus },
         { .name = "stylo-placer-rond", .etape = Etape::placer_rond, .force = 2, .focus = M::tag_x_plus },
         { .name = "stylo-placer-rond-loin", .etape = Etape::placer_rond, .valeurs = { 1 }, .force = 2, .focus = M::tag_x_plus },

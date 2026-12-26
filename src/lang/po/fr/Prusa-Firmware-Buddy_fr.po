@@ -5971,7 +5971,7 @@ msgstr "Décalage %c"
 
 #: src/gui/MItem_tools.cpp:871
 msgid "Ok"
-msgstr "Ok"
+msgstr "OK"
 
 #: src/gui/MItem_tools.cpp:978
 msgid "On Idle"
@@ -13213,7 +13213,7 @@ msgid ""
 "It would hit the door glass."
 msgstr ""
 "Retirez la vis du stylo.\n"
-"Elle toucherait la vitre."
+"Elle toucherait la porte."
 
 #: src/gui/od3d/screen_stylo_od3d.cpp
 msgid ""
@@ -13237,7 +13237,7 @@ msgid ""
 msgstr ""
 "Retirez la vis du stylo.\n"
 "Buse chaude.\n"
-"La vis toucherait la vitre."
+"La vis toucherait la porte."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Rub test"

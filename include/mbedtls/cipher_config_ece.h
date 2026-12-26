@@ -33,6 +33,9 @@
 #define MBEDTLS_SHA1_C
 #define MBEDTLS_SHA256_C
 #define MBEDTLS_MD5_C
+// OneDrop3D : SHA-1 et MD5 en boucle (src/common/hash_compact_od3d.c)
+#define MBEDTLS_SHA1_PROCESS_ALT
+#define MBEDTLS_MD5_PROCESS_ALT
 #define MBEDTLS_SSL_CLI_C
 #define MBEDTLS_SSL_TLS_C
 #define MBEDTLS_X509_CRT_PARSE_C

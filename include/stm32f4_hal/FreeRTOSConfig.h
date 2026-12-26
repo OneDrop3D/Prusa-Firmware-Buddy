@@ -87,6 +87,8 @@
  *----------------------------------------------------------*/
 
 /* Section where include file can be added */
+// OneDrop3D : les crochets SystemView seulement en débogage (voir SEGGER_SYSVIEW_FreeRTOS.h)
+#ifdef _DEBUG
 #define traceTASK_SWITCHED_IN()                            \
                                                            \
     if (prvGetTCBFromHandle(NULL) == xIdleTaskHandle) {    \
@@ -94,9 +96,11 @@
     } else {                                               \
         SEGGER_SYSVIEW_OnTaskStartExec((U32)pxCurrentTCB); \
     }
+#endif
 
 #define traceTASK_SWITCHED_OUT()
 
+#ifdef _DEBUG
 #define traceTASK_CREATE(tcb)                              \
     static int __task_counter = 0;                         \
     (tcb)->uxTaskNumber = __task_counter++;                \
@@ -109,6 +113,11 @@
             (U32)tcb->pxStack,                             \
             ((U32)tcb->pxTopOfStack - (U32)tcb->pxStack)); \
     }
+#else
+    #define traceTASK_CREATE(tcb)      \
+        static int __task_counter = 0; \
+        (tcb)->uxTaskNumber = __task_counter++;
+#endif
 
 /* Ensure stdint is only used by the compiler, and not the assembler. */
 #if defined(__ICCARM__) || defined(__CC_ARM) || defined(__GNUC__)

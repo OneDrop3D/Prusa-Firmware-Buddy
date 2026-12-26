@@ -203,3 +203,6 @@ char *__wrap__dtoa_r(struct _reent *r, double a, int b, int c, int *d, int *e, c
     }
     return __real__dtoa_r(r, a, b, c, d, e, f);
 }
+
+// OneDrop3D : sans TZ, tzset de newlib ne fait que remettre UTC, sa valeur de départ
+extern "C" __attribute__((used)) void __wrap__tzset_unlocked() {}

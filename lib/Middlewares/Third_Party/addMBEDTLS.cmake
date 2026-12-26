@@ -2,6 +2,7 @@ set(MBEDTLS_ROOT ${CMAKE_SOURCE_DIR}/lib/Middlewares/Third_Party/mbedtls)
 
 add_library(
   mbedTLS
+  ${CMAKE_SOURCE_DIR}/src/common/hash_compact_od3d.c # OneDrop3D
   ${MBEDTLS_ROOT}/library/ssl_msg.c
   ${MBEDTLS_ROOT}/library/aes.c
   ${MBEDTLS_ROOT}/library/aesni.c

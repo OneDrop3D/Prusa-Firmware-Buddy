@@ -244,13 +244,13 @@ bool ScreenHome::need_check_wifi_credentials = true;
 uint32_t ScreenHome::scanned_list = 0;
 
 ScreenHome::ScreenHome()
-    : ScreenHome(std::make_index_sequence<VirtualToolIndex::count>(), atelier::visible_tools()) {}
+    : ScreenHome(atelier::visible_tools()) {}
 
-template <size_t... I>
-ScreenHome::ScreenHome(std::index_sequence<I...>, uint8_t tools)
+ScreenHome::ScreenHome(uint8_t tools)
     : ui::PageScreen(false, ui::paint<HomeModel, draw_home>, &model, &model.chrome, style::page_area, ui::Ground::illustration)
-    , header(this, _("Home"), false)
-    , spools { ui::Zone(this, home_spool(I, tools, with_mmu), HomeModel::tag_spool0 + I)... }
+    , header(this, ui::tr(N_("Home")), false)
+    , spools(
+          this, [tools](uint8_t i) { return home_spool(i, tools, with_mmu); }, [](uint8_t i) { return HomeModel::tag_spool0 + i; })
 #if HAS_MMU2()
     , mmu(this, home_mmu, HomeModel::tag_mmu)
 #endif
@@ -409,7 +409,7 @@ void ScreenHome::update_spools(bool all) {
             const char *what = s.material.data();
             std::array<char, 12> empty {};
             if (s.enabled && !s.look.filament) {
-                _("Empty").copyToRAM(empty);
+                ui::copy_tr(empty, N_("Empty"));
                 if (!parts.state.IsEmpty()) {
                     what = "";
                 } else if (text::width(empty.data()) + text::width("0 ") <= std::min<int>(parts.label.Width(), card.Width() - 2 * style::pad_s)) {
@@ -521,24 +521,22 @@ void ScreenHome::follow_print() {
     // En mode rapide, la durée est celle du fichier, un maximum : « ~ » devant, comme l'écran Impression
     std::array<char, 16> time { '~' };
     const auto after_mark = std::span(time).subspan(vars.print_speed > 100 ? 1 : 0);
-    StringViewUtf8Parameters<16> params;
 
     std::array<char, 24> left_text {}, state_text {};
     if (ended) {
         print_info::format_hm(vars.print_duration, time.data(), time.size());
-        _("Took %s").formatted(params, time.data()).copyToRAM(left_text);
+        ui::copy_tr(left_text, N_("Took %s"), time.data());
     } else if (const uint32_t left = vars.time_to_end; left != marlin_server::TIME_TO_END_INVALID) {
         print_info::format_hm(left + 59, after_mark.data(), after_mark.size()); // à la minute du dessus, comme la pastille
-        _("%s left").formatted(params, time.data()).copyToRAM(left_text);
+        ui::copy_tr(left_text, N_("%s left"), time.data());
     }
     if (ended || paused) {
-        (paused ? _("paused") : marlin_server::is_abort_state(state) ? _("stopped")
-                                                                     : _("finished"))
-            .copyToRAM(state_text);
+        ui::copy_tr(state_text, paused ? N_("paused") : marlin_server::is_abort_state(state) ? N_("stopped")
+                                                                                             : N_("finished"));
     } else {
         time[0] = '~';
         if (end_time(vars.time_to_end, after_mark)) {
-            _("ends %s").formatted(params, time.data()).copyToRAM(state_text);
+            ui::copy_tr(state_text, N_("ends %s"), time.data());
         }
     }
     // Pas la place des deux (fin un autre jour) : la fin, le reste est dans la pastille de l'en-tête

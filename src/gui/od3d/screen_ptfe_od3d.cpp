@@ -29,11 +29,11 @@ namespace {
     /// l'accéléromètre »
     bool printer_free() {
         if (marlin_client::is_printing()) {
-            MsgBoxWarning(_("Not while printing."), Responses_Ok);
+            warn_box(N_("Not while printing."));
             return false;
         }
         if (calibration_assistant_active() || marlin_vars().is_processing.get()) {
-            MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
+            warn_box(N_("Printer is busy. Please try repeating the action later."));
             return false;
         }
         return accelerometer_off_nozzle();
@@ -45,13 +45,13 @@ namespace {
         StringViewUtf8Parameters<4> params;
         // Retour du 22/11 : « ça ralentit toujours au même endroit » pendant la mesure, c'est voulu : on le dit avant
         const string_view_utf8 question = _("Start the measurement?\nPreload the spool of slot %d first. The MMU sends it to the extruder and back twice. It slows down after 341 mm: that is normal.").formatted(params, slot + 1);
-        if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now")))) {
+        if (!confirm_composed(question, style::Tone::neutral, N_("Start"), N_("Not now"))) {
             return false;
         }
         // La seule chauffe : sortir une bobine restée dans la buse (retour du 20/12) ; M702 la coupe à la fin. Pas sortie :
         // M1999 refuse et dit pourquoi
         const bool unload = nozzle_expansion::filament_loaded();
-        if (unload && !confirm(_("Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), style::Tone::neutral, ui::tr(N_("Unload, then measure")), ui::tr(N_("Not now")))) {
+        if (unload && !confirm(N_("Filament is still in the nozzle. The nozzle heats only to unload it, then the measurement runs without heating. Continue?"), style::Tone::neutral, N_("Unload, then measure"), N_("Not now"))) {
             return false;
         }
         // De nouveau après les questions : une impression a pu partir du réseau pendant qu'elles attendaient
@@ -98,7 +98,7 @@ const char *ptfe_result_text(ptfe::Result result) {
 }
 
 MI_PTFE_AUTO::MI_PTFE_AUTO()
-    : IWindowMenuItem(_("Measure automatically\nWith a preloaded spool"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Measure automatically\nWith a preloaded spool"), &img::spool_16x16) {}
 
 void MI_PTFE_AUTO::click(IWindowMenu &) {
     open_screen<ScreenPtfe>();
@@ -112,7 +112,7 @@ MI_PTFE_LENGTH_NOW::MI_PTFE_LENGTH_NOW()
 }
 
 MI_PTFE_START::MI_PTFE_START()
-    : IWindowMenuItem(_("Measure the tube\nThe MMU loads the spool twice"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("Measure the tube\nThe MMU loads the spool twice"), &img::wizard_16x16, expands_t::no) {}
 
 void MI_PTFE_START::click(IWindowMenu &) {
     if (!printer_free()) {
@@ -123,7 +123,7 @@ void MI_PTFE_START::click(IWindowMenu &) {
 }
 
 MI_PTFE_RESULT::MI_PTFE_RESULT()
-    : IWindowMenuItem(_("Last measurement"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    : MenuLink(N_("Last measurement"), &img::info_16x16, expands_t::no) {
     show();
 }
 
@@ -144,7 +144,7 @@ void MI_PTFE_RESULT::show() {
         return;
     }
     shown_key = key;
-    _("Last measurement").copyToRAM(text.data(), text.size());
+    ui::copy_tr(text, N_("Last measurement"));
     size_t n = strlen(text.data());
     if (n + 1 >= text.size()) {
         return;
@@ -153,13 +153,13 @@ void MI_PTFE_RESULT::show() {
     char format[64];
     if (not_applied) {
         // Les deux valeurs : la longueur écrite et celle que le MMU a gardée (relue)
-        _("Not applied: MMU %u mm, asked %u").copyToRAM(format, sizeof(format));
+        ui::copy_tr(format, N_("Not applied: MMU %u mm, asked %u"));
         snprintf(text.data() + n, text.size() - n, format, unsigned(s.mmu_mm), unsigned(s.saved_mm));
     } else if (const char *line = ptfe_result_text(s.result)) {
-        _(line).copyToRAM(text.data() + n, text.size() - n);
+        ui::copy_tr({ text.data() + n, text.size() - n }, line);
     } else {
         // Une seule longueur réglée ; la distance mesurée entre parenthèses (« 2 données » : laquelle compte ?)
-        _("Saved %u mm (sensor at %u mm)").copyToRAM(format, sizeof(format));
+        ui::copy_tr(format, N_("Saved %u mm (sensor at %u mm)"));
         snprintf(text.data() + n, text.size() - n, format, unsigned(s.saved_mm), unsigned(s.measured_mm));
     }
     const bool failed = s.result != pt::Result::none && s.result != pt::Result::running && s.result != pt::Result::saved;

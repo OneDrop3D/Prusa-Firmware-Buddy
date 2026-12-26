@@ -38,7 +38,7 @@ namespace {
 } // namespace
 
 MI_CLEAN_RESUME::MI_CLEAN_RESUME()
-    : IWindowMenuItem(_("Clean resume\nPrime inside the infill first"), &img::print_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Clean resume\nPrime inside the infill first"), &img::print_16x16) {}
 
 void MI_CLEAN_RESUME::click(IWindowMenu &) {
     open_screen<ScreenCleanResume>();

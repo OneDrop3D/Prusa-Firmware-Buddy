@@ -255,16 +255,13 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenSettings(std::index_sequence<I...>);
-
     void lock(); ///< revue de UI-32 : Matériel et Système éteints pendant une impression
     void refresh_states(); ///< REGL-14 : les blocs Réseau et Système suivent la connexion et la recherche de mise à jour
 
     Header header;
-    SettingsModel model;
+    SettingsModel model {};
     std::array<std::array<char, 24>, SettingsModel::max_blocks> states {}; ///< valeur d'état de chaque bloc (en RAM)
-    ui::Zone zones[SettingsModel::max_blocks];
+    ui::Zones<SettingsModel::max_blocks> zones;
     TabBar tabs;
 };
 

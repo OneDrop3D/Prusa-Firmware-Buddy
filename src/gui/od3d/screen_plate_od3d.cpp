@@ -39,7 +39,7 @@ string_view_utf8 plate_name(plate::Id id) {
 }
 
 MI_PLATE_SETTINGS::MI_PLATE_SETTINGS()
-    : IWindowMenuItem(_("Build plate\nPrusa, Bambu 257 mm, CryoGrip"), &img::heatbed_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Build plate\nPrusa, Bambu 257 mm, CryoGrip"), &img::heatbed_16x16) {}
 
 void MI_PLATE_SETTINGS::click(IWindowMenu &) {
     open_screen<ScreenPlate>();

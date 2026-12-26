@@ -19,8 +19,11 @@
 #include "widgets_od3d.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <IDialogMarlin.hpp>
+#include <new>
 
 namespace od3d::ui {
 
@@ -167,6 +170,34 @@ public:
 
 private:
     Rect16 touch;
+};
+
+/// Les N cibles d'un écran, posées et retirées dans une boucle : écrites une à une dans son constructeur, chacune coûtait une
+/// trentaine d'octets de flash. body(i) : le corps de la cible i ; tag(i) : son tag, i par défaut
+template <size_t N>
+class Zones {
+public:
+    template <class Owner, class Body, class Tag = std::identity>
+    Zones(Owner *owner, Body body, Tag tag = {}) {
+        for (uint8_t i = 0; i < N; ++i) {
+            new (begin() + i) Zone(owner, body(i), uint8_t(tag(i)));
+        }
+    }
+    ~Zones() {
+        for (size_t i = N; i--;) {
+            begin()[i].~Zone();
+        }
+    }
+    Zones(const Zones &) = delete;
+    Zones &operator=(const Zones &) = delete;
+
+    static constexpr size_t size() { return N; }
+    Zone *begin() { return reinterpret_cast<Zone *>(bytes); }
+    Zone *end() { return begin() + N; }
+    Zone &operator[](size_t i) { return begin()[i]; }
+
+private:
+    alignas(Zone) std::byte bytes[N * sizeof(Zone)];
 };
 
 /// Base d'un écran migré. Il garde od3d::Screen dessous (thème, retour, alertes, appui long). L'écran dérivé pose ses

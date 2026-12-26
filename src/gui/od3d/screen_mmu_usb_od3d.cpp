@@ -35,21 +35,21 @@ namespace {
             return true;
         }
         if (marlin_client::is_printing()) {
-            MsgBoxWarning(_("Not while printing."), Responses_Ok);
+            warn_box(N_("Not while printing."));
             return false;
         }
         // MMU-3 : derrière un G-code (test du MMU, mesure), M709 S2 attendrait sa fin puis partirait seul, l'écran ayant
         // cessé d'attendre (pending_timeout_ms). Comme printer_free() de l'écran du tube ; entre deux tests d'une série, oui
         if (marlin_vars().is_processing.get()) {
-            MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
+            warn_box(N_("Printer is busy. Please try repeating the action later."));
             return false;
         }
         if (calib_assistant::mmu_in_use()) { // la série reprend le MMU ensuite : les autres tests peuvent tourner pendant le flash
-            MsgBoxWarning(_("The calibration assistant is using the MMU. Try again after this test."), Responses_Ok);
+            warn_box(N_("The calibration assistant is using the MMU. Try again after this test."));
             return false;
         }
         if (!config_store().mmu2_enabled.get()) {
-            MsgBoxWarning(_("Turn the MMU on first (MMU settings)."), Responses_Ok);
+            warn_box(N_("Turn the MMU on first (MMU settings)."));
             return false;
         }
         return try_gcode("M709 S2");
@@ -83,14 +83,14 @@ namespace {
 
 bool fsensor_calibration_allowed() {
     if (mmu_usb::active()) {
-        MsgBoxWarning(_("MMU USB update in progress: this test would cut the MMU power. Finish the update first."), Responses_Ok);
+        warn_box(N_("MMU USB update in progress: this test would cut the MMU power. Finish the update first."));
         return false;
     }
     return true;
 }
 
 MI_MMU_USB::MI_MMU_USB()
-    : IWindowMenuItem(_("Update the MMU from a computer\nThe printer stops talking to it"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Update the MMU from a computer\nThe printer stops talking to it"), &img::spool_16x16) {}
 
 void MI_MMU_USB::click(IWindowMenu &) {
     if (enter_usb_mode()) {
@@ -100,7 +100,7 @@ void MI_MMU_USB::click(IWindowMenu &) {
 }
 
 MI_MMU_USB_FRONT::MI_MMU_USB_FRONT()
-    : IWindowMenuItem(_("Update the MMU via the front USB\nMMU micro-USB into the front port"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Update the MMU via the front USB\nMMU micro-USB into the front port"), &img::spool_16x16) {}
 
 void MI_MMU_USB_FRONT::click(IWindowMenu &) {
     if (enter_usb_mode()) {
@@ -110,14 +110,10 @@ void MI_MMU_USB_FRONT::click(IWindowMenu &) {
 }
 
 ScreenMmuUsb::ScreenMmuUsb()
-    : ScreenMmuUsb(std::make_index_sequence<MmuUsbModel::tag_count>()) {}
-
-template <size_t... I>
-ScreenMmuUsb::ScreenMmuUsb(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<MmuUsbModel, draw_mmu_usb>, &model, &model.chrome, style::page_area)
     , front(open_front)
     , header(this, front ? _("MMU via front USB") : _("MMU USB update"), true)
-    , zones { ui::Zone(this, mmu_usb_page::button(I, front), I)... }
+    , zones(this, [this](uint8_t i) { return mmu_usb_page::button(i, front); })
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant l'installation
     if (front) {
@@ -281,7 +277,7 @@ void ScreenMmuUsb::update() {
         // Après « Terminer » : la version relue par la poignée de main, build compris
         const auto v = MMU2::mmu2.GetMMUFWVersion();
         char prefix[32];
-        _("Installed:").copyToRAM(prefix, sizeof(prefix));
+        ui::copy_tr(prefix, N_("Installed:"));
         snprintf(text.data(), text.size(), "%s MMU %d.%d.%d+%u", prefix, v.major, v.minor, v.build, unsigned(MMU2::mmu2.GetMMUFWVersionBuild()));
         tone = style::Tone::ok;
     } else if (!config_store().mmu2_enabled.get()) {
@@ -323,11 +319,11 @@ void ScreenMmuUsb::update() {
 
 void ScreenMmuUsb::install() {
     if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+        warn_box(N_("Not while printing."));
         return;
     }
     StringViewUtf8Parameters<16> params;
-    if (confirm(_("Write MMU firmware %s from the printer? Do not unplug anything until it is verified.").formatted(params, version_text.data()), style::Tone::warning, ui::tr(N_("Install")), ui::tr(N_("Not now")))) {
+    if (confirm_composed(_("Write MMU firmware %s from the printer? Do not unplug anything until it is verified.").formatted(params, version_text.data()), style::Tone::warning, N_("Install"), N_("Not now"))) {
         mmu_flash::start();
     }
 }

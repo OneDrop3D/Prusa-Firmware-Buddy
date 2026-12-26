@@ -26,7 +26,7 @@ struct SettingsModel {
         bool enabled = true; ///< Matériel et Système : éteints pendant une impression (UI-32, revue)
     };
 
-    ui::Chrome chrome {}; ///< chrome.focus : le bloc ciblé (son numéro)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : le bloc ciblé (son numéro)
     std::array<Block, max_blocks> blocks {};
     uint8_t count = 0; ///< blocs de cette imprimante (sans MMU : 11, les suivants remontent d'une case)
 };

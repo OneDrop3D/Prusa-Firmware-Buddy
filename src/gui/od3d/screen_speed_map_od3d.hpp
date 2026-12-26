@@ -29,7 +29,7 @@ private:
     void start();
 
     Header header;
-    SpeedModel model;
+    SpeedModel model {};
     ui::Zone action;
     TabBar tabs;
 

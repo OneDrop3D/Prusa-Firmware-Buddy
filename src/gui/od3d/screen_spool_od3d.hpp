@@ -35,9 +35,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenChangeSpool(std::index_sequence<I...>);
-
     void layout(bool refocus = true); ///< refocus : le focus de départ de l'étape (NAV-12 : pas après un choix touché)
     void enable_primary(); ///< « Terminé » et « Bobine entamée », avec la raison s'ils sont éteints
     void finish(bool partial); ///< partial : une bobine déjà entamée, son reste est demandé d'abord
@@ -50,8 +47,8 @@ private:
     std::array<char, 12> other_material {}; ///< MMU-4 : « Autre » ou la matière hors de la liste (« ABS »)
 
     Header header;
-    ChangeSpoolModel model;
-    ui::Zone zones[ChangeSpoolModel::tag_count];
+    ChangeSpoolModel model {};
+    ui::Zones<ChangeSpoolModel::tag_count> zones;
     TabBar tabs;
 };
 
@@ -66,9 +63,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    ScreenSpoolUsage(uint8_t slot, std::index_sequence<I...>);
-
     void refresh(); ///< valeurs, textes et éléments actifs d'après le suivi
     void edit(uint8_t tag);
 
@@ -76,8 +70,8 @@ private:
     int shown_g = -1; ///< reste affiché, pour ne redessiner que s'il change (pendant une impression)
     StringViewUtf8Parameters<4> title_params; ///< avant l'en-tête, qui garde le titre formaté
     Header header;
-    SpoolUsageModel model;
-    ui::Zone zones[SpoolUsageModel::tag_count];
+    SpoolUsageModel model {};
+    ui::Zones<SpoolUsageModel::tag_count> zones;
     TabBar tabs;
 };
 

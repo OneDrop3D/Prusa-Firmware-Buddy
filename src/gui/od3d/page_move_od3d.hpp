@@ -39,7 +39,7 @@ struct MoveModel {
         tag_count,
     };
 
-    ui::Chrome chrome {}; ///< chrome.focus : la touche ciblée (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la touche ciblée (Tag)
     std::array<char, 12> z_text {}; ///< « Z 12.3 », « Z -- »
     std::array<char, 16> e_text {}; ///< « E 5.0 mm » poussés, « trop froid »
     bool locked = false; ///< une impression en cours, partie à distance : seuls les pas se choisissent encore
@@ -137,7 +137,7 @@ namespace move {
     void chevron(ui::Canvas &c, point_i16_t at, Arrow a, Color color);
     /// Touche à chevron (croix, colonnes Z et E ; calage du mode stylo) : le chevron et son libellé centrés ensemble, ou
     /// le chevron seul (label vide). label_above : le libellé au-dessus (Y-, Z-). Inactive : grisée mais ciblable
-    void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, const ui::Text &label, bool label_above, ui::State st);
+    void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, ui::Text label, bool label_above, ui::State st);
     /// Touche du plateau (colonne Z de « Déplacer » et du calage du mode stylo) : le chevron et, derrière lui, le
     /// plateau (un trait épais) ; up : le plateau monte vers la buse
     void bed_key(ui::Canvas &c, Rect16 r, bool up, ui::State st);

@@ -24,17 +24,14 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenMove(std::index_sequence<I...>);
-
     void update();
     /// Le réticule et le point de la tête là où il est : à recomposer
     void mark_head();
 
     // Ordre de construction = ordre de la molette (SPEC_G.md §3.17)
     Header header;
-    MoveModel model;
-    ui::Zone zones[MoveModel::tag_count];
+    MoveModel model {};
+    ui::Zones<MoveModel::tag_count> zones;
     TabBar tabs;
 };
 

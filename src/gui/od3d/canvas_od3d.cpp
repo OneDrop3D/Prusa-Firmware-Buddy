@@ -324,27 +324,30 @@ Frame::Entry *Frame::add(const void *key, const string_view_utf8 *view, size_t b
     return e;
 }
 
-std::span<const char> Frame::chars(const Text &t) {
-    switch (t.kind) {
+std::span<const char> Frame::chars(Text t) {
+    switch (t.kind()) {
     case Text::Kind::ram:
 #ifdef UNITTESTS
-        if (t.chars && test_ram) {
-            return test_ram(t.chars);
+        if (t.chars() && test_ram) {
+            return test_ram(t.chars());
         }
 #endif
-        return t.chars ? std::span<const char>(t.chars, strlen(t.chars)) : std::span<const char>();
+        return t.chars() ? std::span<const char>(t.chars(), strlen(t.chars())) : std::span<const char>();
     case Text::Kind::msgid:
     case Text::Kind::view: {
-        const bool is_view = t.kind == Text::Kind::view;
-        if (!is_view && !t.chars) {
+        const bool is_view = t.kind() == Text::Kind::view;
+        const char *const key = is_view ? nullptr : t.chars();
+        if (!is_view && !key) {
             return {};
         }
-        const void *key = is_view ? nullptr : t.chars;
-        const string_view_utf8 *view = is_view ? &t.view : nullptr;
+        string_view_utf8 text = t.view();
+        const string_view_utf8 *view = is_view ? &text : nullptr;
         if (const Entry *e = find(key, view)) {
             return { reinterpret_cast<const char *>(block_ + e->at), e->len };
         }
-        const string_view_utf8 text = is_view ? t.view : translate(t.chars);
+        if (!is_view) {
+            text = translate(key);
+        }
         // Dans le bloc, à sa place libre, s'il y tient entier ; sinon dans scratch_. La copie coupe sans le dire : coupée,
         // elle rend room - 1 ; gardé coupé, le texte l'était dans toutes les bandes (« Ac » pour « Accueil », T134)
         if (block_ && entries_ < max_entries && size_ > used_ + 1) {
@@ -448,6 +451,10 @@ namespace {
     }
 } // namespace
 
+void Canvas::fill(Rect16 r, Color c) {
+    fill(r, c, 255);
+}
+
 void Canvas::fill(Rect16 r, Color c, uint8_t alpha) {
     const Rect16 v = r.Intersection(clip_);
     if (v.IsEmpty() || !alpha || !px_) {
@@ -459,6 +466,10 @@ void Canvas::fill(Rect16 r, Color c, uint8_t alpha) {
     for (int y = top; y <= bottom; ++y) {
         span(at(left, y), left, right, y, ink, alpha);
     }
+}
+
+void Canvas::round(Rect16 r, uint8_t radius, Color c) {
+    round(r, radius, c, 255);
 }
 
 void Canvas::round(Rect16 r, uint8_t radius, Color c, uint8_t alpha, uint8_t corners) {
@@ -561,7 +572,7 @@ Blank blank(std::string_view s, style::FontRole role) {
     return { l.left + faint(l, 0), digit && s.size() > 1 ? 1 : f.advance[b] - r.left - r.w + faint(r, r.w - 1) };
 }
 
-void Canvas::text(Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align) {
+void Canvas::text(Rect16 r, Text t, style::FontRole font, Color fg, Align_t align) {
     if (t.empty() || !touches(r)) {
         return;
     }

@@ -39,6 +39,13 @@ struct Look;
 namespace od3d::ui {
 using style::Tone;
 
+/// _(msgid).copyToRAM(out) en un seul appel ; rend les octets écrits, sans le '\0'
+size_t copy_tr(std::span<char> out, const char *msgid);
+/// Un texte à % : un ou deux nombres, ou un texte (63 octets au plus)
+size_t copy_tr(std::span<char> out, const char *msgid, int value);
+size_t copy_tr(std::span<char> out, const char *msgid, int first, int second);
+size_t copy_tr(std::span<char> out, const char *msgid, const char *text);
+
 // ---- Aspects, états, peau (§3.4) ----
 
 /// L'aspect d'un corps : LA table des couleurs est dans skin()
@@ -53,9 +60,9 @@ enum class Look : uint8_t {
     well, ///< puits (image, courbe, plan) : jamais actif
 };
 
-struct State {
-    bool focused = false; ///< ciblé par la molette : le corps un ton plus clair, sans anneau
-    bool disabled = false; ///< inactif : textes éteints, icône atténuée ; jamais caché
+struct State { // un octet : deux passaient par la pile à chaque appel
+    bool focused : 1 = false; ///< ciblé par la molette : le corps un ton plus clair, sans anneau
+    bool disabled : 1 = false; ///< inactif : textes éteints, icône atténuée ; jamais caché
 };
 
 inline constexpr uint8_t no_focus = 0xff;
@@ -81,17 +88,21 @@ Skin skin(Look look, State state, Ground ground);
 
 /// Corps d'un composant : rayon selon la hauteur (style::radius_for), ou disque ; corps, encoche, contour
 void body(Canvas &c, Rect16 r, const Skin &skin, bool disc = false);
+/// Le corps d'un aspect posé sur le fond de la page ; rend sa peau, pour ce qui se peint dessus
+Skin body(Canvas &c, Rect16 r, Look look, State state = {}, bool disc = false);
 /// font_title si le texte tient dans width px, sinon font_body
-style::FontRole fit(Canvas &c, const Text &t, uint16_t width);
+style::FontRole fit(Canvas &c, Text t, uint16_t width);
 /// Une ligne de texte dans r, qui finit par « ... » si elle ne tient pas (jamais coupée net)
-void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
+/// (noipa : sinon GCC passe la couleur en trois mots, un par canal, à chacun des 130 appels)
+[[gnu::noipa]] void label(Canvas &c, Rect16 r, Text t, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
+[[gnu::noipa]] void label(Canvas &c, Rect16 r, Text t, Color fg); ///< en font_body, à gauche
 /// Lignes que prend t en font_body dans width px (coupé comme paragraph)
 uint8_t line_count(std::string_view t, uint16_t width);
 /// Un paragraphe : le texte coupé aux espaces et aux '\n' (text::next_line) pour tenir dans la largeur de r, au plus
 /// lines lignes et ce que r tient ; s'il reste du texte, la dernière ligne finit par « ... » (un mot plus long qu'une
 /// ligne aussi). soft : la couleur des lignes après le premier '\n'. Rend les lignes peintes (comptées même hors de la
 /// bande : la page s'en sert pour placer la suite)
-uint8_t paragraph(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, uint8_t lines = UINT8_MAX, Align_t align = Align_t::LeftCenter(),
+uint8_t paragraph(Canvas &c, Rect16 r, Text t, style::FontRole font, Color fg, uint8_t lines = UINT8_MAX, Align_t align = Align_t::LeftCenter(),
     std::optional<Color> soft = std::nullopt);
 
 // ---- Composants (§3.5) ----
@@ -114,6 +125,8 @@ struct ButtonSpec {
 };
 /// Hauteurs : style::h_chip, h_button_s, h_button, h_button_l, h_key
 void button(Canvas &c, Rect16 body, const ButtonSpec &spec, State state);
+/// Le plus courant, sans construire de ButtonSpec : un libellé, son aspect, une icône ou non
+void button(Canvas &c, Rect16 body, Text label, Look look, State state, const img::Resource *icon = nullptr);
 /// REGL-1 : la cible de rect zone_rect (style::with_ring du corps) est une action principale active, telle que button()
 /// l'a peinte en dernier (Look::primary)
 bool primary_at(Rect16 zone_rect);
@@ -180,13 +193,13 @@ struct RowSpec {
 void row(Canvas &c, Rect16 row, const RowSpec &spec, State state, Edge edge);
 /// Titre de section, gras à pad. Choix retenu (B, style::Choices) : sans filet, collé à la carte qu'il annonce (gap_s
 /// au-dessus d'elle, la place libre au-dessus de lui), en text_soft ; variante A : au milieu, estompé, filet jusqu'au bord
-void section(Canvas &c, Rect16 row, const Text &title);
+void section(Canvas &c, Rect16 row, Text title);
 /// Note : une icône du ton à la place de la tuile, la phrase en paragraphe de lines lignes (coupée aux espaces et aux
 /// '\n'), en texte doux ou de son ton
-void note(Canvas &c, Rect16 row, const Text &text, Tone tone = Tone::neutral, uint8_t lines = 2);
+void note(Canvas &c, Rect16 row, Text text, Tone tone = Tone::neutral, uint8_t lines = 2);
 /// Note d'avancement (écran de mesure) : anneau (percent < 0 : il tourne, position spin), la phrase en paragraphe de
 /// lines - 1 lignes, et dessous une barre si percent >= 0. Hauteur : layout::note(lines)
-void progress_note(Canvas &c, Rect16 row, const Text &text, int8_t percent, uint8_t spin, uint8_t lines = 2);
+void progress_note(Canvas &c, Rect16 row, Text text, int8_t percent, uint8_t spin, uint8_t lines = 2);
 /// Curseur de défilement dans track (4 px de large) : shown éléments visibles sur count, à partir de offset
 void scrollbar(Canvas &c, Rect16 track, int shown, int count, int offset);
 
@@ -382,6 +395,7 @@ struct Chrome {
     uint8_t focus = no_focus; ///< tag de la cible qui a le focus
     bool operator==(const Chrome &) const = default;
 };
+extern const Chrome no_chrome; ///< Chrome {} : le départ d'un modèle, copié d'un bloc et non champ par champ dans le constructeur de chaque écran
 /// Retour, titre ou alerte, pastille, températures, réseau, heure, trait ; ou le bandeau d'état
 void header(Canvas &c, const Chrome &chrome);
 /// Trait, 4 onglets (icône teintée, libellé), repère de l'onglet actif

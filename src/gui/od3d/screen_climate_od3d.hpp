@@ -7,6 +7,8 @@
 /// Menus de Prusa dessinés en style G (menu_od3d) : doigt et molette ; aucun windowEvent redéfini.
 #pragma once
 
+#include "menu_items_od3d.hpp"
+
 #include <basic_screen_menu.hpp>
 #include <filament.hpp>
 #include <gui/menu_item/menu_item_select_menu.hpp>
@@ -20,7 +22,7 @@
 namespace od3d {
 
 /// Fonctions OneDrop3D › « Climat de la chambre »
-class MI_CHAMBER_CLIMATE final : public IWindowMenuItem {
+class MI_CHAMBER_CLIMATE final : public MenuLink {
 public:
     MI_CHAMBER_CLIMATE();
     void click(IWindowMenu &) override;
@@ -36,7 +38,7 @@ protected:
 };
 
 /// Ouvre « Recettes par matière »
-class MI_CLIMATE_RECIPES final : public IWindowMenuItem {
+class MI_CLIMATE_RECIPES final : public MenuLink {
 public:
     MI_CLIMATE_RECIPES();
     void click(IWindowMenu &) override;
@@ -74,7 +76,7 @@ public:
 };
 
 /// « Démarrer maintenant » : M1998 S1 (hors impression), pour essayer sans imprimer
-class MI_COOLDOWN_START final : public IWindowMenuItem {
+class MI_COOLDOWN_START final : public MenuLink {
 public:
     MI_COOLDOWN_START();
     void click(IWindowMenu &) override;
@@ -84,7 +86,7 @@ protected:
 };
 
 /// Les filaments de Prusa (cible, minimum, maximum de chambre, filtration) : on ne les refait pas
-class MI_CLIMATE_FILAMENTS final : public IWindowMenuItem {
+class MI_CLIMATE_FILAMENTS final : public MenuLink {
 public:
     MI_CLIMATE_FILAMENTS();
     void click(IWindowMenu &) override;

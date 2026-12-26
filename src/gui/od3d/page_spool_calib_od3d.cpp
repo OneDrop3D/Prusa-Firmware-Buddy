@@ -13,8 +13,7 @@ void draw_spool_calib(ui::Canvas &c, const SpoolCalibModel &m) {
 
     // La bobine et sa température ; l'emplacement est dans l'en-tête, comme l'avance PA
     if (c.touches(p::card)) {
-        const ui::Skin skin = ui::skin(ui::Look::card, {}, c.ground());
-        ui::body(c, p::card, skin);
+        const ui::Skin skin = ui::body(c, p::card, ui::Look::card);
         ui::value_lines(c, p::card, { .label = ui::raw(m.line.data()), .value = ui::raw(m.temperature.data()), .big = true, .absent = !m.has_temperature }, skin, true);
     }
 
@@ -30,11 +29,11 @@ void draw_spool_calib(ui::Canvas &c, const SpoolCalibModel &m) {
     ui::button(c, p::button(T::tag_csv), { .label = ui::tr(N_("Save the curve on the USB drive")), .accessory = m.csv_on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off }, // un réglage oui/non
         ui::state(m.chrome.focus, T::tag_csv, m.enabled[T::tag_csv]));
 
-    draw_note(c, m.foot.note.chars, SpoolCalibModel::note_lines, m.foot.tone, m.foot.busy, m.foot.percent, m.chrome.spin);
+    draw_note(c, m.foot.note.chars(), SpoolCalibModel::note_lines, m.foot.tone, m.foot.busy, m.foot.percent, m.chrome.spin);
 
     // DESIGN-32 : l'action en colonne 0, « Annuler » pendant la mesure ; « Oublier », le repli, comme l'avance PA (la question qui suit est en rouge)
     ui::button(c, p::button(T::tag_temp), action_button(m.cancels, N_("Start"), &img::print_16x16), ui::state(m.chrome.focus, T::tag_temp, m.enabled[T::tag_temp]));
-    ui::button(c, p::button(T::tag_second), { .label = ui::tr(N_("Forget")), .look = ui::Look::outline }, ui::state(m.chrome.focus, T::tag_second, m.enabled[T::tag_second]));
+    ui::button(c, p::button(T::tag_second), ui::tr(N_("Forget")), ui::Look::outline, ui::state(m.chrome.focus, T::tag_second, m.enabled[T::tag_second]));
 }
 
 } // namespace od3d

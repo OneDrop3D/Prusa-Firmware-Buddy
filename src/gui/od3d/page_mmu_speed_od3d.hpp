@@ -24,7 +24,7 @@ struct MmuSpeedModel {
     /// Un cycle : pas fait (« -- »), en cours (« ... »), passé, non passé
     enum class Cycle : uint8_t { none, running, passed, failed };
 
-    ui::Chrome chrome {}; ///< chrome.focus : le bouton ciblé (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : le bouton ciblé (Tag)
     std::array<char, 16> speed {}; ///< « 120 mm/s » : la vitesse envoyée au MMU
     bool faster = false; ///< plus vite que Prusa : en accent
     std::array<char, 32> prusa {}; ///< « Prusa 95 mm/s »

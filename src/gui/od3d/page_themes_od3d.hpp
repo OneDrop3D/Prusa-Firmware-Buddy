@@ -48,7 +48,7 @@ struct ThemesModel {
         ui::Accessory accessory = ui::Accessory::none; ///< outil réglage oui/non (LED du thème) : l'interrupteur à droite
     };
 
-    ui::Chrome chrome {}; ///< chrome.focus : la tuile ciblée (son numéro)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la tuile ciblée (son numéro)
     std::array<Tile, max_tiles> tiles {};
     uint8_t count = 0;
     int16_t word_w = 0; ///< la place du texte à côté de l'aperçu, la même dans toute la page (themes_word_w)

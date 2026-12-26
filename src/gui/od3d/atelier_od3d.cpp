@@ -88,8 +88,7 @@ namespace atelier {
         }
         const FilamentTypeParameters params = type.parameters();
         if (const int paint = paint_index(type); paint >= 0) {
-            StringViewUtf8Parameters<filament_name_buffer_size + 2> args;
-            _(paints[paint].name).formatted(args, params.name.data()).copyToRAM(out.data(), out.size());
+            ui::copy_tr(out, paints[paint].name, params.name.data());
         } else {
             strlcpy(out.data(), params.name.data(), out.size());
         }
@@ -101,9 +100,8 @@ namespace atelier {
             return;
         }
         // Le format sans matière, puis sans les espaces qui l'entouraient (« blanc %s » / « %s blanc »)
-        StringViewUtf8Parameters<2> args;
         std::array<char, 24> text;
-        _(paints[paint].name).formatted(args, "").copyToRAM(text.data(), text.size());
+        ui::copy_tr(text, paints[paint].name, "");
         const char *begin = text.data();
         while (*begin == ' ') {
             ++begin;
@@ -118,7 +116,7 @@ namespace atelier {
         using spool_assign::Family;
         static_assert(size_t(Family::violet) == paints.size(), "les familles suivent les couleurs de l'assistant, puis rose et marron");
         if (family > Family::violet) {
-            _(family == Family::pink ? N_("pink") : N_("brown")).copyToRAM(out.data(), out.size());
+            ui::copy_tr(out, family == Family::pink ? N_("pink") : N_("brown"));
         } else {
             paint_name(out, int(family) - 1);
         }

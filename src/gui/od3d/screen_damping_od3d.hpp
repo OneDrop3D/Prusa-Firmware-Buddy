@@ -52,7 +52,7 @@ private:
 
     // Ordre de construction = ordre de la molette
     Header header;
-    DampingModel model;
+    DampingModel model {};
     ui::Zone action;
     ui::Zone apply_button;
     ui::Zone prusa_button;

@@ -91,12 +91,11 @@ namespace {
         const std::span<char> rest = out.subspan(strlen(out.data()));
         if (off && rest.size() > 2) {
             if (off == ui::why::printing) { // « Réessayer · après l'impression » : seul, « Indisponible » ne disait pas quoi
-                StringViewUtf8Parameters<24> params;
                 std::array<char, 24> retry;
-                _("Retry").copyToRAM(retry);
-                _("%s \xC2\xB7 after the print").formatted(params, retry.data()).copyToRAM(rest.data() + 1, rest.size() - 1);
+                ui::copy_tr(retry, N_("Retry"));
+                ui::copy_tr({ rest.data() + 1, rest.size() - 1 }, N_("%s \xC2\xB7 after the print"), retry.data());
             } else {
-                _(off).copyToRAM(rest.data() + 1, rest.size() - 1);
+                ui::copy_tr({ rest.data() + 1, rest.size() - 1 }, off);
             }
             std::ranges::replace(rest.subspan(1), '\n', ' '); // deux lignes dans l'en-tête, une ici
             rest[0] = '\n';
@@ -112,7 +111,7 @@ namespace {
             , model(model)
             , retry(retry)
             , slot(slot)
-            , zones { { this, status_sheet_button(0, 2), 0 }, { this, status_sheet_button(1, 2), 1 } } {
+            , zones(this, [](uint8_t i) { return status_sheet_button(i, 2); }) {
             const uint8_t n = retry ? 2 : 1;
             uint8_t i = 0;
             if (retry) {
@@ -177,7 +176,7 @@ namespace {
         uint8_t slot;
         uint8_t close_tag = 0;
         const char *why = nullptr; ///< la raison écrite dans la feuille
-        ui::Zone zones[2];
+        ui::Zones<2> zones;
     };
 
 } // namespace
@@ -214,12 +213,11 @@ void status_touched() {
     } else if (st.kind == Kind::failed && !op_status::now().active) {
         const op_status::Failure &f = op_status::failure();
         const auto retry = retry_op(f);
-        StatusSheetModel model;
+        StatusSheetModel model {};
         model.tone = style::Tone::danger;
         std::array<char, 32> action;
         op_status::action_text(action, f.action, f.slot);
-        StringViewUtf8Parameters<32> params;
-        _("%s failed").formatted(params, action.data()).copyToRAM(model.title);
+        ui::copy_tr(model.title, N_("%s failed"), action.data());
         const char *const off = retry ? retry_off(*retry, f.slot) : nullptr;
         write_failure(model.text, off);
         model.fit();
@@ -244,7 +242,7 @@ namespace {
             : s.ending_purge                                            ? N_("Ending purge...")
                                                                         : op_status::instruction_text(phase);
         if (text) {
-            _(text).copyToRAM(m.text);
+            ui::copy_tr(m.text, text);
         }
         m.buttons[0] = ui::tr(op_status::cancel_is_purge() ? N_("Stop purging") : N_("Stop"));
         m.looks[0] = ui::Look::outline;
@@ -261,7 +259,7 @@ namespace {
         StatusSheetModel m;
         op_status::action_text(m.title, s.action, s.slot);
         if (const char *t = op_status::instruction_text(phase)) {
-            _(t).copyToRAM(m.text);
+            ui::copy_tr(m.text, t);
         }
         const PhaseResponses &available = ClientResponses::get_available_responses(FSMAndPhase(PhasesLoadUnload(phase)));
         bool primary_used = false;
@@ -295,7 +293,7 @@ OperationSheet::OperationSheet(uint16_t phase, bool on_cancel)
     : ui::Sheet(ui::SheetSize::small, ui::paint<StatusSheetModel, draw_status_sheet>, &model)
     , phase(phase)
     , serial(op_status::serial())
-    , zones { { this, status_sheet_button(0, 1), 0 }, { this, status_sheet_button(1, 2), 1 }, { this, status_sheet_button(2, 3), 2 } } {
+    , zones(this, [](uint8_t i) { return status_sheet_button(i, i + 1); }) {
     show(read());
     zones[default_button(on_cancel)].SetFocus();
 }

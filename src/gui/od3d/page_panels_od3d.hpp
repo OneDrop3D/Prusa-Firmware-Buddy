@@ -42,7 +42,7 @@ struct PanelsModel {
         std::array<Cell, max_cells> cell {};
     };
 
-    ui::Chrome chrome {}; ///< chrome.focus : tag(panneau, case) de la cible ciblée
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : tag(panneau, case) de la cible ciblée
     std::array<Panel, count> panel {};
 };
 

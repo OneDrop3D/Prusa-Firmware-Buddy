@@ -119,7 +119,7 @@ void DampingCurves::unconditionalDraw() {
 
 ScreenDamping::ScreenDamping()
     : ui::PageScreen(true, ui::paint<DampingModel, draw_damping>, &model, &model.chrome, style::page_area)
-    , header(this, _("Axis damping"), true)
+    , header(this, ui::tr(N_("Axis damping")), true)
     , action(this, foot_button(0), tag_foot)
     , apply_button(this, foot_button(1), tag_foot + 1)
     , prusa_button(this, foot_button(2), tag_foot + 2)
@@ -143,7 +143,7 @@ void ScreenDamping::show_values() {
     const damping::Measurement &m = damping::last();
     for (uint8_t a = 0; a < damping::axis_count; ++a) {
         const damping::Resonance &res = m.results[a];
-        (a == 0 ? _("X axis") : _("Y axis")).copyToRAM(label_buf[a].data(), label_buf[a].size());
+        ui::copy_tr(label_buf[a], a == 0 ? N_("X axis") : N_("Y axis"));
         sub_buf[a][0] = '\0';
         if (res.found) {
             const size_t n = strlen(label_buf[a].data());
@@ -151,13 +151,12 @@ void ScreenDamping::show_values() {
             // TRADA-30 : la valeur seule, le titre dit « Amortissement » (ni zeta, ni Q, ni -3 dB à l'écran)
             snprintf(value_buf[a].data(), value_buf[a].size(), "%.3f", static_cast<double>(res.zeta));
         } else {
-            _("Not measured").copyToRAM(value_buf[a].data(), value_buf[a].size());
+            ui::copy_tr(value_buf[a], N_("Not measured"));
         }
         // L'avis en mots sous le chiffre : la couleur seule le disait
         if (m.points[a] == damping::sweep_points) {
-            (!res.found ? _("weak peak") : damping::applicable(res) ? _("passes")
-                                                                    : _("outside the limits"))
-                .copyToRAM(sub_buf[a].data(), sub_buf[a].size());
+            ui::copy_tr(sub_buf[a], !res.found ? N_("weak peak") : damping::applicable(res) ? N_("passes")
+                                                                                            : N_("outside the limits"));
         }
         // Valable : texte fort ; pic trouvé mais pas applicable : jaune ; rien : éteint
         model.axes[a].tone = res.found && !damping::applicable(res) ? style::Tone::warning : style::Tone::neutral;
@@ -167,6 +166,7 @@ void ScreenDamping::show_values() {
 }
 
 void ScreenDamping::show_info() {
+    const auto say = [this](const char *msgid, style::Tone tone = style::Tone::neutral) { show_note(*this, model.foot, note_text, _(msgid), tone); };
     using damping::Status;
     StringViewUtf8Parameters<32> params;
     if (shown_pending) {
@@ -209,22 +209,22 @@ void ScreenDamping::show_info() {
         break;
     }
     case Status::stopped:
-        show_note(*this, model.foot, note_text, _("Measurement cancelled."));
+        say(N_("Measurement cancelled."));
         break;
     case Status::printing:
-        show_note(*this, model.foot, note_text, _("Not while printing."), style::Tone::warning);
+        say(N_("Not while printing."), style::Tone::warning);
         break;
     case Status::hot_nozzle:
-        show_note(*this, model.foot, note_text, _("Nozzle too hot.\nWait until it is below 50°C, then start again."), style::Tone::warning);
+        say(N_("Nozzle too hot.\nWait until it is below 50°C, then start again."), style::Tone::warning);
         break;
     case Status::no_accelerometer:
-        show_note(*this, model.foot, note_text, _("Accelerometer not responding.\nCheck its cable and its mount, then start again."), style::Tone::danger);
+        say(N_("Accelerometer not responding.\nCheck its cable and its mount, then start again."), style::Tone::danger);
         break;
     case Status::failed:
-        show_note(*this, model.foot, note_text, _("Measurement failed.\nCheck the accelerometer, then start again."), style::Tone::danger);
+        say(N_("Measurement failed.\nCheck the accelerometer, then start again."), style::Tone::danger);
         break;
     case Status::no_dock:
-        show_note(*this, model.foot, note_text, _("Please calibrate the docks first."), style::Tone::warning); // texte de Prusa (INDX)
+        say(N_("Please calibrate the docks first."), style::Tone::warning); // texte de Prusa (INDX)
         break;
     }
 }
@@ -350,7 +350,7 @@ void ScreenDamping::windowEvent(window_t *sender, GUI_event_t event, void *param
         } else if (tag == tag_foot + 2) {
             // CAL-5 : la mesure (4 min, accéléromètre à fixer) peut être perdue : la question d'abord, « Non » d'office.
             // Elle reste en mémoire jusqu'à l'arrêt : « ne sert plus », pas « oubliée » (audit du 22/12, n° 115)
-            if (confirm(_("Go back to Prusa's value?\nThe measured damping will no longer be used."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement")))) {
+            if (confirm(N_("Go back to Prusa's value?\nThe measured damping will no longer be used."), style::Tone::danger, N_("Prusa value"), N_("Keep the measurement"))) {
                 apply(false);
             }
         }
@@ -367,7 +367,7 @@ void ScreenDamping::windowEvent(window_t *sender, GUI_event_t event, void *param
 // ---- Réglages › Fonctions OneDrop3D ----
 
 MI_DAMPING::MI_DAMPING()
-    : IWindowMenuItem(_("Axis damping\nInput shaper damping, measured"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Axis damping\nInput shaper damping, measured"), &img::wizard_16x16) {}
 
 void MI_DAMPING::click(IWindowMenu &) {
     open_screen<ScreenDamping>();

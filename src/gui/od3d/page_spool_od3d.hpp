@@ -37,7 +37,7 @@ struct ChangeSpoolModel {
         tag_count,
     };
 
-    ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la cible ciblée (Tag)
     std::array<ui::StepSpec, 3> steps {}; ///< « 1 · Retirer », « 2 · Insérer », « 3 · Choisir »
     uint8_t step = 1; ///< 1 retirer, 2 insérer, 3 choisir
     // Étapes 1 et 2
@@ -128,7 +128,7 @@ void draw_change_spool(ui::Canvas &c, const ChangeSpoolModel &m);
 struct SpoolUsageModel {
     enum Tag : uint8_t { tag_net, tag_remaining, tag_alert, tag_full, tag_count };
 
-    ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la cible ciblée (Tag)
     spool::Look look {};
     std::array<char, 16> weight {}; ///< « 523 g », « - »
     std::array<char, 24> detail {}; ///< « ~175 m · 52 % »

@@ -103,7 +103,7 @@ namespace {
         static void paint(ui::Canvas &c, const void *model) {
             const DemoSheet &s = *static_cast<const DemoSheet *>(model);
             ui::sheet(c, ui::SheetSize::small, { .tone = style::Tone::neutral, .title = ui::tr(N_("Display engine test\nThe new pages and their drawing time")), .text = ui::raw(s.text.data()) });
-            ui::button(c, ui::sheet_button(ui::SheetSize::small, 0, 1), { .label = ui::tr(N_("Close")), .look = ui::Look::outline }, ui::state(s.focus(), 0));
+            ui::button(c, ui::sheet_button(ui::SheetSize::small, 0, 1), ui::tr(N_("Close")), ui::Look::outline, ui::state(s.focus(), 0));
         }
 
         std::array<char, 48> text;
@@ -215,7 +215,7 @@ void ScreenEngineDemo::draw() {
             static_cast<unsigned long>(ms_of(sorted.back())));
         ui::Chrome &ch = *shown;
         add_line(ch.notice, line, cols);
-        _("min/median/max").copyToRAM(line, sizeof(line));
+        ui::copy_tr(line, N_("min/median/max"));
         add_line(ch.notice, line, cols);
         perf::note_bench({
             .start_ms = bench_start_ms,
@@ -283,7 +283,7 @@ void ScreenEngineDemo::windowEvent(window_t *sender, GUI_event_t event, void *pa
 }
 
 MI_ENGINE_DEMO::MI_ENGINE_DEMO()
-    : IWindowMenuItem(_("Display engine test\nThe new pages and their drawing time"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Display engine test\nThe new pages and their drawing time"), &img::selftest_16x16) {}
 
 void MI_ENGINE_DEMO::click(IWindowMenu &) {
     open_screen<ScreenEngineDemo>();

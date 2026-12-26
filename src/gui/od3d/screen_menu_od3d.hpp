@@ -44,14 +44,14 @@ class ScreenMenuInfo; // menu Info de Prusa
 namespace od3d {
 
 /// Ouvre « Calibrations avancées » : les tests qui ne sont pas dans la calibration rapide, un par un
-class MI_ADVANCED_CALIB final : public IWindowMenuItem {
+class MI_ADVANCED_CALIB final : public MenuLink {
 public:
     MI_ADVANCED_CALIB();
     void click(IWindowMenu &) override;
 };
 
 /// Ouvre « Température de la buse »
-class MI_NOZZLE_TEMPERATURE final : public IWindowMenuItem {
+class MI_NOZZLE_TEMPERATURE final : public MenuLink {
 public:
     MI_NOZZLE_TEMPERATURE();
     void click(IWindowMenu &) override;
@@ -69,7 +69,7 @@ private:
 };
 
 /// Ouvre « Relais de bobine »
-class MI_SPOOL_JOIN_SLOTS final : public IWindowMenuItem {
+class MI_SPOOL_JOIN_SLOTS final : public MenuLink {
 public:
     MI_SPOOL_JOIN_SLOTS();
     void click(IWindowMenu &) override;
@@ -135,7 +135,7 @@ protected:
 };
 
 /// F44 : « Refaire le maillage » : oublie le maillage gardé, la prochaine impression palpe tout
-class MI_MESH_REDO final : public IWindowMenuItem {
+class MI_MESH_REDO final : public MenuLink {
 public:
     MI_MESH_REDO();
     void click(IWindowMenu &) override;
@@ -175,7 +175,7 @@ public:
 };
 
 /// Lot UI-0 : « Mesure de l'écran sur la clé » : M2010 ajoute les derniers dessins de l'écran à /usb/OD3D_UI.CSV
-class MI_UI_MEASURE final : public IWindowMenuItem {
+class MI_UI_MEASURE final : public MenuLink {
 public:
     MI_UI_MEASURE();
     void click(IWindowMenu &) override;

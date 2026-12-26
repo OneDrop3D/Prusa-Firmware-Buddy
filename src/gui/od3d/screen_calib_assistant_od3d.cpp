@@ -324,16 +324,16 @@ namespace {
             case PhasesInputShaperCalibration::measuring_y_axis: {
                 const bool x = GetEnumFromPhaseIndex<PhasesInputShaperCalibration>(w->phase) == PhasesInputShaperCalibration::measuring_x_axis;
                 if (w->data[3]) {
-                    _("calibrating %d%%").copyToRAM(format, sizeof(format));
+                    ui::copy_tr(format, N_("calibrating %d%%"));
                     snprintf(out, size, format, int(w->data[2] * 100 / 255));
                 } else {
-                    _("%c axis, %d Hz").copyToRAM(format, sizeof(format));
+                    ui::copy_tr(format, N_("%c axis, %d Hz"));
                     snprintf(out, size, format, x ? 'X' : 'Y', int(w->data[2]));
                 }
                 break;
             }
             case PhasesInputShaperCalibration::computing:
-                _("computing %d%%").copyToRAM(format, sizeof(format));
+                ui::copy_tr(format, N_("computing %d%%"));
                 snprintf(out, size, format, int(w->data[0] * 100 / 255));
                 break;
             default:
@@ -342,7 +342,7 @@ namespace {
         } else {
             const auto phase = GetEnumFromPhaseIndex<PhasesPhaseStepping>(w->phase);
             if (phase == PhasesPhaseStepping::calib_x || phase == PhasesPhaseStepping::calib_y) {
-                _("%c axis").copyToRAM(format, sizeof(format));
+                ui::copy_tr(format, N_("%c axis"));
                 snprintf(out, size, format, phase == PhasesPhaseStepping::calib_x ? 'X' : 'Y');
             }
         }
@@ -453,7 +453,7 @@ namespace {
             if (flow.stage == Stage::accel_run) {
                 flow.stage = attachable ? Stage::detach : Stage::bed;
             } else {
-                MsgBoxWarning(_("Not while printing."), Responses_Ok);
+                warn_box(N_("Not while printing."));
             }
             return;
         }
@@ -531,19 +531,19 @@ namespace {
     /// lancer
     void start_session(uint32_t session, uint32_t mask, bool ask) {
         if (marlin_client::is_printing()) {
-            MsgBoxWarning(_("Not while printing."), Responses_Ok);
+            warn_box(N_("Not while printing."));
             return;
         }
         if (marlin_vars().is_processing.get()) {
             // ECR-1 : la série attendrait derrière un G-code long (musique, MPC, chargement) sans pouvoir s'annuler avant
-            MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
+            warn_box(N_("Printer is busy. Please try repeating the action later."));
             return;
         }
 #if HAS_INDX()
         // Une tête prise pour toute la série : docks et décalages des outils réussis d'abord (serpent de Prusa) ; rien ne bouge
         if (SelftestSnake::get_test_result(SelftestSnake::Action::DockCalibration, AllTools {}) != TestResult::passed
             || SelftestSnake::get_test_result(SelftestSnake::Action::ToolOffsetsCalibration, AllTools {}) != TestResult::passed) {
-            MsgBoxWarning(_("Calibrate the docks and the tool offsets first: Control > Calibrations & Tests."), Responses_Ok);
+            warn_box(N_("Calibrate the docks and the tool offsets first: Control > Calibrations & Tests."));
             return;
         }
 #endif
@@ -571,8 +571,8 @@ namespace {
 
     void cancel() {
         if ((flow.stage == Stage::accel_run || flow.stage == Stage::cell_run || flow.stage == Stage::bed_full)
-            && !confirm(_("Stop the calibration series? The current measurement stops and the next ones are not done."), style::Tone::danger,
-                ui::tr(N_("Stop everything")), ui::tr(N_("Keep measuring")))) {
+            && !confirm(N_("Stop the calibration series? The current measurement stops and the next ones are not done."), style::Tone::danger,
+                N_("Stop everything"), N_("Keep measuring"))) {
             return;
         }
         flow.cancelled = true;
@@ -678,7 +678,7 @@ namespace {
         /// françaises longues : « … comme le montre Pru », photo du 24/11)
         void text(const char *msgid) {
             if (n + 1 < out.size()) {
-                n += _(msgid).copyToRAM(out.data() + n, out.size() - n);
+                n += ui::copy_tr({ out.data() + n, out.size() - n }, msgid);
             }
         }
 
@@ -826,7 +826,7 @@ namespace {
         char format[112];
         switch (m.verdict) {
         case vibration::Mount::tilted:
-            _("The accelerometer is clipped askew (tilt %d deg). Clip it flat on the nozzle.").copyToRAM(format, sizeof(format));
+            ui::copy_tr(format, N_("The accelerometer is clipped askew (tilt %d deg). Clip it flat on the nozzle."));
             w.add(format, std::isfinite(m.tilt_deg) ? int(std::lround(m.tilt_deg)) : 90);
             break;
         case vibration::Mount::loose:
@@ -849,7 +849,7 @@ namespace {
         for (uint8_t i = 0; i < shaper_check::axis_count; ++i) {
             any_filter = any_filter || m.has_filter[i];
             if (m.verdict[i] == vibration::ShaperCheck::weak) {
-                _("Axis %c: the filter removes only %d%% of the ringing. Redo the input shaper.").copyToRAM(format, sizeof(format));
+                ui::copy_tr(format, N_("Axis %c: the filter removes only %d%% of the ringing. Redo the input shaper."));
                 if (written) {
                     w.add("\n");
                 }
@@ -878,7 +878,7 @@ namespace {
         switch (fan_response::status()) {
         case fan_response::Status::no_signal: {
             char format[160];
-            _("Print fan: no speed read at 100%% (%d RPM). Check that it spins and its cable.").copyToRAM(format, sizeof(format));
+            ui::copy_tr(format, N_("Print fan: no speed read at 100%% (%d RPM). Check that it spins and its cable."));
             w.add(format, int(std::lround(fan_response::result().rise.rpm)));
             written = true;
             break;
@@ -1285,7 +1285,7 @@ namespace {
             bool ok_written = false;
             const auto count = [&](const char *msgid, int n) { // seulement ce qui est arrivé
                 if (n) {
-                    _(msgid).copyToRAM(format, sizeof(format));
+                    ui::copy_tr(format, msgid);
                     w.add(std::exchange(ok_written, true) ? " \xC2\xB7 " : " ");
                     w.add(format, n);
                 }
@@ -1297,7 +1297,7 @@ namespace {
             w.text(N_("Touch a test to see its numbers."));
             return;
         }
-        _("Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers.").copyToRAM(format, sizeof(format));
+        ui::copy_tr(format, N_("Finished: %d OK, %d failed, %d skipped. Touch a test for its numbers."));
         text::split_first_sentence(format); // le compte en titre de la feuille
         w.add(format, ok, failed, skipped);
         const auto done = [&](Test t) {
@@ -1377,7 +1377,7 @@ namespace {
         // MMU muet pendant la série (flash par l'USB avant...) : ses tests sont reportés, pas en échec
         if (const int later = std::popcount(assistant::postponed() & flow.started & still_to_do()); later > 0) { // CALIB-13
             char line[96];
-            _("MMU not answering. Tests postponed, still to do: %d.").copyToRAM(line, sizeof(line));
+            ui::copy_tr(line, N_("MMU not answering. Tests postponed, still to do: %d."));
             w.add("\n");
             w.add(line, later);
         }
@@ -1482,7 +1482,7 @@ namespace {
     /// Une phrase publiée par la mesure, traduite, avec ses nombres
     void add_line(Writer &w, const live::Line &l) {
         char format[96];
-        _(l.msgid).copyToRAM(format, sizeof(format));
+        ui::copy_tr(format, l.msgid);
         w.add(format, int(l.a), int(l.b), int(l.c));
     }
 
@@ -1492,12 +1492,12 @@ namespace {
         // « Test 3 sur 8 », « reste ~12 min » (son nom et son avancement sont sur sa tuile), puis la phrase ou la valeur, puis ce
         // qu'on attend de vous s'il y a la place (CALIB-10, audit du 22/12, n° 97)
         char format[48];
-        _("Test %d of %d").copyToRAM(format, sizeof(format));
+        ui::copy_tr(format, N_("Test %d of %d"));
         w.add(format, p.index + 1, int(p.count));
         // Temps restant : les étapes de cette série, puis les tests pas encore lancés (série « Chauffe » après l'accéléromètre)
         const unsigned left = assistant::remaining_minutes() + calib_registry::minutes(flow.mask & ~flow.started, assistant::context(), redo_tests());
         if (left > 0) {
-            _("~%d min left").copyToRAM(format, sizeof(format));
+            ui::copy_tr(format, N_("~%d min left"));
             w.add("\n");
             w.add(format, int(left));
         }
@@ -1516,7 +1516,7 @@ namespace {
             w.text(N_("You may leave: the progress stays at the top."));
         }
         if (calib_registry::entry(p.step.test).needs & calib_registry::filament) {
-            _("spool %d").copyToRAM(format, sizeof(format));
+            ui::copy_tr(format, N_("spool %d"));
             w.add(" \xC2\xB7 ");
             w.add(format, p.step.slot + 1);
         }
@@ -1602,7 +1602,7 @@ bool confirm_stop_measure() {
         return true;
     }
     const assistant::Progress p = assistant::progress();
-    if (!confirm(_("Stop this measurement? The assistant goes on with the next one."), style::Tone::danger, ui::tr(N_("Stop this one")), ui::tr(N_("Keep measuring")))) {
+    if (!confirm(N_("Stop this measurement? The assistant goes on with the next one."), style::Tone::danger, N_("Stop this one"), N_("Keep measuring"))) {
         return false;
     }
     // CALIB-4 : la mesure a pu finir pendant la question. L'assistant n'arrête que l'étape vue, et seulement si sa mesure
@@ -1631,13 +1631,10 @@ string_view_utf8 calibration_assistant_name() {
 // ---- Écran ----
 
 ScreenCalibAssistant::ScreenCalibAssistant()
-    : ScreenCalibAssistant(std::make_index_sequence<AssistantModel::cells>()) {}
-
-template <size_t... I>
-ScreenCalibAssistant::ScreenCalibAssistant(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<AssistantModel, draw_assistant>, &model, &model.chrome, style::page_area)
-    , header(this, _("Calibration"), true, leave)
-    , tiles { ui::Zone(this, assistant_tile(I, AssistantModel::cells, 1), uint8_t(tag_body + I))... }
+    , header(this, ui::tr(N_("Calibration")), true, leave)
+    , tiles(
+          this, [](uint8_t i) { return assistant_tile(i, AssistantModel::cells, 1); }, [](uint8_t i) { return tag_body + i; })
     , button_a(this, foot_button(0), tag_a)
     , button_b(this, foot_button(1), tag_b)
     , button_c(this, foot_button(2), tag_c)
@@ -1848,7 +1845,7 @@ void ScreenCalibAssistant::show() {
         // TRADA-3, CALIB-12 : une ligne du menu ouvre ce test seul : son nom et sa durée
         char alone[40] = "";
         if (flow.extra && flow.mask == flow.extra) {
-            _(naming(Test(std::countr_zero(flow.extra))).title).copyToRAM(alone, sizeof(alone));
+            ui::copy_tr(alone, naming(Test(std::countr_zero(flow.extra))).title);
         }
         const int minutes = calib_registry::minutes(flow.mask, ctx, redo_tests());
         text = !flow.mask ? (flow.offered || flow.extra ? _("Nothing chosen. Touch a test to add it.") : _("Everything is done. Touch a test to redo it."))
@@ -2352,7 +2349,7 @@ void MI_CALIB_TEST::printExtension(Rect16 extension_rect, Color color_text, Colo
     char text[24];
     char format[24];
     if (done) {
-        _("Done %02d/%02d").copyToRAM(format, sizeof(format));
+        ui::copy_tr(format, N_("Done %02d/%02d"));
         if (r.date && !per_spool) { // par bobine : la date gardée peut être celle d'une autre bobine (audit du 22/12, n° 102)
             const time_t now_local = time_tools::get_local_time();
             const time_t local = time_t(r.date) + (now_local != time_tools::invalid_time ? now_local - time(nullptr) : 0); // date gardée en UTC
@@ -2363,10 +2360,10 @@ void MI_CALIB_TEST::printExtension(Rect16 extension_rect, Color color_text, Colo
             snprintf(text, sizeof(text), "%.*s", int(strcspn(format, " ")), format);
         }
     } else if (per_spool) {
-        _("%d to do").copyToRAM(format, sizeof(format));
+        ui::copy_tr(format, N_("%d to do"));
         snprintf(text, sizeof(text), format, left);
     } else {
-        _(r.result == Result::failed ? "Failed" : "To do").copyToRAM(text, sizeof(text));
+        ui::copy_tr(text, r.result == Result::failed ? N_("Failed") : N_("To do"));
     }
     render_text_align(extension_rect, string_view_utf8::MakeRAM(text), Font::small, color_back, color_text, GuiDefaults::MenuPaddingItems, Align_t::RightCenter(), false); // style: police des valeurs des listes de Prusa
 }
@@ -2383,7 +2380,7 @@ void MI_CALIB_TEST::click(IWindowMenu &) {
 }
 
 MI_CALIB_ALL::MI_CALIB_ALL()
-    : IWindowMenuItem(_("All calibrations\nEvery test, by series"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("All calibrations\nEvery test, by series"), &img::wizard_16x16) {}
 
 void MI_CALIB_ALL::click(IWindowMenu &) {
     open_calibration_assistant(false);

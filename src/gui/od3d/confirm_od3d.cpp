@@ -26,7 +26,7 @@ namespace {
         ConfirmSheet(ConfirmModel &model, uint8_t first)
             : ui::Sheet(model.size, ui::paint<ConfirmModel, draw_confirm>, &model)
             , model(model)
-            , zones { { this, status_sheet_button(0, model.count), 0 }, { this, status_sheet_button(model.count > 1, model.count), 1 }, { this, status_sheet_button(model.count - 1, model.count), 2 } } {
+            , zones(this, [&model](uint8_t i) { return status_sheet_button(std::min<uint8_t>(i, model.count - 1), model.count); }) {
             for (uint8_t i = model.count; i < std::size(zones); ++i) {
                 zones[i].enable(false);
                 zones[i].Hide();
@@ -67,7 +67,7 @@ namespace {
 
     private:
         ConfirmModel &model;
-        ui::Zone zones[3];
+        ui::Zones<3> zones;
         const uint32_t opened_ms = ticks_ms();
     };
 
@@ -91,8 +91,12 @@ namespace {
     }
 } // namespace
 
-bool confirm(const string_view_utf8 &question, style::Tone tone, ui::Text yes, ui::Text no) {
-    ConfirmModel model { .tone = tone, .buttons = { yes, no } };
+bool confirm(const char *question, style::Tone tone, const char *yes, const char *no) {
+    return confirm_composed(_(question), tone, yes, no);
+}
+
+bool confirm_composed(const string_view_utf8 &question, style::Tone tone, const char *yes, const char *no) {
+    ConfirmModel model { .tone = tone, .buttons = { ui::tr(yes), ui::tr(no) } };
     question.copyToRAM(model.text);
     model.fit();
     return ask(model, tone == style::Tone::neutral ? 0 : 1) == 0;
@@ -136,7 +140,7 @@ std::optional<Response> message(const MsgBoxBuilder &box) {
     std::array<std::array<char, 32>, 3> labels; // « ABANDONNER » chez Prusa, « Abandonner » comme les autres boutons
     static_assert(std::tuple_size_v<decltype(labels)> == std::tuple_size_v<decltype(model.buttons)>);
     for (uint8_t i = 0; i < n; ++i) {
-        _(op_status::response_text(box.responses[i])).copyToRAM(labels[i].data(), labels[i].size());
+        ui::copy_tr(labels[i], op_status::response_text(box.responses[i]));
         text::title_case(labels[i].data());
         model.buttons[i] = ui::raw(labels[i].data());
     }

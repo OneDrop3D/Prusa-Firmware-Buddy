@@ -135,10 +135,10 @@ void MI_LISTEN_BASE::click(IWindowMenu &) {
 }
 
 MI_BOOT_IMAGE_IMPORT::MI_BOOT_IMAGE_IMPORT()
-    : IWindowMenuItem(_("Import from USB drive"), &img::folder_full_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("Import from USB drive"), &img::folder_full_16x16, expands_t::no) {}
 
 void MI_BOOT_IMAGE_IMPORT::click(IWindowMenu &) {
-    if (!confirm(_("Import the startup image?\nOD3D_IMG.QOI takes a few seconds; the screen does not move meanwhile."), style::Tone::neutral, ui::tr(N_("Import")), ui::tr(N_("Not now")))) {
+    if (!confirm(N_("Import the startup image?\nOD3D_IMG.QOI takes a few seconds; the screen does not move meanwhile."), style::Tone::neutral, N_("Import"), N_("Not now"))) {
         return;
     }
     const bi::Check c = bi::import_from_usb(); // tâche de l'interface, quelques secondes (comme une capture d'écran)
@@ -155,33 +155,33 @@ void MI_BOOT_IMAGE_IMPORT::Loop() {
 }
 
 MI_BOOT_IMAGE_PREVIEW::MI_BOOT_IMAGE_PREVIEW()
-    : IWindowMenuItem(_("View\nTouch or press the knob to come back"), &img::info_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("View\nTouch or press the knob to come back"), &img::info_16x16, expands_t::no) {}
 
 void MI_BOOT_IMAGE_PREVIEW::click(IWindowMenu &) {
     if (!bi::present()) {
-        MsgBoxInfo(_("No custom startup image: the printer shows the theme image, or the Prusa screen with the Classic theme."), Responses_Ok);
+        info_box(N_("No custom startup image: the printer shows the theme image, or the Prusa screen with the Classic theme."));
         return;
     }
     open_screen<ScreenBootImagePreview>();
 }
 
 MI_BOOT_IMAGE_RESET::MI_BOOT_IMAGE_RESET()
-    : IWindowMenuItem(_("Original image\nRemove the custom image"), &img::cancel_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("Original image\nRemove the custom image"), &img::cancel_16x16, expands_t::no) {}
 
 void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
     if (!bi::present()) {
-        MsgBoxInfo(_("No custom startup image: the printer shows the theme image, or the Prusa screen with the Classic theme."), Responses_Ok);
+        info_box(N_("No custom startup image: the printer shows the theme image, or the Prusa screen with the Classic theme."));
         return;
     }
-    if (!confirm(_("Remove your startup image?\nThe theme image comes back, or the Prusa screen with the Classic theme."), style::Tone::danger, ui::tr(N_("Remove the image")), ui::tr(N_("Keep the image")))) {
+    if (!confirm(N_("Remove your startup image?\nThe theme image comes back, or the Prusa screen with the Classic theme."), style::Tone::danger, N_("Remove the image"), N_("Keep the image"))) {
         return;
     }
     if (!bi::remove()) {
         us::play(us::Cue::error);
-        MsgBoxWarning(_("Could not remove the startup image."), Responses_Ok);
+        warn_box(N_("Could not remove the startup image."));
         return;
     }
-    MsgBoxInfo(_("Custom startup image removed."), Responses_Ok);
+    info_box(N_("Custom startup image removed."));
 }
 
 void MI_BOOT_IMAGE_RESET::Loop() {

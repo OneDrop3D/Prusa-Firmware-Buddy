@@ -47,9 +47,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenStylo(std::index_sequence<I...>);
-
     void update();
     /// L'étape v : les textes ; nouvelle : aussi le schéma, les boutons, les cibles et le focus
     void show(const stylo::Vue &v, bool nouvelle);
@@ -59,8 +56,8 @@ private:
 
     // Ordre de construction = ordre de la molette
     Header header;
-    StyloModel model;
-    ui::Zone zones[StyloModel::tag_count];
+    StyloModel model {};
+    ui::Zones<StyloModel::tag_count> zones;
 
     std::array<char, 32> head {}; ///< titre de l'en-tête
     std::array<char, 160> title {}, text {};

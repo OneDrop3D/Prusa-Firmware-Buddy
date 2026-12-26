@@ -24,7 +24,7 @@ namespace od3d {
 struct PrintingModel {
     enum Tag : uint8_t { tag_status = 0, tag_speed, tag_adjust, tag_live_z, tag_pause, tag_sleep, tag_stop, tags }; ///< dès tag_speed : les blocs, dans l'ordre de la grille
 
-    ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (son tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la cible ciblée (son tag)
     uint8_t percent = 0; ///< la frise
     bool image = false; ///< l'image du modèle est à l'écran (fenêtre directe) : le puits sans son icône
     ui::Text head {}; ///< ce que dit le grand nombre : « Reste », à la fin « Durée », sans estimation « Imprimé »

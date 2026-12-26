@@ -73,7 +73,7 @@ namespace {
 
     /// Une ligne dans r ; trop longue, ou suivie d'un texte qui ne se voit pas (more) : elle finit par « ... »
     /// (text::ellipsize), jamais coupée net
-    void put(Canvas &c, Rect16 r, std::span<const char> s, style::FontRole f, Color fg, Align_t align = Align_t::LeftCenter(), bool more = false) {
+    [[gnu::noipa]] void put(Canvas &c, Rect16 r, std::span<const char> s, style::FontRole f, Color fg, Align_t align = Align_t::LeftCenter(), bool more = false) {
         s = line_of(s, 0);
         if ((s.empty() && !more) || !c.touches(r)) {
             return;
@@ -100,7 +100,7 @@ namespace {
     }
 
     /// Ce texte montre quelque chose : ni absent, ni un tampon vide du modèle
-    bool shows(Canvas &c, const Text &t) {
+    bool shows(Canvas &c, Text t) {
         return !c.frame().chars(t).empty();
     }
 
@@ -214,6 +214,27 @@ namespace {
 
 } // namespace
 
+size_t copy_tr(std::span<char> out, const char *msgid) {
+    return translate(msgid).copyToRAM(out);
+}
+
+size_t copy_tr(std::span<char> out, const char *msgid, int value) {
+    StringViewUtf8Parameters<12> params;
+    return translate(msgid).formatted(params, value).copyToRAM(out);
+}
+
+size_t copy_tr(std::span<char> out, const char *msgid, int first, int second) {
+    StringViewUtf8Parameters<24> params;
+    return translate(msgid).formatted(params, first, second).copyToRAM(out);
+}
+
+size_t copy_tr(std::span<char> out, const char *msgid, const char *text) {
+    StringViewUtf8Parameters<64> params;
+    return translate(msgid).formatted(params, text).copyToRAM(out);
+}
+
+constinit const Chrome no_chrome {};
+
 // ---- Peau ----
 
 Skin skin(Look look, State st, Ground ground) {
@@ -304,15 +325,25 @@ void body(Canvas &c, Rect16 r, const Skin &s, bool disc) {
     }
 }
 
-style::FontRole fit(Canvas &c, const Text &t, uint16_t width) {
+Skin body(Canvas &c, Rect16 r, Look look, State st, bool disc) {
+    const Skin s = skin(look, st, c.ground());
+    body(c, r, s, disc);
+    return s;
+}
+
+style::FontRole fit(Canvas &c, Text t, uint16_t width) {
     return ui::width(c.frame().chars(t), style::font_title) <= width ? style::font_title : style::font_body;
 }
 
-void label(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align) {
+void label(Canvas &c, Rect16 r, Text t, style::FontRole font, Color fg, Align_t align) {
     if (t.empty() || !c.touches(r)) {
         return;
     }
     put(c, r, c.frame().chars(t), font, fg, align);
+}
+
+void label(Canvas &c, Rect16 r, Text t, Color fg) {
+    label(c, r, t, style::font_body, fg);
 }
 
 uint8_t line_count(std::string_view t, uint16_t width) {
@@ -323,7 +354,7 @@ uint8_t line_count(std::string_view t, uint16_t width) {
     return n;
 }
 
-uint8_t paragraph(Canvas &c, Rect16 r, const Text &t, style::FontRole font, Color fg, uint8_t lines, Align_t align, std::optional<Color> soft) {
+uint8_t paragraph(Canvas &c, Rect16 r, Text t, style::FontRole font, Color fg, uint8_t lines, Align_t align, std::optional<Color> soft) {
     if (t.empty()) {
         return 0;
     }
@@ -368,8 +399,7 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     } else if (it != primaries.end()) {
         *it = Rect16();
     }
-    const Skin s = skin(spec.look, st, c.ground());
-    body(c, r, s, spec.disc);
+    const Skin s = body(c, r, spec.look, st, spec.disc);
     const int iw = spec.icon ? spec.icon->w : spec.spool ? spec.spool_d : 0;
     const int cy = r.Top() + r.Height() / 2;
     const auto lead = [&](int x) {
@@ -425,14 +455,17 @@ void button(Canvas &c, Rect16 r, const ButtonSpec &spec, State st) {
     put_lines(c, in, text, most, f, s.fg, Align_t::Center());
 }
 
+void button(Canvas &c, Rect16 r, Text label, Look look, State st, const img::Resource *icon) {
+    button(c, r, { .label = label, .icon = icon, .look = look }, st);
+}
+
 // ---- Tuile ----
 
 void tile(Canvas &c, Rect16 r, const TileSpec &spec, State st) {
     if (!c.touches(r)) {
         return;
     }
-    const Skin s = skin(spec.look, st, c.ground());
-    body(c, r, s);
+    const Skin s = body(c, r, spec.look, st);
     if (spec.stacked && spec.icon) {
         // L'icône puis son libellé dessous, au milieu ensemble ; sans libellé, l'icône seule
         const int below = shows(c, spec.title) ? style::gap_s + style::ink_bottom(style::font_body) - style::ink_top(style::font_body) : 0;
@@ -451,8 +484,9 @@ void tile(Canvas &c, Rect16 r, const TileSpec &spec, State st) {
     const bool two = shows(c, spec.subtitle);
     const int y0 = two ? style::middle(r, style::line_h(f) + style::line_h(style::font_body), f, style::font_body) : style::middle(r, f);
     label(c, line_at(text.Left(), y0, text.Width(), f), spec.title, f, st.disabled ? style::text_faint : f == style::font_title ? style::text_strong : s.fg);
-    label(c, line_at(text.Left(), y0 + style::line_h(f), text.Width(), style::font_body), spec.subtitle, style::font_body,
-        st.disabled ? style::text_faint : spec.subtitle_tone != Tone::neutral ? style::tone_text(spec.subtitle_tone) : s.fg_soft);
+    label(c, line_at(text.Left(), y0 + style::line_h(f), text.Width(), style::font_body), spec.subtitle,
+        st.disabled ? style::text_faint : spec.subtitle_tone != Tone::neutral ? style::tone_text(spec.subtitle_tone)
+                                                                              : s.fg_soft);
 }
 
 // ---- Valeur ----
@@ -507,11 +541,13 @@ int16_t value_lines(Canvas &c, Rect16 r, const ValueSpec &spec, const Skin &s, b
             skin_icon(c, point_i16_t { int16_t(x), int16_t(y + (lh - spec.icon->h) / 2) }, *spec.icon, s);
             lx += spec.icon->w + style::pad_s;
         }
-        label(c, line_at(lx, y, w - (lx - x), style::font_body), spec.label, style::font_body, s.fg_soft);
+        label(c, line_at(lx, y, w - (lx - x), style::font_body), spec.label, s.fg_soft);
     }
     const int vy = y + label_h;
-    label(c, line_at(x, vy, w, vf), spec.value, vf, off ? style::text_faint : spec.absent ? style::text_muted : spec.tone != Tone::neutral ? style::tone_text(spec.tone) : style::text_strong);
-    label(c, line_at(x, vy + vh, w, style::font_body), spec.sub, style::font_body, off ? style::text_faint : style::text_soft);
+    label(c, line_at(x, vy, w, vf), spec.value, vf, off ? style::text_faint : spec.absent ? style::text_muted
+            : spec.tone != Tone::neutral                                                  ? style::tone_text(spec.tone)
+                                                                                          : style::text_strong);
+    label(c, line_at(x, vy + vh, w, style::font_body), spec.sub, off ? style::text_faint : style::text_soft);
     if (acc_w) {
         const int ay = r.Top() + r.Height() / 2;
         accessory(c, point_i16_t { int16_t(r.Left() + r.Width() - style::pad - accessory_w(spec.accessory)), int16_t(ay) }, spec.accessory, State { .disabled = off });
@@ -523,8 +559,7 @@ void value(Canvas &c, Rect16 r, const ValueSpec &spec, State st) {
     if (!c.touches(r)) {
         return;
     }
-    const Skin s = skin(spec.look, st, c.ground());
-    body(c, r, s);
+    const Skin s = body(c, r, spec.look, st);
     value_lines(c, r, spec, s, true);
 }
 
@@ -542,7 +577,7 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
         c.fill(layout::top(r, style::line_w), style::line);
     }
     if (spec.selected) {
-        body(c, r, skin(Look::selected, State { .focused = st.focused }, c.ground())); // le choix éclairci quand la molette y est
+        body(c, r, Look::selected, State { .focused = st.focused }); // le choix éclairci quand la molette y est
     }
     const Rect16 inner = first ? r : layout::below(r, style::line_w, 0);
     const int cy = inner.Top() + inner.Height() / 2;
@@ -590,7 +625,7 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
     }
     put(c, line_at(lx, y0, lw, style::font_body), head, style::font_body, st.disabled ? style::text_faint : style::text);
     if (spec.edited) {
-        label(c, line_at(lx, y0 + lh, lw, style::font_body), tr(N_("Knob: adjust, click: OK")), style::font_body, style::accent);
+        label(c, line_at(lx, y0 + lh, lw, style::font_body), tr(N_("Knob: adjust, click: OK")), style::accent);
     } else if (!rest.empty()) {
         put(c, line_at(lx, y0 + lh, lw, style::font_body), rest, style::font_body, st.disabled ? style::text_faint : style::text);
     } else if (n > 1) {
@@ -598,7 +633,7 @@ void row(Canvas &c, Rect16 r, const RowSpec &spec, State st, Edge edge) {
     }
 }
 
-void section(Canvas &c, Rect16 r, const Text &title) {
+void section(Canvas &c, Rect16 r, Text title) {
     if (!c.touches(r)) {
         return;
     }
@@ -665,7 +700,7 @@ void low_mark(Canvas &c, Rect16 card) {
     tone_icon(c, { int16_t(card.Left() + card.Width() - style::gap_s - style::icon), int16_t(card.Top() + style::gap_s) }, Tone::warning);
 }
 
-void note(Canvas &c, Rect16 r, const Text &text, Tone tone, uint8_t lines) {
+void note(Canvas &c, Rect16 r, Text text, Tone tone, uint8_t lines) {
     if (!c.touches(r)) {
         return;
     }
@@ -676,7 +711,7 @@ void note(Canvas &c, Rect16 r, const Text &text, Tone tone, uint8_t lines) {
         tone == Tone::neutral ? style::text_soft : style::tone_text(tone), lines);
 }
 
-void progress_note(Canvas &c, Rect16 r, const Text &text, int8_t percent, uint8_t spin, uint8_t lines) {
+void progress_note(Canvas &c, Rect16 r, Text text, int8_t percent, uint8_t spin, uint8_t lines) {
     if (!c.touches(r)) {
         return;
     }
@@ -711,11 +746,11 @@ Rect16 panel(Canvas &c, Rect16 r, const PanelSpec &spec) {
     if (!c.touches(r)) {
         return inner;
     }
-    body(c, r, skin(spec.look, {}, c.ground()));
+    body(c, r, spec.look);
     const Rect16 line = panel_head(r);
     // Le titre s'arrête avant la note (« ... » s'il la touche)
     const int16_t note_w = spec.note.empty() ? 0 : width_of(c.frame().chars(spec.note), style::font_body);
-    label(c, layout::before(line, note_w, note_w ? style::gap : 0), spec.title, style::font_body, style::text_muted);
+    label(c, layout::before(line, note_w, note_w ? style::gap : 0), spec.title, style::text_muted);
     label(c, line, spec.note, style::font_body, spec.note_tone == Tone::neutral ? style::text_muted : style::tone_text(spec.note_tone), Align_t::RightCenter());
     return inner;
 }
@@ -787,7 +822,7 @@ void steps(Canvas &c, Rect16 r, std::span<const StepSpec> list) {
             break;
         }
         step_mark(c, r.Left(), y, list[i].mark);
-        label(c, line_at(tx, y, r.Left() + r.Width() - tx, style::font_body), list[i].text, style::font_body, step_text(list[i].mark));
+        label(c, line_at(tx, y, r.Left() + r.Width() - tx, style::font_body), list[i].text, step_text(list[i].mark));
     }
 }
 
@@ -805,7 +840,7 @@ void step_band(Canvas &c, Rect16 r, std::span<const StepSpec> list) {
         const int mx = chip.Left() + style::pad_s;
         step_mark(c, mx, chip.Top() + (chip.Height() - style::icon) / 2, list[i].mark);
         const int tx = mx + style::icon + style::pad_s;
-        label(c, Rect16(int16_t(tx), chip.Top(), uint16_t(std::max(0, chip.Left() + chip.Width() - style::pad_s - tx)), chip.Height()), list[i].text, style::font_body,
+        label(c, Rect16(int16_t(tx), chip.Top(), uint16_t(std::max(0, chip.Left() + chip.Width() - style::pad_s - tx)), chip.Height()), list[i].text,
             now || list[i].mark == StepSpec::Mark::failed ? style::text
                 : list[i].mark == StepSpec::Mark::skipped ? style::text_faint // sautée : éteinte
                                                           : style::text_muted);
@@ -1116,7 +1151,7 @@ void header(Canvas &c, const Chrome &ch) {
             label(c, p.title, ch.title, fit(c, ch.title, p.title.Width()), style::text_strong); // trop long en gras : la petite police, puis « ... »
         }
         if (!ch.covered) {
-            body(c, p.temps, skin(Look::card, state(ch.focus, tag_temps), c.ground()));
+            body(c, p.temps, Look::card, state(ch.focus, tag_temps));
         }
         temps_line(c, layout::centered(p.temps, p.temps.Width(), style::icon), ch);
         if (ch.network) {

@@ -31,6 +31,7 @@ public:
         warning,
     };
     MI_SECTION_BASE(const string_view_utf8 &label, Kind kind = Kind::title);
+    MI_SECTION_BASE(const char *msgid, Kind kind = Kind::title);
 
     static bool is_section(const IWindowMenuItem &item);
 };
@@ -40,14 +41,14 @@ template <auto label_>
 class MI_SECTION final : public MI_SECTION_BASE {
 public:
     MI_SECTION()
-        : MI_SECTION_BASE(_(label_)) {}
+        : MI_SECTION_BASE(static_cast<const char *>(label_)) {}
 };
 
 template <auto label_, MI_SECTION_BASE::Kind kind_ = MI_SECTION_BASE::Kind::note>
 class MI_NOTE final : public MI_SECTION_BASE {
 public:
     MI_NOTE()
-        : MI_SECTION_BASE(_(label_), kind_) {}
+        : MI_SECTION_BASE(static_cast<const char *>(label_), kind_) {}
 };
 
 /// La liste des menus de Prusa (ScreenMenu), avec nos titres de section : ils ne prennent jamais le focus.

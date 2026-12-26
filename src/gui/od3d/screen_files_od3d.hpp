@@ -153,7 +153,7 @@ private:
     Thumb thumbs[tiles_count];
     FileTile tiles[tiles_count];
     TabBar tabs;
-    FileGridModel model;
+    FileGridModel model {};
     FolderPage folder; ///< les entrées montrées, et d'où elles viennent
     Place aim { -1, 0 }; ///< first : place voulue pendant que le dossier se lit (-1 : aucune) ; tile : carte ciblée ensuite
     uint32_t list_seen = 0; ///< file_list::version() montrée
@@ -200,9 +200,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    ScreenPreview(std::index_sequence<I...>);
-
     void load_info(); ///< les métadonnées du fichier, et tout ce que la page en montre
     void fill_slots(); ///< une ligne par emplacement utilisé
     void fill_pens(); ///< fichier stylo (T129) : une ligne par stylo, lus dans l'en-tête du fichier
@@ -218,9 +215,9 @@ private:
     const bool map_offered; ///< idem : « Imprimer » prend tout le pied sans « Associer les couleurs » (MMU désactivé)
     Header header;
     Thumb thumb;
-    ui::Zone zones[PreviewModel::tags]; ///< options de haut en bas, puis les boutons : l'ordre de la molette
+    ui::Zones<PreviewModel::tags> zones; ///< options de haut en bas, puis les boutons : l'ordre de la molette
     TabBar tabs;
-    PreviewModel model;
+    PreviewModel model {};
     print_info::FileInfo info;
     print_info::Slots slots = print_info::own_slots; ///< emplacement de chaque outil du fichier
     std::array<int32_t, print_info::max_tools> left {}; ///< par emplacement du MMU : reste de la bobine et de ses relais [g], -1 inconnu

@@ -20,7 +20,7 @@ struct MmuUsbModel {
     enum Tag : uint8_t { tag_install, tag_action, tag_count };
     static constexpr uint8_t note_lines = 3;
 
-    ui::Chrome chrome {}; ///< chrome.focus : le bouton ciblé (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : le bouton ciblé (Tag)
     ui::Text info {}; ///< ce qui se passe, deux lignes
     std::array<ui::StepSpec, 4> steps {}; ///< les gestes, dans l'ordre ; par le port avant, leur repère suit ce que l'on voit
     uint8_t step_count = 0;

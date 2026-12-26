@@ -463,10 +463,9 @@ void action_text(std::span<char> out, Action action, uint8_t slot) {
         break;
     }
     if (with_slot && slot != no_slot) {
-        StringViewUtf8Parameters<4> params;
-        _(with_slot).formatted(params, slot + 1).copyToRAM(out);
+        ui::copy_tr(out, with_slot, slot + 1);
     } else {
-        _(alone).copyToRAM(out);
+        ui::copy_tr(out, alone);
     }
 }
 
@@ -653,7 +652,7 @@ void failure_text(std::span<char> out) {
     const char *t = step_text(f.step);
     if (t) {
         std::array<char, 48> step;
-        _(t).copyToRAM(step);
+        ui::copy_tr(step, t);
         StringViewUtf8Parameters<48> params;
         sb.append_string_view(_("During: %s").formatted(params, step.data()));
     }

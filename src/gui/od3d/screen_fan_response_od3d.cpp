@@ -63,7 +63,7 @@ namespace {
     /// « 0.7 s », ou « Arrêt » pour une avance nulle (comme Prusa)
     void lead_text(uint8_t ds, char *out, size_t size) {
         if (ds == 0) {
-            _("Off").copyToRAM(out, size);
+            ui::copy_tr({ out, size }, N_("Off"));
         } else {
             snprintf(out, size, "%u.%u s", unsigned(ds / 10), unsigned(ds % 10));
         }
@@ -132,7 +132,7 @@ uint8_t fan_measure_percent(bool vibrations_follow) {
 
 ScreenFanResponse::ScreenFanResponse()
     : ui::PageScreen(true, ui::paint<FanModel, draw_fan>, &model, &model.chrome, style::page_area)
-    , header(this, _("Print fan response"), true)
+    , header(this, ui::tr(N_("Print fan response")), true)
     , action(this, foot_button(0, 0b001), tag_foot)
     , curve(this, fan_curve())
     , tabs(this, section_tab()) {
@@ -151,10 +151,9 @@ void ScreenFanResponse::show_values() {
     const fan_response::Result &res = fan_response::result();
     if (measured()) {
         snprintf(rise_buf.data(), rise_buf.size(), "%.2f s", static_cast<double>(res.rise.rise_s));
-        StringViewUtf8Parameters<8> params;
-        _("%d RPM").formatted(params, int(std::lround(res.rise.rpm))).copyToRAM(rpm_buf);
+        ui::copy_tr(rpm_buf, N_("%d RPM"), int(std::lround(res.rise.rpm)));
     } else {
-        _("Not measured").copyToRAM(rise_buf.data(), rise_buf.size());
+        ui::copy_tr(rise_buf, N_("Not measured"));
         rpm_buf[0] = '\0';
     }
     lead_text(lookahead::fan_lead_ds(), lead_buf.data(), lead_buf.size());
@@ -162,6 +161,7 @@ void ScreenFanResponse::show_values() {
 }
 
 void ScreenFanResponse::show_info() {
+    const auto say = [this](const char *msgid, style::Tone tone = style::Tone::neutral) { show_note(*this, model.foot, note_text, _(msgid), tone); };
     using fan_response::Status;
     StringViewUtf8Parameters<24> params;
     if (shown_pending) {
@@ -178,7 +178,7 @@ void ScreenFanResponse::show_info() {
     switch (shown_status) {
     case Status::idle:
     case Status::running:
-        show_note(*this, model.foot, note_text, _("Runs the print fan at full speed for about 8 s, without heating.\nThen sets the fan lead."));
+        say(N_("Runs the print fan at full speed for about 8 s, without heating.\nThen sets the fan lead."));
         break;
     case Status::done: {
         char before[12];
@@ -187,16 +187,16 @@ void ScreenFanResponse::show_info() {
         break;
     }
     case Status::stopped:
-        show_note(*this, model.foot, note_text, _("Measurement cancelled."));
+        say(N_("Measurement cancelled."));
         break;
     case Status::printing:
-        show_note(*this, model.foot, note_text, _("Not while printing."), style::Tone::warning);
+        say(N_("Not while printing."), style::Tone::warning);
         break;
     case Status::no_signal:
-        show_note(*this, model.foot, note_text, _("No fan speed read: fan lead unchanged.\nCheck that the fan turns, then start again."), style::Tone::danger);
+        say(N_("No fan speed read: fan lead unchanged.\nCheck that the fan turns, then start again."), style::Tone::danger);
         break;
     case Status::hot_nozzle:
-        show_note(*this, model.foot, note_text, _("Nozzle too hot.\nWait until it is below 50°C, then start again."), style::Tone::warning);
+        say(N_("Nozzle too hot.\nWait until it is below 50°C, then start again."), style::Tone::warning);
         break;
     }
 }
@@ -278,7 +278,7 @@ void ScreenFanResponse::windowEvent(window_t *sender, GUI_event_t event, void *p
 // ---- Réglages › Fonctions OneDrop3D ----
 
 MI_FAN_RESPONSE::MI_FAN_RESPONSE()
-    : IWindowMenuItem(_("Print fan response\nMeasured, sets the fan lead"), &img::fan_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Print fan response\nMeasured, sets the fan lead"), &img::fan_16x16) {}
 
 void MI_FAN_RESPONSE::click(IWindowMenu &) {
     open_screen<ScreenFanResponse>();

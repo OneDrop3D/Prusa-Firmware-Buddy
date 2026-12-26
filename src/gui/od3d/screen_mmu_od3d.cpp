@@ -150,7 +150,7 @@ namespace {
 
     /// Relit les cartes : celle qui change est repeinte, sa cible suit (inactive : elle passe le focus)
     template <size_t N>
-    void update_cards(ui::PageScreen &screen, ShelfModel &m, ui::Zone (&zones)[N], bool pick) {
+    void update_cards(ui::PageScreen &screen, ShelfModel &m, ui::Zones<N> &zones, bool pick) {
         const bool ready = mmu_ready();
         for (uint8_t i = 0; i < m.tools; ++i) {
             const bool fits = !pick || pick_fits(i);
@@ -166,7 +166,7 @@ namespace {
 
     /// Focus de départ : la carte voulue, sinon l'emplacement chargé, sinon la première bobine utilisable
     template <size_t N>
-    void first_focus(window_frame_t &screen, const ShelfModel &m, ui::Zone (&zones)[N], uint8_t wanted) {
+    void first_focus(window_frame_t &screen, const ShelfModel &m, ui::Zones<N> &zones, uint8_t wanted) {
         if (wanted < m.tools && m.cards[wanted].enabled) {
             zones[wanted].SetFocus();
             return;
@@ -187,14 +187,10 @@ namespace {
 // ---- Étagère ----
 
 ScreenMMU::ScreenMMU()
-    : ScreenMMU(std::make_index_sequence<ShelfModel::max_cards + ShelfModel::max_shortcuts>()) {}
-
-template <size_t... I>
-ScreenMMU::ScreenMMU(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ShelfModel, draw_shelf>, &model, &model.chrome, style::page_area)
     // DESIGN-23 : le nom de l'onglet, MMU ou non (Réglages › MMU est une autre page)
-    , header(this, _("Workshop"), true)
-    , zones { ui::Zone(this, I < ShelfModel::max_cards ? shelf::card(false, cut_count, atelier::visible_tools(), I) : shelf::shortcut(std::min<uint8_t>(I - ShelfModel::max_cards, cut_count - 1), cut_count), I)... }
+    , header(this, ui::tr(N_("Workshop")), true)
+    , zones(this, [](uint8_t i) { return i < ShelfModel::max_cards ? shelf::card(false, cut_count, atelier::visible_tools(), i) : shelf::shortcut(std::min<uint8_t>(i - ShelfModel::max_cards, cut_count - 1), cut_count); })
     , bare_ms(ticks_ms())
     , tabs(this, TabBar::Tab::workshop) {
     model.tools = std::clamp<uint8_t>(atelier::visible_tools(), 1, ShelfModel::max_cards);
@@ -352,13 +348,9 @@ void open_slot_pick(const string_view_utf8 &title, const string_view_utf8 &help,
 }
 
 ScreenSlotPick::ScreenSlotPick()
-    : ScreenSlotPick(std::make_index_sequence<ShelfModel::max_cards>()) {}
-
-template <size_t... I>
-ScreenSlotPick::ScreenSlotPick(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ShelfModel, draw_shelf>, &model, &model.chrome, style::page_area)
     , header(this, pick_request.title, true)
-    , zones { ui::Zone(this, shelf::card(true, cut_count, atelier::visible_tools(), I, pick_request.pair), I)... }
+    , zones(this, [](uint8_t i) { return shelf::card(true, cut_count, atelier::visible_tools(), i, pick_request.pair); })
     , tabs(this, section_tab()) {
     model.tools = std::clamp<uint8_t>(atelier::visible_tools(), 1, ShelfModel::max_cards);
     model.shortcut_count = cut_count;
@@ -419,7 +411,7 @@ namespace {
     /// « orange », ou « pas de couleur » : dit, jamais inventé
     void colour_text(std::span<char> out, spool_assign::Family family) {
         if (family == spool_assign::Family::unknown) {
-            _("no color").copyToRAM(out.data(), out.size());
+            ui::copy_tr(out, N_("no color"));
         } else {
             atelier::family_name(out, family);
         }
@@ -468,7 +460,7 @@ namespace {
 } // namespace
 
 MI_SPOOL_REMAP::MI_SPOOL_REMAP()
-    : IWindowMenuItem(_("Spools\nFile colors, chosen spools"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    : MenuLink(N_("Spools\nFile colors, chosen spools"), &img::spool_16x16) {
     std::array<uint8_t, SpoolMapModel::max> tools;
     if (!atelier::mmu_enabled() || GCodeInfo::getInstance().is_od3d_stylo() || file_tools(tools) == 0) {
         hide();
@@ -480,15 +472,11 @@ void MI_SPOOL_REMAP::click(IWindowMenu &) {
 }
 
 ScreenSpoolMap::ScreenSpoolMap()
-    : ScreenSpoolMap(std::make_index_sequence<SpoolMapModel::max>()) {}
-
-template <size_t... I>
-ScreenSpoolMap::ScreenSpoolMap(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<SpoolMapModel, draw_spool_map>, &model, &model.chrome, style::page_area)
-    , header(this, _("Spools"), true)
+    , header(this, ui::tr(N_("Spools")), true)
     , tools {}
     , count(file_tools(tools))
-    , zones { ui::Zone(this, layout::inset(spool_map::row(count, I), style::ring), I)... } // les lignes se touchent : la cible est la ligne, sans anneau
+    , zones(this, [this](uint8_t i) { return layout::inset(spool_map::row(count, i), style::ring); }) // les lignes se touchent : la cible est la ligne, sans anneau
     , tabs(this, section_tab()) {
     model.count = count;
     for (uint8_t i = count; i < SpoolMapModel::max; ++i) {
@@ -612,7 +600,7 @@ namespace {
 } // namespace
 
 MI_SPOOL_TEMPERATURES::MI_SPOOL_TEMPERATURES()
-    : IWindowMenuItem(_("Spool temperatures\nPrinting and ramming of each one"), &img::nozzle_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    : MenuLink(N_("Spool temperatures\nPrinting and ramming of each one"), &img::nozzle_16x16) {
     std::array<uint8_t, SpoolMapModel::max> tools;
     if (!atelier::mmu_enabled() || GCodeInfo::getInstance().is_od3d_stylo() || file_tools(tools) < 2 || preset_priority::file_nozzle(GcodeToolIndex::from_raw(tools[0])) == 0) {
         hide();
@@ -703,13 +691,9 @@ namespace {
 } // namespace
 
 ScreenMMUMotors::ScreenMMUMotors()
-    : ScreenMMUMotors(std::make_index_sequence<cells>()) {}
-
-template <size_t... I>
-ScreenMMUMotors::ScreenMMUMotors(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<PanelsModel, draw_panels>, &model, &model.chrome, style::page_area)
-    , header(this, _("MMU motors"), true)
-    , zones { ui::Zone(this, motor_body(I), motor_tag(I))... }
+    , header(this, ui::tr(N_("MMU motors")), true)
+    , zones(this, motor_body, motor_tag)
     , tabs(this, section_tab()) { // O1 : depuis Contrôle › Axes du MMU, l'onglet Accueil reste allumé
     model.panel[0] = { .title = ui::tr(pulley_title), .columns = 3, .cells = 3 };
     model.panel[0].cell[cell_back] = { .label = ui::tr(N_("Back 10 mm")), .first = 0 };
@@ -1007,7 +991,7 @@ ScreenMenuMMUInfo::ScreenMenuMMUInfo()
 // ---- Contrôle › Axes du MMU ----
 
 MI_MMU_AXES::MI_MMU_AXES()
-    : IWindowMenuItem(_("MMU motors"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {} // MMU-19 : le titre de son écran
+    : MenuLink(N_("MMU motors"), &img::spool_16x16) {} // MMU-19 : le titre de son écran
 
 void MI_MMU_AXES::click(IWindowMenu &) {
     open_screen<ScreenMMUMotors>();

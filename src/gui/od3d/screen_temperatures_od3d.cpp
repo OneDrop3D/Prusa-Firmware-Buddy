@@ -175,13 +175,9 @@ namespace {
 // ---- Écran ----
 
 ScreenTemperatures::ScreenTemperatures()
-    : ScreenTemperatures(std::make_index_sequence<TemperaturesModel::tag_count>()) {}
-
-template <size_t... I>
-ScreenTemperatures::ScreenTemperatures(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<TemperaturesModel, draw_temperatures>, &model, &model.chrome, style::page_area)
-    , header(this, _("Temperatures"), true)
-    , zones { ui::Zone(this, temps::body(I), I)... }
+    , header(this, ui::tr(N_("Temperatures")), true)
+    , zones(this, temps::body)
     , tabs(this, section_tab())
     , last_sample_ms(ticks_ms()) {
     update(true);
@@ -243,10 +239,9 @@ void ScreenTemperatures::update(bool first) {
         degrees(value, r.current);
         strlcpy(h.value.data(), value, h.value.size());
         if (r.target > 0) {
-            StringViewUtf8Parameters<8> params;
-            (r.preset ? _("preset %d°C") : _("target %d°C")).formatted(params, r.target).copyToRAM(h.target);
+            ui::copy_tr(h.target, r.preset ? N_("preset %d°C") : N_("target %d°C"), r.target);
         } else {
-            (i == M::tag_chamber ? _("no target") : _("turned off")).copyToRAM(h.target);
+            ui::copy_tr(h.target, i == M::tag_chamber ? N_("no target") : N_("turned off"));
         }
         h.target_c = r.target;
         h.state = {};

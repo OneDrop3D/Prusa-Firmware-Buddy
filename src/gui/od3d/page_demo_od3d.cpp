@@ -172,7 +172,7 @@ namespace {
         if (!c.touches(r)) {
             return;
         }
-        ui::body(c, r, ui::skin(ui::Look::card, st, c.ground()));
+        ui::body(c, r, ui::Look::card, st);
         const Rect16 text = layout::bottom(layout::above(r, 0, style::gap_s), style::line_h(style::font_body));
         const std::optional<Color> ring = s.tone == Tone::neutral ? std::nullopt : std::optional<Color>(style::tone_color(s.tone));
         c.spool(point_i16_t { int16_t(r.Left() + (r.Width() - style::spool_l) / 2), int16_t(r.Top() + std::max<int>(style::ring, (text.Top() - r.Top() - style::spool_l) / 2)) }, s.look, style::spool_l, ring);
@@ -184,7 +184,7 @@ namespace {
         if (!c.touches(r)) {
             return;
         }
-        ui::body(c, r, ui::skin(ui::Look::card, st, c.ground()));
+        ui::body(c, r, ui::Look::card, st);
         const Rect16 well = layout::top(r, style::thumb_s_h + 2 * style::pad_s);
         c.round(well, style::radius_for(r.Height()), style::thumb_back, UINT8_MAX, MIC_TOP_LEFT | MIC_TOP_RIGHT);
         if (f.thumb == Thumb::none) {
@@ -195,7 +195,7 @@ namespace {
         const style::FontRole font = ui::fit(c, f.name, lines.Width());
         ui::label(c, layout::top(lines, style::line_h(font)), f.name, font, style::text_strong);
         const Rect16 info = next_line(layout::top(lines, style::line_h(font)), style::font_body);
-        ui::label(c, info, f.info, style::font_body, style::text_muted);
+        ui::label(c, info, f.info, style::text_muted);
         for (uint8_t k = 0; k < f.spool_count; ++k) {
             const int16_t x = info.Left() + info.Width() - style::spool_xs - k * (style::spool_xs + style::gap_s);
             c.spool(point_i16_t { x, int16_t(info.Top() + (info.Height() - style::spool_xs) / 2) }, f.spools[k], style::spool_xs);
@@ -208,8 +208,8 @@ namespace {
             return;
         }
         static constexpr const char *numbers[] = { "1", "2", "3", "4", "5", "6", "7", "8" };
-        ui::body(c, r, ui::skin(loaded ? ui::Look::raised : ui::Look::card, st, c.ground()));
-        ui::label(c, layout::text_line(r, 0, style::font_body, style::gap_s), ui::raw(numbers[n % std::size(numbers)]), style::font_body, loaded ? style::text : style::text_muted);
+        ui::body(c, r, loaded ? ui::Look::raised : ui::Look::card, st);
+        ui::label(c, layout::text_line(r, 0, style::font_body, style::gap_s), ui::raw(numbers[n % std::size(numbers)]), loaded ? style::text : style::text_muted);
         const point_i16_t at { int16_t(r.Left() + (r.Width() - style::spool_xxl) / 2), int16_t(r.Top() + style::pad_s) };
         c.spool(at, s.look, style::spool_xxl, loaded ? std::optional<Color>(style::accent) : std::nullopt);
         const Rect16 mat(r.Left(), at.y + style::spool_xxl + style::gap_s, r.Width(), style::line_h(style::font_title));
@@ -241,15 +241,15 @@ void draw_home(ui::Canvas &c, const HomeModel &m) {
     ui::tile(c, layout::column(spools, 6, 5, style::gap_s), { .icon = &img::settings_16x16, .title = ui::raw("MMU"), .stacked = true }, ui::state(m.chrome.focus, HomeModel::tag_mmu));
 
     const Rect16 card = layout::above(layout::below(style::page, style::h_tile_l, style::gap_s), style::h_tile, style::gap_s);
-    ui::body(c, card, ui::skin(ui::Look::card, {}, c.ground()));
+    ui::body(c, card, ui::Look::card);
     const Rect16 well = layout::left(layout::inset(card, style::gap_s), style::thumb_l_w);
-    ui::body(c, well, ui::skin(ui::Look::well, {}, c.ground()));
+    ui::body(c, well, ui::Look::well);
     thumb(c, layout::centered(well, style::thumb_l_w, style::thumb_l_h), m.thumb);
     const Rect16 info = layout::after(layout::inset(card, style::gap_s), style::thumb_l_w, style::pad);
-    ui::label(c, layout::top(info, style::line_h(style::font_body)), ui::tr(N_("Latest file")), style::font_body, style::text_muted);
+    ui::label(c, layout::top(info, style::line_h(style::font_body)), ui::tr(N_("Latest file")), style::text_muted);
     ui::label(c, layout::top(layout::below(info, style::line_h(style::font_body), style::gap_s), style::line_h(style::font_title)), m.file, style::font_title, style::text_strong);
     const Rect16 print = layout::right(layout::bottom(layout::inset(card, style::gap_s), style::h_button_s), 14 * style::char_w(style::font_body));
-    ui::button(c, print, { .label = ui::tr(N_("Print now")), .icon = &img::print_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, HomeModel::tag_print));
+    ui::button(c, print, ui::tr(N_("Print now")), ui::Look::primary, ui::state(m.chrome.focus, HomeModel::tag_print), &img::print_16x16);
 
     const Rect16 bottom = layout::bottom(style::page, style::h_tile);
     ui::tile(c, layout::share(bottom, { 2, 3, 2 }, 0), { .icon = &img::folder_full_16x16, .title = ui::tr(N_("Files")), .subtitle = m.files_sub }, ui::state(m.chrome.focus, HomeModel::tag_files));
@@ -327,16 +327,16 @@ void draw_print(ui::Canvas &screen, const PrintModel &m) {
     const Rect16 top = layout::above(layout::above(upper, style::h_chrome, style::gap_s), track.Height(), style::gap_s);
 
     const Rect16 well = layout::share(top, { 3, 4 }, 0);
-    ui::body(c, well, ui::skin(ui::Look::well, {}, c.ground()));
+    ui::body(c, well, ui::Look::well);
     print_thumb(c, layout::centered(well, style::thumb_m_w, style::thumb_m_h), m.thumb, m.percent);
 
     const Rect16 col = layout::share(top, { 3, 4 }, 1);
-    ui::body(c, col, ui::skin(ui::Look::card, {}, c.ground()));
+    ui::body(c, col, ui::Look::card);
     const Rect16 hero = layout::text_line(col, 0, style::font_hero, style::pad_s);
     ui::label(c, hero, m.hero, style::font_hero, style::text_strong);
     const Rect16 remaining = next_line(hero, style::font_body);
-    ui::label(c, remaining, m.remaining, style::font_body, style::text_soft);
-    ui::label(c, next_line(remaining, style::font_body), m.ends, style::font_body, style::text_muted);
+    ui::label(c, remaining, m.remaining, style::text_soft);
+    ui::label(c, next_line(remaining, style::font_body), m.ends, style::text_muted);
     const point_i16_t at { int16_t(col.Left() + col.Width() - style::pad - style::spool_l), int16_t(col.Top() + style::pad_s) };
     c.spool(at, m.spool, style::spool_l);
     ui::label(c, Rect16(col.Left(), at.y + style::spool_l + style::gap_s, col.Width() - style::pad, style::line_h(style::font_body)), m.spool_label, style::font_body, style::text_soft, Align_t::RightCenter());
@@ -349,9 +349,9 @@ void draw_print(ui::Canvas &screen, const PrintModel &m) {
 
     ui::value(c, layout::column(layout::footer, 5, 0), { .label = ui::tr(N_("Speed")), .value = m.speed }, ui::state(m.chrome.focus, PrintModel::tag_speed));
     ui::value(c, layout::column(layout::footer, 5, 1), { .label = ui::tr(N_("Live Z")), .value = m.live_z }, ui::state(m.chrome.focus, PrintModel::tag_live_z));
-    ui::button(c, layout::column(layout::footer, 5, 2), { .label = ui::tr(N_("Adjust")), .look = ui::Look::card }, ui::state(m.chrome.focus, PrintModel::tag_adjust));
-    ui::button(c, layout::column(layout::footer, 5, 3), { .label = ui::tr(N_("Pause")), .look = ui::Look::card }, ui::state(m.chrome.focus, PrintModel::tag_pause));
-    ui::button(c, layout::column(layout::footer, 5, 4), { .label = ui::tr(N_("Stop print")), .look = ui::Look::danger }, ui::state(m.chrome.focus, PrintModel::tag_stop));
+    ui::button(c, layout::column(layout::footer, 5, 2), ui::tr(N_("Adjust")), ui::Look::card, ui::state(m.chrome.focus, PrintModel::tag_adjust));
+    ui::button(c, layout::column(layout::footer, 5, 3), ui::tr(N_("Pause")), ui::Look::card, ui::state(m.chrome.focus, PrintModel::tag_pause));
+    ui::button(c, layout::column(layout::footer, 5, 4), ui::tr(N_("Stop print")), ui::Look::danger, ui::state(m.chrome.focus, PrintModel::tag_stop));
     ui::tab_bar(c, m.chrome);
 
     if (m.failure_sheet) {
@@ -483,8 +483,8 @@ void draw_calibration(ui::Canvas &c, const CalibrationModel &m) {
     const ui::ButtonSpec action = m.measuring ? ui::ButtonSpec { .label = ui::tr(N_("Cancel")), .icon = &img::cancel_16x16, .look = ui::Look::outline }
                                               : ui::ButtonSpec { .label = ui::tr(N_("Start")), .icon = &img::print_16x16, .look = ui::Look::primary };
     ui::button(c, layout::footer_button(0), action, ui::state(m.chrome.focus, CalibrationModel::tag_action));
-    ui::button(c, layout::footer_button(1), { .label = ui::tr(N_("Apply")), .icon = &img::ok_16x16 }, ui::state(m.chrome.focus, CalibrationModel::tag_apply, m.can_apply));
-    ui::button(c, layout::footer_button(2), { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline }, ui::state(m.chrome.focus, CalibrationModel::tag_prusa));
+    ui::button(c, layout::footer_button(1), ui::tr(N_("Apply")), ui::Look::raised, ui::state(m.chrome.focus, CalibrationModel::tag_apply, m.can_apply), &img::ok_16x16);
+    ui::button(c, layout::footer_button(2), ui::tr(N_("Prusa value")), ui::Look::outline, ui::state(m.chrome.focus, CalibrationModel::tag_prusa), &img::arrow_left_16x16);
     ui::tab_bar(c, m.chrome);
 }
 

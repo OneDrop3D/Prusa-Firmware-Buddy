@@ -18,7 +18,7 @@ namespace {
         constexpr Rect16 block = two(mmu_rub_page::body, 2 * lh, style::font_body, style::gap, lh), what = layout::top(block, 2 * lh), when = layout::bottom(block, lh);
         ui::panel(c, mmu_rub_page::body, {});
         ui::paragraph(c, what, ui::tr(N_("The MMU pushes the filament to the extruder, then brings it back. No heating. The spool does not change.")), style::font_body, style::text);
-        ui::label(c, when, ui::tr(N_("When you hear rubbing, press \"I hear rubbing\".")), style::font_body, style::text_soft);
+        ui::label(c, when, ui::tr(N_("When you hear rubbing, press \"I hear rubbing\".")), style::text_soft);
     }
 
     /// Pendant : « Cycle 7 / 25 » et les appuis notés, la phase dessous ; le gros bouton
@@ -28,7 +28,7 @@ namespace {
         ui::panel(c, mmu_rub_page::status, {});
         ui::label(c, top, ui::raw(m.cycle.data()), style::font_value, style::text_strong);
         ui::label(c, top, ui::raw(m.heard.data()), style::font_body, style::text_strong, Align_t::RightCenter());
-        ui::label(c, second, m.phase, style::font_body, style::text);
+        ui::label(c, second, m.phase, style::text);
         ui::label(c, second, ui::raw(m.left.data()), style::font_body, style::text_soft, Align_t::RightCenter());
         ui::button(c, mmu_rub_page::rub, { .label = ui::tr(N_("I hear rubbing")), .icon = &img::music_16x16, .look = ui::Look::primary, .font = style::font_title },
             ui::state(m.chrome.focus, MmuRubModel::tag_rub, m.enabled[MmuRubModel::tag_rub]));
@@ -44,8 +44,8 @@ namespace {
         ui::label(c, verdict, m.verdict, style::font_title, style::text_strong);
 
         Rect16 row = layout::top(rows, lh);
-        const auto line = [&](const ui::Text &left, const char *right, Color fg_left, Color fg_right) {
-            ui::label(c, row, left, style::font_body, fg_left);
+        const auto line = [&](ui::Text left, const char *right, Color fg_left, Color fg_right) {
+            ui::label(c, row, left, fg_left);
             ui::label(c, row, ui::raw(right), style::font_body, fg_right, Align_t::RightCenter());
             row = Rect16(row.Left(), int16_t(row.Top() + lh + style::ring), row.Width(), row.Height());
         };
@@ -83,9 +83,9 @@ void draw_mmu_rub(ui::Canvas &c, const MmuRubModel &m) {
     const ui::ButtonSpec action = m.busy ? ui::ButtonSpec { .label = ui::tr(N_("Cancel")), .icon = &img::cancel_16x16, .look = ui::Look::outline }
                                          : ui::ButtonSpec { .label = ui::tr(N_("Start")), .icon = &img::print_16x16, .look = ui::Look::primary };
     ui::button(c, mmu_rub_page::target(T::tag_action, m.speed), action, ui::state(m.chrome.focus, T::tag_action, m.enabled[T::tag_action]));
-    ui::button(c, mmu_rub_page::target(T::tag_cycles, m.speed), { .label = ui::raw(m.cycles.data()), .icon = &img::cycle_16x16 }, ui::state(m.chrome.focus, T::tag_cycles, m.enabled[T::tag_cycles]));
+    ui::button(c, mmu_rub_page::target(T::tag_cycles, m.speed), ui::raw(m.cycles.data()), ui::Look::raised, ui::state(m.chrome.focus, T::tag_cycles, m.enabled[T::tag_cycles]), &img::cycle_16x16);
     if (m.speed) {
-        ui::button(c, mmu_rub_page::target(T::tag_speed, true), { .label = ui::tr(N_("Pulley speed")), .icon = &img::speed_16x16 }, ui::state(m.chrome.focus, T::tag_speed));
+        ui::button(c, mmu_rub_page::target(T::tag_speed, true), ui::tr(N_("Pulley speed")), ui::Look::raised, ui::state(m.chrome.focus, T::tag_speed), &img::speed_16x16);
     }
 }
 

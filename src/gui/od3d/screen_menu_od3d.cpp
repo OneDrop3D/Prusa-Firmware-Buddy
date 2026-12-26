@@ -38,7 +38,7 @@ namespace nozzle_comp = buddy::nozzle_thermal_compensation;
 // ---- Calibrage de l'imprimante (« Fonctions OneDrop3D » avant le 25/11) ----
 
 MI_ADVANCED_CALIB::MI_ADVANCED_CALIB()
-    : IWindowMenuItem(_("Advanced calibrations\nOther tests, one by one"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Advanced calibrations\nOther tests, one by one"), &img::wizard_16x16) {}
 
 void MI_ADVANCED_CALIB::click(IWindowMenu &) {
     open_screen<ScreenMenuAdvancedCalib>();
@@ -65,7 +65,7 @@ void ScreenMenuAdvancedCalib::windowEvent(window_t *sender, GUI_event_t event, v
 
 #if !HAS_INDX()
 MI_NOZZLE_TEMPERATURE::MI_NOZZLE_TEMPERATURE()
-    : IWindowMenuItem(_("Nozzle temperature\nExpansion, PID or MPC control"), &img::temperature_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Nozzle temperature\nExpansion, PID or MPC control"), &img::temperature_16x16) {}
 
 void MI_NOZZLE_TEMPERATURE::click(IWindowMenu &) {
     open_screen<ScreenNozzleTemperature>();
@@ -74,7 +74,7 @@ void MI_NOZZLE_TEMPERATURE::click(IWindowMenu &) {
 
 #if HAS_MMU2()
 MI_SPOOL_JOIN_SLOTS::MI_SPOOL_JOIN_SLOTS()
-    : IWindowMenuItem(_("Spool join\nEmpty spool: another one takes over"), &img::cycle_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Spool join\nEmpty spool: another one takes over"), &img::cycle_16x16) {}
 
 void MI_SPOOL_JOIN_SLOTS::click(IWindowMenu &) {
     open_screen<ScreenSpoolJoin>();
@@ -82,16 +82,16 @@ void MI_SPOOL_JOIN_SLOTS::click(IWindowMenu &) {
 #endif
 
 MI_PAIR_PRINTFORGE::MI_PAIR_PRINTFORGE()
-    : IWindowMenuItem(_("Pair PrintForge\n6-digit code to pair PrintForge"), &img::transfer_icon_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("Pair PrintForge\n6-digit code to pair PrintForge"), &img::transfer_icon_16x16, expands_t::no) {}
 
 void MI_PAIR_PRINTFORGE::click(IWindowMenu &) {
     // PrintForge reçoit le mot de passe PrusaLink : sans lui, il n'y a rien à transmettre.
     if (!config_store().prusalink_enabled.get()) {
-        MsgBoxWarning(_("Turn on PrusaLink first: Settings > Network > PrusaLink."), Responses_Ok);
+        warn_box(N_("Turn on PrusaLink first: Settings > Network > PrusaLink."));
         return;
     }
     if (!config_store().prusalink_password.get()[0]) {
-        MsgBoxWarning(_("The PrusaLink password is empty: Settings > Network > PrusaLink."), Responses_Ok);
+        warn_box(N_("The PrusaLink password is empty: Settings > Network > PrusaLink."));
         return;
     }
     char code[8];
@@ -113,14 +113,14 @@ void MI_PAIR_PRINTFORGE::click(IWindowMenu &) {
     const bool expired = !od3d::pairing::active(); // STY-2 : la fenêtre s'est fermée seule, sans réussite
     od3d::pairing::stop();
     if (served) {
-        MsgBoxInfo(_("PrintForge is paired."), Responses_Ok);
+        info_box(N_("PrintForge is paired."));
     } else if (expired) {
-        MsgBoxWarning(_("Code expired. Start again."), Responses_Ok);
+        warn_box(N_("Code expired. Start again."));
     }
 }
 
 MI_UI_MEASURE::MI_UI_MEASURE()
-    : IWindowMenuItem(_("Screen timing to USB\nDrawing times in OD3D_UI.CSV"), &img::speed_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    : MenuLink(N_("Screen timing to USB\nDrawing times in OD3D_UI.CSV"), &img::speed_16x16, expands_t::no) {
     lock_while_printing(*this);
 }
 
@@ -130,15 +130,15 @@ void MI_UI_MEASURE::Loop() {
 
 void MI_UI_MEASURE::click(IWindowMenu &) {
     if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+        warn_box(N_("Not while printing."));
         return;
     }
     if (!marlin_vars().media_inserted.get()) {
-        MsgBoxWarning(_("Insert a USB drive"), Responses_Ok);
+        warn_box(N_("Insert a USB drive"));
         return;
     }
     if (try_gcode("M2010")) {
-        MsgBoxInfo(_("Screen timings added to OD3D_UI.CSV on the USB drive."), Responses_Ok);
+        info_box(N_("Screen timings added to OD3D_UI.CSV on the USB drive."));
     }
 }
 
@@ -167,7 +167,7 @@ MI_FAN_LEAD::MI_FAN_LEAD()
     : WI_LAMBDA_LABEL_t(_("Fan lead\nPrint fan speeds up to 1 s early"), nullptr, is_enabled_t::yes, is_hidden_t::no, [](const std::span<char> &buffer) {
         const unsigned ds = lookahead::fan_lead_ds();
         if (ds == 0) {
-            _("Off").copyToRAM(buffer.data(), buffer.size());
+            ui::copy_tr(buffer, N_("Off"));
         } else {
             snprintf(buffer.data(), buffer.size(), "%u.%u s", ds / 10, ds % 10);
         }
@@ -273,11 +273,11 @@ bool MI_MESH_REUSE::on_item_selected(const OnItemSelectedArgs &args) {
 }
 
 MI_MESH_REDO::MI_MESH_REDO()
-    : IWindowMenuItem(_("Redo bed mesh\nFull probing at the next print"), &img::heatbed_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("Redo bed mesh\nFull probing at the next print"), &img::heatbed_16x16, expands_t::no) {}
 
 void MI_MESH_REDO::click(IWindowMenu &) {
     mesh_memory::forget();
-    MsgBoxInfo(_("The saved bed mesh is cleared: the next print probes the whole print area."), Responses_Ok);
+    info_box(N_("The saved bed mesh is cleared: the next print probes the whole print area."));
 }
 
 #endif

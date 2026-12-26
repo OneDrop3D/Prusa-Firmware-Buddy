@@ -47,7 +47,7 @@ namespace {
 
 ScreenSpeedMap::ScreenSpeedMap()
     : ui::PageScreen(true, ui::paint<SpeedModel, draw_speed>, &model, &model.chrome, style::page_area)
-    , header(this, _("Critical speeds"), true)
+    , header(this, ui::tr(N_("Critical speeds")), true)
     , action(this, foot_button(0, 0b001), tag_foot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
@@ -74,12 +74,11 @@ void ScreenSpeedMap::show_values() {
             std::array<uint8_t, speed_map::max_critical> idx;
             const size_t n = speed_map::critical(m, a, idx);
             if (n == 0) {
-                _("No critical speed").copyToRAM(axis_notes[a].data(), axis_notes[a].size());
+                ui::copy_tr(axis_notes[a], N_("No critical speed"));
             } else {
                 char list[32];
                 speed_map::format_speeds(std::span<const uint8_t>(idx.data(), n), speed_map::speed_start, speed_map::speed_step, list, sizeof(list));
-                StringViewUtf8Parameters<40> params;
-                _("Avoid: %s mm/s").formatted(params, list).copyToRAM(axis_notes[a].data(), axis_notes[a].size());
+                ui::copy_tr(axis_notes[a], N_("Avoid: %s mm/s"), list);
                 axis.note_tone = style::Tone::accent;
             }
             for (size_t i = 0; i < n; ++i) {
@@ -96,6 +95,7 @@ void ScreenSpeedMap::show_values() {
 }
 
 void ScreenSpeedMap::show_info() {
+    const auto say = [this](const char *msgid, style::Tone tone = style::Tone::neutral) { show_note(*this, model.foot, note_text, _(msgid), tone); };
     using speed_map::Status;
     StringViewUtf8Parameters<16> params;
     if (shown_pending) {
@@ -133,25 +133,25 @@ void ScreenSpeedMap::show_info() {
         break;
     }
     case Status::stopped:
-        show_note(*this, model.foot, note_text, _("Measurement cancelled."));
+        say(N_("Measurement cancelled."));
         break;
     case Status::printing:
-        show_note(*this, model.foot, note_text, _("Not while printing."), style::Tone::warning);
+        say(N_("Not while printing."), style::Tone::warning);
         break;
     case Status::hot_nozzle:
-        show_note(*this, model.foot, note_text, _("Nozzle too hot.\nWait until it is below 50°C, then start again."), style::Tone::warning);
+        say(N_("Nozzle too hot.\nWait until it is below 50°C, then start again."), style::Tone::warning);
         break;
     case Status::no_accelerometer:
-        show_note(*this, model.foot, note_text, _("Accelerometer not responding.\nCheck its cable and its mount, then start again."), style::Tone::danger);
+        say(N_("Accelerometer not responding.\nCheck its cable and its mount, then start again."), style::Tone::danger);
         break;
     case Status::failed:
-        show_note(*this, model.foot, note_text, _("Measurement failed.\nCheck the accelerometer, then start again."), style::Tone::danger);
+        say(N_("Measurement failed.\nCheck the accelerometer, then start again."), style::Tone::danger);
         break;
     case Status::no_room:
-        show_note(*this, model.foot, note_text, _("No room on this axis"), style::Tone::danger);
+        say(N_("No room on this axis"), style::Tone::danger);
         break;
     case Status::no_dock:
-        show_note(*this, model.foot, note_text, _("Please calibrate the docks first."), style::Tone::warning); // texte de Prusa (INDX)
+        say(N_("Please calibrate the docks first."), style::Tone::warning); // texte de Prusa (INDX)
         break;
     }
 }
@@ -247,7 +247,7 @@ void ScreenSpeedMap::windowEvent(window_t *sender, GUI_event_t event, void *para
 // ---- Réglages › Fonctions OneDrop3D ----
 
 MI_SPEED_MAP::MI_SPEED_MAP()
-    : IWindowMenuItem(_("Critical speeds\nSpeeds that make the printer vibrate"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Critical speeds\nSpeeds that make the printer vibrate"), &img::wizard_16x16) {}
 
 void MI_SPEED_MAP::click(IWindowMenu &) {
     open_screen<ScreenSpeedMap>();

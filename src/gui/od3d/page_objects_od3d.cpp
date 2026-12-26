@@ -15,7 +15,7 @@ namespace {
             c.line({ int16_t(square.Right()), square.Top() }, { square.Left(), int16_t(square.Bottom()) }, style::line_w, style::danger);
         }
         const char *const words = s == ObjectState::printing ? N_("Printing now") : s == ObjectState::canceled ? static_cast<const char *>(N_("Canceled")) : N_("Still to print");
-        ui::label(c, layout::after(line, style::pad), ui::tr(words), style::font_body, on ? style::text_strong : style::text_muted);
+        ui::label(c, layout::after(line, style::pad), ui::tr(words), on ? style::text_strong : style::text_muted);
     }
 
 } // namespace
@@ -24,7 +24,7 @@ void draw_objects(ui::Canvas &c, const ObjectsModel &m) {
     using M = ObjectsModel;
     c.background(ui::Ground::page);
     const Rect16 map = objects::map(m.bed_x, m.bed_y);
-    ui::body(c, map, ui::skin(ui::Look::well, {}, c.ground())); // sous le plan, qui se peint dans son trou du flux
+    ui::body(c, map, ui::Look::well); // sous le plan, qui se peint dans son trou du flux
 
     // L'objet choisi : son nom (gras s'il tient) ; sous un trait, les couleurs du plan, la sienne en clair ; en bas, comment en
     // choisir un autre
@@ -40,14 +40,14 @@ void draw_objects(ui::Canvas &c, const ObjectsModel &m) {
         y += pitch;
     }
     const Rect16 hint = layout::bottom(info, lh);
-    ui::label(c, hint, ui::tr(N_("Tap an object")), style::font_body, style::text_soft);
+    ui::label(c, hint, ui::tr(N_("Tap an object")), style::text_soft);
     if (m.chosen && !m.placed && m.state != ObjectState::canceled) {
-        ui::label(c, layout::bottom(layout::above(info, lh, style::ring), lh), ui::tr(N_("Place not known yet")), style::font_body, style::text_soft);
+        ui::label(c, layout::bottom(layout::above(info, lh, style::ring), lh), ui::tr(N_("Place not known yet")), style::text_soft);
     }
 
     ui::button(c, objects::step(map, 0), { .icon = &img::arrow_left_10x16 }, ui::state(m.chrome.focus, M::tag_previous, m.can_step));
     ui::button(c, objects::step(map, 1), { .icon = &img::arrow_right_10x16 }, ui::state(m.chrome.focus, M::tag_next, m.can_step));
-    ui::button(c, objects::cancel(map), { .label = ui::tr(N_("Cancel this object")), .look = ui::Look::danger }, ui::state(m.chrome.focus, M::tag_cancel, m.can_cancel));
+    ui::button(c, objects::cancel(map), ui::tr(N_("Cancel this object")), ui::Look::danger, ui::state(m.chrome.focus, M::tag_cancel, m.can_cancel));
 }
 
 } // namespace od3d

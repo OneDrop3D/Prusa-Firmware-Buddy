@@ -50,7 +50,7 @@ struct HomeModel {
         unreadable, ///< la clé ne se lit pas ; nouvel essai chaque seconde
     };
 
-    ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la cible ciblée (Tag)
     std::array<Spool, max_spools> spools {};
     uint8_t spool_count = 1; ///< bobines montrées (outils jusqu'au dernier activé)
     bool mmu = false; ///< la case « MMU » (firmware avec MMU) ; sinon la bande prend toute la largeur

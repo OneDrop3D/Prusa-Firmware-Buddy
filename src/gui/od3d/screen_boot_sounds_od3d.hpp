@@ -4,6 +4,7 @@
 /// et l'image dans Réglages › Écran (screen_settings_od3d.hpp).
 #pragma once
 
+#include "menu_items_od3d.hpp"
 #include "menu_od3d.hpp"
 
 #include <feature/od3d/ui_sounds_od3d.hpp>
@@ -54,7 +55,7 @@ public:
         : MI_LISTEN_BASE(cue_) {}
 };
 
-class MI_BOOT_IMAGE_IMPORT final : public IWindowMenuItem {
+class MI_BOOT_IMAGE_IMPORT final : public MenuLink {
 public:
     MI_BOOT_IMAGE_IMPORT();
     void click(IWindowMenu &) override;
@@ -63,13 +64,13 @@ protected:
     void Loop() override; ///< REGL-28 : grisé pendant une impression (l'écran se fige quelques secondes)
 };
 
-class MI_BOOT_IMAGE_PREVIEW final : public IWindowMenuItem {
+class MI_BOOT_IMAGE_PREVIEW final : public MenuLink {
 public:
     MI_BOOT_IMAGE_PREVIEW();
     void click(IWindowMenu &) override;
 };
 
-class MI_BOOT_IMAGE_RESET final : public IWindowMenuItem {
+class MI_BOOT_IMAGE_RESET final : public MenuLink {
 public:
     MI_BOOT_IMAGE_RESET();
     void click(IWindowMenu &) override;

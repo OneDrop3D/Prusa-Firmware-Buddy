@@ -43,9 +43,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    ScreenSpoolCalib(uint8_t slot, std::index_sequence<I...>);
-
     void update(); ///< état de la mesure, boutons actifs, texte
     void show_toggles();
     void show_note();
@@ -56,8 +53,8 @@ private:
     uint8_t slot;
     StringViewUtf8Parameters<4> title_params; ///< avant l'en-tête, qui garde le titre formaté
     Header header;
-    SpoolCalibModel model;
-    ui::Zone zones[SpoolCalibModel::tag_count];
+    SpoolCalibModel model {};
+    ui::Zones<SpoolCalibModel::tag_count> zones;
     SpoolCalibGraph graph; ///< après les cibles : peinte après le flux de la page
     TabBar tabs;
 

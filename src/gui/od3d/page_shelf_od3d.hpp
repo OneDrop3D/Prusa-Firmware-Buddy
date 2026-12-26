@@ -38,7 +38,7 @@ struct SpoolPair {
 struct SpoolMapModel {
     static constexpr uint8_t max = 5; ///< MMU3
 
-    ui::Chrome chrome {}; ///< chrome.focus : la ligne ciblée
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la ligne ciblée
     std::array<SpoolPair, max> pairs {};
     uint8_t count = 0;
     bool open = false; ///< les bobines peuvent encore changer : le chevron
@@ -80,7 +80,7 @@ struct ShelfModel {
         bool enabled = true;
     };
 
-    ui::Chrome chrome {}; ///< chrome.focus : la cible ciblée (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la cible ciblée (Tag)
     std::array<Card, max_cards> cards {};
     uint8_t tools = 1; ///< cartes montrées (1 à max_cards)
     std::array<Shortcut, max_shortcuts> shortcuts {};

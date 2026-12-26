@@ -161,8 +161,8 @@ TEST_CASE("od3d canvas: a full Frame draws the same points") {
 TEST_CASE("od3d canvas: layout and text helpers") {
     CHECK(ui::width(std::span<const char>("Réglages\nsuite", 15)) == text::width("Réglages"));
     CHECK(ui::width({}) == 0);
-    CHECK(ui::tr("Files").kind == ui::Text::Kind::msgid);
-    CHECK(ui::raw("47 %").kind == ui::Text::Kind::ram);
+    CHECK(ui::tr("Files").kind() == ui::Text::Kind::msgid);
+    CHECK(ui::raw("47 %").kind() == ui::Text::Kind::ram);
     CHECK(ui::Text {}.empty());
 }
 

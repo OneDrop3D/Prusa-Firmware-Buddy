@@ -10,6 +10,7 @@
 /// l'assistant survit à l'écran.
 #pragma once
 
+#include "menu_items_od3d.hpp"
 #include "atelier_od3d.hpp"
 #include "page_calibrations_od3d.hpp"
 #include "page_screen_od3d.hpp"
@@ -78,9 +79,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    ScreenCalibAssistant(std::index_sequence<I...>);
-
     void update(); ///< passe d'une étape à l'autre, puis redessine ce qui a changé
     void show(); ///< texte, tuiles et boutons de l'étape
     void turn_page(int by); ///< les tests suivants ou précédents
@@ -88,8 +86,8 @@ private:
 
     // Ordre de construction = ordre de la molette
     Header header;
-    AssistantModel model;
-    ui::Zone tiles[AssistantModel::cells];
+    AssistantModel model {};
+    ui::Zones<AssistantModel::cells> tiles;
     ui::Zone button_a;
     ui::Zone button_b;
     ui::Zone button_c;
@@ -149,7 +147,7 @@ public:
 };
 
 /// Calibrations avancées › « Toutes les calibrations » : l'assistant avec tous les tests, par série
-class MI_CALIB_ALL final : public IWindowMenuItem {
+class MI_CALIB_ALL final : public MenuLink {
 public:
     MI_CALIB_ALL();
     void click(IWindowMenu &) override;

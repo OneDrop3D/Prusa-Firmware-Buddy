@@ -60,7 +60,7 @@ namespace {
 // ---- Fonctions OneDrop3D › Climat de la chambre ----
 
 MI_CHAMBER_CLIMATE::MI_CHAMBER_CLIMATE()
-    : IWindowMenuItem(_("Chamber climate\nMaterial recipes, slow bed cool-down"), &img::enclosure_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Chamber climate\nMaterial recipes, slow bed cool-down"), &img::enclosure_16x16) {}
 
 void MI_CHAMBER_CLIMATE::click(IWindowMenu &) {
     open_screen<ScreenChamberClimate>();
@@ -74,7 +74,7 @@ void MI_PART_COOLING::OnChange(size_t) {
 }
 
 MI_CLIMATE_RECIPES::MI_CLIMATE_RECIPES()
-    : IWindowMenuItem(_("Material recipes\nChamber ceiling or slow cool-down"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Material recipes\nChamber ceiling or slow cool-down"), &img::spool_16x16) {}
 
 void MI_CLIMATE_RECIPES::click(IWindowMenu &) {
     open_screen<ScreenClimateRecipes>();
@@ -86,11 +86,10 @@ MI_SOFT_COOLDOWN_STATE::MI_SOFT_COOLDOWN_STATE()
         [this](const std::span<char> &buffer) {
             const uint32_t v = value();
             if (!(v >> 31)) {
-                _("Not running").copyToRAM(buffer.data(), buffer.size()); // « Désactivé » faisait croire que les recettes ne servaient plus
+                ui::copy_tr(buffer, N_("Not running")); // « Désactivé » faisait croire que les recettes ne servaient plus
                 return;
             }
-            StringViewUtf8Parameters<16> params; // H02-3 : l'unité des minutes se traduit
-            _("%u°C, %u min").formatted(params, unsigned((v >> 16) & 0x7fff), unsigned(v & 0xffff)).copyToRAM(buffer.data(), buffer.size());
+            ui::copy_tr(buffer, N_("%u°C, %u min"), unsigned((v >> 16) & 0x7fff), unsigned(v & 0xffff)); // H02-3 : l'unité des minutes se traduit
         },
         [](auto *) -> uint32_t { return packed_status(); }) {
     SetIconId(&img::heatbed_16x16);
@@ -116,7 +115,7 @@ void MI_SOFT_COOLDOWN_STATE::click(IWindowMenu &) {
     if (!cc::status().active) {
         return;
     }
-    if (confirm(_("Stop the slow cool-down?\nThe bed heater turns off."), style::Tone::danger, ui::tr(N_("Stop it")), ui::tr(N_("Continue")))) {
+    if (confirm(N_("Stop the slow cool-down?\nThe bed heater turns off."), style::Tone::danger, N_("Stop it"), N_("Continue"))) {
         cc::request_stop();
     }
 }
@@ -149,7 +148,7 @@ void MI_COOLDOWN_FLOOR::OnClick() {
 }
 
 MI_COOLDOWN_START::MI_COOLDOWN_START()
-    : IWindowMenuItem(_("Start now\nFrom the current bed temperature"), &img::heatbed_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    : MenuLink(N_("Start now\nFrom the current bed temperature"), &img::heatbed_16x16, expands_t::no) {
     lock_while_printing(*this);
 }
 
@@ -159,24 +158,24 @@ void MI_COOLDOWN_START::Loop() {
 
 void MI_COOLDOWN_START::click(IWindowMenu &) {
     if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+        warn_box(N_("Not while printing."));
         return;
     }
     for (const auto tool : PhysicalToolIndex::all()) {
         if (marlin_vars().hotend(tool).target_nozzle.get() > 0) {
-            MsgBoxWarning(_("The nozzle is heating. Turn it off, then start again."), Responses_Ok);
+            warn_box(N_("The nozzle is heating. Turn it off, then start again."));
             return;
         }
     }
     if (marlin_vars().temp_bed.get() < cc::params().floor_c + 1) { // H02-2 : le seuil du noyau (floor(mesure) <= fin)
-        MsgBoxWarning(_("The bed is already at or below the end temperature."), Responses_Ok);
+        warn_box(N_("The bed is already at or below the end temperature."));
         return;
     }
     try_gcode("M1998 S1");
 }
 
 MI_CLIMATE_FILAMENTS::MI_CLIMATE_FILAMENTS()
-    : IWindowMenuItem(_("Chamber per filament\nTarget, min and max in Filaments"), &img::enclosure_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Chamber per filament\nTarget, min and max in Filaments"), &img::enclosure_16x16) {}
 
 // Réglages › Filaments : préréglages de Prusa modifiables (UI-13), et « Mes filaments » (ceux de l'utilisateur)
 void MI_CLIMATE_FILAMENTS::click(IWindowMenu &) {
@@ -213,19 +212,17 @@ MI_CLIMATE_RECIPE::MI_CLIMATE_RECIPE(bool user, uint8_t list_index)
     const FilamentTypeParameters p = type.parameters();
     char target[24];
     if (p.chamber_target_temperature.has_value()) {
-        StringViewUtf8Parameters<8> params;
-        _("target %d°C").formatted(params, int(*p.chamber_target_temperature)).copyToRAM(target, sizeof(target));
+        ui::copy_tr(target, N_("target %d°C"), int(*p.chamber_target_temperature));
     } else {
-        _("no target").copyToRAM(target, sizeof(target));
+        ui::copy_tr(target, N_("no target"));
     }
     char max[24] = "";
     if (p.chamber_max_temperature.has_value()) {
-        StringViewUtf8Parameters<8> params;
-        _(", max %d°C").formatted(params, int(*p.chamber_max_temperature)).copyToRAM(max, sizeof(max));
+        ui::copy_tr(max, N_(", max %d°C"), int(*p.chamber_max_temperature));
     }
     char filter[16] = "";
     if (p.requires_filtration) {
-        _(", filter").copyToRAM(filter, sizeof(filter));
+        ui::copy_tr(filter, N_(", filter"));
     }
     snprintf(label.data(), label.size(), "%s\n%s%s%s", p.name.data(), target, max, filter);
     SetLabel(string_view_utf8::MakeRAM(label.data()));

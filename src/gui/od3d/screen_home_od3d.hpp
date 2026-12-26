@@ -36,8 +36,7 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    ScreenHome(std::index_sequence<I...>, uint8_t tools);
+    explicit ScreenHome(uint8_t tools);
 
     void refresh_file();
     bool file_stale() const; ///< la clé a changé depuis sa dernière lecture (autre clé, retirée, fichier envoyé ou effacé)
@@ -55,8 +54,8 @@ private:
 #endif
 
     Header header;
-    HomeModel model;
-    ui::Zone spools[VirtualToolIndex::count]; ///< une par outil possible ; celles des outils absents sont cachées
+    HomeModel model {};
+    ui::Zones<VirtualToolIndex::count> spools; ///< une par outil possible ; celles des outils absents sont cachées
 #if HAS_MMU2()
     ui::Zone mmu; ///< l'étagère ; INDX : la bande entière aux têtes (IG-08), l'étagère par l'onglet Atelier
 #endif

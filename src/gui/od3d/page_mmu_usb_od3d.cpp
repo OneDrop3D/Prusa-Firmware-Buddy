@@ -23,13 +23,13 @@ void draw_mmu_usb(ui::Canvas &c, const MmuUsbModel &m) {
     draw_note(c, m.state.data(), MmuUsbModel::note_lines, m.tone, m.bar, int8_t(m.percent));
 
     if (m.install) {
-        ui::button(c, p::button(T::tag_install, true), { .label = m.retry ? ui::tr(N_("Retry")) : ui::tr(N_("Install")), .look = ui::Look::primary },
-            ui::state(m.chrome.focus, T::tag_install, m.enabled[T::tag_install]));
+        ui::button(c, p::button(T::tag_install, true), m.retry ? ui::tr(N_("Retry")) : ui::tr(N_("Install")), ui::Look::primary, ui::state(m.chrome.focus, T::tag_install, m.enabled[T::tag_install]));
     }
     // Une seule action principale : « Installer » jusqu'à la vérification, puis « Terminer »
     const bool gives_up = m.waiting && m.install && !m.verified;
-    ui::button(c, p::button(T::tag_action, m.install), { .label = gives_up ? ui::tr(N_("Cancel")) : m.waiting ? ui::tr(N_("Finish")) : ui::tr(N_("Close")), .look = m.waiting && !gives_up ? ui::Look::primary : ui::Look::outline },
-        ui::state(m.chrome.focus, T::tag_action, m.enabled[T::tag_action]));
+    ui::button(c, p::button(T::tag_action, m.install), gives_up ? ui::tr(N_("Cancel")) : m.waiting ? ui::tr(N_("Finish"))
+                                                                                                   : ui::tr(N_("Close")),
+        m.waiting && !gives_up ? ui::Look::primary : ui::Look::outline, ui::state(m.chrome.focus, T::tag_action, m.enabled[T::tag_action]));
 }
 
 } // namespace od3d

@@ -233,14 +233,14 @@ inline void format(const Contenu &c, const stylo::Vue &v, const char *nom, std::
     const int16_t *n = v.valeurs;
     switch (v.etape) {
     case Etape::refroidir:
-        t.formatted(params, int(n[0]), int(n[1]), int(n[2]), int(n[3])).copyToRAM(full.data(), full.size());
+        ui::translate(c.texte).formatted(params, int(n[0]), int(n[1]), int(n[2]), int(n[3])).copyToRAM(full.data(), full.size());
         break;
     case Etape::monter:
     case Etape::gravite:
-        t.formatted(params, nom).copyToRAM(full.data(), full.size());
+        ui::copy_tr(full, c.texte, nom);
         break;
     case Etape::retirer_n:
-        t.formatted(params, int(v.stylo) - 1).copyToRAM(full.data(), full.size());
+        ui::copy_tr(full, c.texte, int(v.stylo) - 1);
         break;
     case Etape::refus_haut:
     case Etape::refus_atteinte:
@@ -250,17 +250,17 @@ inline void format(const Contenu &c, const stylo::Vue &v, const char *nom, std::
     case Etape::doigt: // T181 : seul le texte « Poussez… » a un %d
     case Etape::refus_course: // T185
     case Etape::refus_capteur: // T185 : « Rond introuvable » n'a pas de %d
-        t.formatted(params, int(n[0])).copyToRAM(full.data(), full.size());
+        ui::copy_tr(full, c.texte, int(n[0]));
         break;
     case Etape::refus_feuille: // T185 : « plus haute » lit valeurs[0], « rien senti » sa borne, valeurs[1]
-        t.formatted(params, int(n[0] > 0 ? n[0] : n[1])).copyToRAM(full.data(), full.size());
+        ui::copy_tr(full, c.texte, int(n[0] > 0 ? n[0] : n[1]));
         break;
     case Etape::refus_degagement:
     case Etape::trop_agite:
-        t.formatted(params, int(n[0]), int(n[1])).copyToRAM(full.data(), full.size());
+        ui::copy_tr(full, c.texte, int(n[0]), int(n[1]));
         break;
     case Etape::cellule_ecartee:
-        t.formatted(params, int(n[1]), int(n[2])).copyToRAM(full.data(), full.size());
+        ui::copy_tr(full, c.texte, int(n[1]), int(n[2]));
         break;
     default:
         t.copyToRAM(full.data(), full.size());
@@ -330,10 +330,9 @@ inline void pressure(const stylo::Vue &v, std::span<char> out) {
 /// Le titre de l'en-tête, m rempli : « Stylo 2 sur 4 » dès qu'il y en a plusieurs, sinon « Mode stylo »
 inline void head(const M &m, const stylo::Vue &v, std::span<char> out) {
     if (v.stylos > 1 && m.stage >= M::Stage::pen && m.stage <= M::Stage::drawing) {
-        StringViewUtf8Parameters<8> params;
-        ui::translate(N_("Pen %d of %d")).formatted(params, int(v.stylo), int(v.stylos)).copyToRAM(out.data(), out.size());
+        ui::copy_tr(out, N_("Pen %d of %d"), int(v.stylo), int(v.stylos));
     } else {
-        ui::translate(N_("Pen mode")).copyToRAM(out.data(), out.size());
+        ui::copy_tr(out, N_("Pen mode"));
     }
 }
 

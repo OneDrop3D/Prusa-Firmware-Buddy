@@ -8,6 +8,7 @@
 /// si elle dérive (feature/od3d/tip_math_od3d.hpp).
 #pragma once
 
+#include "menu_items_od3d.hpp"
 #include "atelier_od3d.hpp" // d'autres fichiers le reçoivent par cet en-tête
 #include "page_mmu_speed_od3d.hpp"
 #include "page_screen_od3d.hpp"
@@ -35,9 +36,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenMmuSpeed(std::index_sequence<I...>);
-
     void update();
     void show_values(); ///< la vitesse et les paliers
     void show_info();
@@ -47,8 +45,8 @@ private:
 
     // Ordre de construction = ordre de la molette
     Header header;
-    MmuSpeedModel model;
-    ui::Zone zones[3]; ///< Lancer / Annuler, Emplacement, Valeur Prusa
+    MmuSpeedModel model {};
+    ui::Zones<3> zones; ///< Lancer / Annuler, Emplacement, Valeur Prusa
     TabBar tabs;
 
     bool pending = false;
@@ -59,7 +57,7 @@ private:
 };
 
 /// Atelier › Réglages du MMU : ouvre l'écran, la vitesse actuelle en 2e ligne
-class MI_MMU_SPEED final : public IWindowMenuItem {
+class MI_MMU_SPEED final : public MenuLink {
 public:
     MI_MMU_SPEED();
     void click(IWindowMenu &) override;

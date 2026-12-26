@@ -113,7 +113,7 @@ namespace {
             return;
         }
         std::array<char, 64> label;
-        _(mode_labels[std::to_underlying(*mode)]).copyToRAM(label);
+        ui::copy_tr(label, mode_labels[std::to_underlying(*mode)]);
         label[strcspn(label.data(), "\n")] = '\0';
         strlcpy(out.data(), label.data(), out.size());
     }
@@ -146,7 +146,7 @@ namespace {
             // Les jours de Prusa (format_print_will_end.cpp), déjà traduits
             static constexpr const char *days[] = { N_("Sun"), N_("Mon"), N_("Tue"), N_("Wed"), N_("Thr"), N_("Fri"), N_("Sat") };
             if (end_at - now < 6 * 24 * 60 * 60) {
-                _(days[tm.tm_wday]).copyToRAM(out.data(), out.size());
+                ui::copy_tr(out, days[tm.tm_wday]);
             } else {
                 snprintf(out.data(), out.size(), "%02d-%02d", tm.tm_mon + 1, tm.tm_mday);
             }
@@ -403,16 +403,10 @@ namespace {
 
 ScreenPrinting::ScreenPrinting()
     : ui::PageScreen(true, ui::paint<PrintingModel, draw_printing>, &model, &model.chrome, style::page_area)
-    , header(this, _("Printing"), true)
+    , header(this, ui::tr(N_("Printing")), true)
     , band(this, printing_status(), PrintingModel::tag_status, status_touch(printing_status()))
-    , buttons {
-        { this, printing_button(PrintingModel::tag_speed), PrintingModel::tag_speed },
-        { this, printing_button(PrintingModel::tag_adjust), PrintingModel::tag_adjust },
-        { this, printing_button(PrintingModel::tag_live_z), PrintingModel::tag_live_z },
-        { this, printing_button(PrintingModel::tag_pause), PrintingModel::tag_pause },
-        { this, printing_button(PrintingModel::tag_sleep), PrintingModel::tag_sleep },
-        { this, printing_button(PrintingModel::tag_stop), PrintingModel::tag_stop },
-    }
+    , buttons(
+          this, [](uint8_t i) { return printing_button(PrintingModel::tag_speed + i); }, [](uint8_t i) { return PrintingModel::tag_speed + i; })
     , thumb(*this, thumb_rect)
     , tabs(this, TabBar::Tab::print) {
     ClrMenuTimeoutClose(); // comme screen_printing_data_t : ne se ferme pas tout seul
@@ -656,7 +650,7 @@ void ScreenPrinting::update_buttons() {
     // pendant la mise en pause et la reprise (sinon le focus partait sur l'onglet Accueil, et le clic suivant quittait
     // l'écran) ; son clic n'agit que s'il est actif. NAV-1 : « Arrêter l'impression » de même
     const bool on[] = { model.speed_on, model.adjust_on, model.live_z_on, true, true, true };
-    static_assert(std::size(on) == std::extent_v<decltype(buttons)>);
+    static_assert(std::size(on) == decltype(buttons)::size());
     for (uint8_t i = 0; i < std::size(buttons); ++i) {
         const bool layers = i + PrintingModel::tag_speed == PrintingModel::tag_live_z && !model.pen && state == PrintState::printing;
         buttons[i].enable(on[i], !layers ? ui::why::while_printing : homing_or_probing() ? ui::why::busy : ui::why::first_layers);
@@ -686,26 +680,25 @@ void ScreenPrinting::update_info() {
         end_for = marlin_server::TIME_TO_END_INVALID; // le reste ne bouge pas pendant une pause : l'heure de fin, si (audit du 22/12, n° 147)
     }
     std::array<char, 24> state_text {};
-    StringViewUtf8Parameters<16> params;
     switch (state) {
     case PrintState::pausing: // la tête bouge encore : pas « En pause »
-        _("Pausing").copyToRAM(state_text);
+        ui::copy_tr(state_text, N_("Pausing"));
         break;
     case PrintState::paused:
-        _("Paused").copyToRAM(state_text);
+        ui::copy_tr(state_text, N_("Paused"));
         break;
     case PrintState::aborting:
-        _("Stopping").copyToRAM(state_text);
+        ui::copy_tr(state_text, N_("Stopping"));
         break;
     case PrintState::stopped:
-        _("Stopped").copyToRAM(state_text);
+        ui::copy_tr(state_text, N_("Stopped"));
         break;
     case PrintState::printed:
-        _("Finished").copyToRAM(state_text);
+        ui::copy_tr(state_text, N_("Finished"));
         break;
     default:
         if (format_end_time(vars.time_to_end, after_mark())) {
-            _("Ends %s").formatted(params, time.data()).copyToRAM(state_text);
+            ui::copy_tr(state_text, N_("Ends %s"), time.data());
         }
         break;
     }
@@ -741,7 +734,7 @@ void ScreenPrinting::update_info() {
     if (!model.pen) {
         last_line = {};
         if (ended) {
-            _(vars.temp_bed > 45 ? N_("Bed still hot: wait") : N_("Remove the print")).copyToRAM(last_line);
+            ui::copy_tr(last_line, vars.temp_bed > 45 ? N_("Bed still hot: wait") : N_("Remove the print"));
         }
     }
     if (assign(model.last_line, last_line)) {
@@ -873,7 +866,7 @@ void ScreenPrinting::update() {
 void ScreenPrinting::reprint() {
     // Le bouton prend la place de « Pause » à la seconde où l'impression finit : la question d'abord. Un tracé au stylo a son guide, qui
     // pose les siennes avant de bouger
-    if ((!model.pen && !confirm(_("Print again?\nRemove the finished print first."), style::Tone::warning, ui::tr(N_("Print now")), ui::tr(N_("Not now"))))
+    if ((!model.pen && !confirm(N_("Print again?\nRemove the finished print first."), style::Tone::warning, N_("Print now"), N_("Not now")))
         || (state != PrintState::printed && state != PrintState::stopped) || !accelerometer_off_nozzle()) {
         return;
     }
@@ -917,7 +910,7 @@ namespace {
 } // namespace
 
 MI_SPEED_MODES::MI_SPEED_MODES()
-    : IWindowMenuItem(_("Speed\nModes, or set by hand"), &img::speed_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Speed\nModes, or set by hand"), &img::speed_16x16) {}
 
 void MI_SPEED_MODES::click(IWindowMenu &) {
     open_screen<ScreenSpeedModes>();
@@ -982,7 +975,7 @@ void ScreenPrinting::on_pause() {
         break;
     case PrintState::paused:
         if (stylo::reprise_attend_porte()) { // STYLO-6 : Marlin refuserait la reprise sans rien dire
-            MsgBoxWarning(_("Open the door again.\nThe pen screw would hit it."), Responses_Ok);
+            warn_box(N_("Open the door again.\nThe pen screw would hit it."));
             break;
         }
         marlin_client::print_resume();
@@ -1014,7 +1007,7 @@ void ScreenPrinting::on_stop() {
     case PrintState::resuming:
         return;
     default:
-        if (confirm(_("Stop the print?\nIt cannot be resumed."), style::Tone::danger, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing")))) {
+        if (confirm(N_("Stop the print?\nIt cannot be resumed."), style::Tone::danger, N_("Stop the print"), N_("Keep printing"))) {
             stop_pressed = true;
             waiting_for_abort = true;
             marlin_client::print_abort();

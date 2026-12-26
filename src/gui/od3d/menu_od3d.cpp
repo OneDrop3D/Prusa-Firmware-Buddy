@@ -1,6 +1,8 @@
 /// @file
 #include "menu_od3d.hpp"
 
+#include "menu_items_od3d.hpp"
+
 #include "knob_marker_od3d.hpp"
 #include "motion_od3d.hpp"
 #include "page_screen_od3d.hpp"
@@ -292,7 +294,7 @@ namespace {
         }
         out[title] = '\n';
         char *const reason = &out[title + 1];
-        _(lock->why).copyToRAM(reason, out.size() - title - 1);
+        ui::copy_tr({ reason, out.size() - title - 1 }, lock->why);
         std::replace(reason, reason + strlen(reason), '\n', ' '); // écrite sur deux lignes pour l'en-tête
         return true;
     }
@@ -598,6 +600,12 @@ void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param)
 }
 
 // ---- Titres de section ----
+
+MenuLink::MenuLink(const char *msgid, const img::Resource *icon, expands_t expands)
+    : IWindowMenuItem(_(msgid), icon, is_enabled_t::yes, is_hidden_t::no, expands) {}
+
+MI_SECTION_BASE::MI_SECTION_BASE(const char *msgid, Kind kind)
+    : MI_SECTION_BASE(_(msgid), kind) {}
 
 MI_SECTION_BASE::MI_SECTION_BASE(const string_view_utf8 &label, Kind kind)
     : IWindowMenuItem(label, kind == Kind::title ? nullptr : kind == Kind::warning ? &img::warning_16x16 : &img::info_16x16) {

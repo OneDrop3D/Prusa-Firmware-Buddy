@@ -16,7 +16,7 @@ namespace {
         if (!c.touches(r)) {
             return;
         }
-        ui::body(c, r, ui::skin(ui::Look::card, st, c.ground()));
+        ui::body(c, r, ui::Look::card, st);
         const layout::SpoolParts p = layout::spool_parts(r, style::radius_for(r.Height()), single);
         const Color fg = !s.enabled ? style::text_faint : s.low ? style::warning
             : s.loaded                                          ? style::text_strong
@@ -38,9 +38,9 @@ namespace {
         if (low) {
             ui::tone_icon(c, p.state.TopLeft(), Tone::warning);
         }
-        ui::label(c, low ? layout::after(p.state, style::icon, style::gap_s) : p.state, ui::raw(s.state.data()), style::font_body, !s.enabled ? style::text_faint : s.tone == Tone::neutral ? style::text_muted
-                : s.tone == Tone::accent                                                                                                                                                    ? style::text_strong
-                                                                                                                                                                                            : style::tone_text(s.tone));
+        ui::label(c, low ? layout::after(p.state, style::icon, style::gap_s) : p.state, ui::raw(s.state.data()), !s.enabled ? style::text_faint : s.tone == Tone::neutral ? style::text_muted
+                : s.tone == Tone::accent                                                                                                                                  ? style::text_strong
+                                                                                                                                                                          : style::tone_text(s.tone));
     }
 
     /// « MMU » : l'icône de l'onglet Atelier, qu'elle ouvre, dans sa tuile à la place d'une bobine ; sans libellé, au milieu
@@ -49,8 +49,7 @@ namespace {
         if (!c.touches(r)) {
             return;
         }
-        const ui::Skin s = ui::skin(ui::Look::card, ui::state(m.chrome.focus, HomeModel::tag_mmu, m.mmu_enabled), c.ground());
-        ui::body(c, r, s);
+        const ui::Skin s = ui::body(c, r, ui::Look::card, ui::state(m.chrome.focus, HomeModel::tag_mmu, m.mmu_enabled));
         const layout::SpoolParts p = layout::spool_parts(r, style::radius_for(r.Height()), false);
         const ui::Text name = m.mmu_label ? ui::raw("MMU") : ui::tr(N_("Workshop"));
         const bool named = m.mmu_label || ui::width(c.frame().chars(name)) <= r.Width() - 2 * style::pad_s;
@@ -64,12 +63,11 @@ namespace {
 
     /// Une carte du bas : son titre ; dessous, l'icône et l'état. L'icône devant le titre, « Températures » ne tenait pas dans
     /// une carte de la largeur des deux autres
-    void door(ui::Canvas &c, Rect16 r, const ui::Text &title, const img::Resource *icon, const ui::Text &state, ui::State st) {
+    void door(ui::Canvas &c, Rect16 r, ui::Text title, const img::Resource *icon, ui::Text state, ui::State st) {
         if (!c.touches(r)) {
             return;
         }
-        const ui::Skin s = ui::skin(ui::Look::card, st, c.ground());
-        ui::body(c, r, s);
+        const ui::Skin s = ui::body(c, r, ui::Look::card, st);
         const Rect16 in = layout::before(layout::after(r, style::pad, 0), style::pad - style::line_w, 0); // une lettre finit un point avant sa chasse
         const style::FontRole font = ui::fit(c, title, in.Width());
         const int16_t title_h = style::line_h(font), state_h = style::line_h(style::font_body);
@@ -79,7 +77,7 @@ namespace {
         if (icon) {
             c.icon(line.TopLeft(), *icon, s.icon);
         }
-        ui::label(c, icon ? layout::after(line, style::icon, style::pad_s) : line, state, style::font_body, s.fg_soft);
+        ui::label(c, icon ? layout::after(line, style::icon, style::pad_s) : line, state, s.fg_soft);
     }
 
     /// Durée et poids du dernier fichier, ou avancement de l'impression, à gauche du bouton
@@ -95,7 +93,7 @@ namespace {
         const Rect16 lines = layout::lines(home_facts, both ? 2 : 1);
         for (uint8_t i = 0; i < m.facts.size(); ++i) {
             if (m.facts[i][0]) {
-                ui::label(c, layout::row(lines, both ? 2 : 1, both ? i : 0, 0), ui::raw(m.facts[i].data()), style::font_body, i ? style::text_soft : style::text_strong);
+                ui::label(c, layout::row(lines, both ? 2 : 1, both ? i : 0, 0), ui::raw(m.facts[i].data()), i ? style::text_soft : style::text_strong);
             }
         }
     }
@@ -111,15 +109,15 @@ namespace {
         if (!c.touches(home_file)) {
             return;
         }
-        ui::body(c, home_file, ui::skin(ui::Look::card, {}, c.ground()));
+        ui::body(c, home_file, ui::Look::card);
         const bool empty = m.file != HomeModel::File::file || m.no_thumb;
         c.round(home_thumb, style::radius_small, empty && m.scene ? style::canvas : style::thumb_back);
         if (empty && !m.scene) {
             c.icon(point_i16_t { int16_t(home_thumb.Left() + (home_thumb.Width() - style::icon) / 2), int16_t(home_thumb.Top() + (home_thumb.Height() - style::icon) / 2) }, m.file == HomeModel::File::file ? img::print_16x16 : img::folder_full_16x16);
         }
         if (m.printing) {
-            ui::label(c, home_latest, ui::raw(m.print_line.data()), style::font_body, style::text_strong);
-            ui::label(c, home_name, m.name, style::font_body, style::text_soft);
+            ui::label(c, home_latest, ui::raw(m.print_line.data()), style::text_strong);
+            ui::label(c, home_name, m.name, style::text_soft);
         } else {
             const ui::Text line = m.file == HomeModel::File::file ? m.name
                 : m.file == HomeModel::File::no_file              ? ui::tr(N_("No file here: look in the folders")) // PAGES-18 : les dossiers ne sont pas lus ici
@@ -129,7 +127,7 @@ namespace {
             const Color fg = m.file == HomeModel::File::file ? style::text_strong : style::text_muted;
             const std::span<const char> s = c.frame().chars(line);
             if (std::find(s.begin(), s.end(), '\n') == s.end() && ui::width(s) <= home_name.Width()) {
-                ui::label(c, home_latest, ui::tr(N_("Latest file")), style::font_body, style::text_muted);
+                ui::label(c, home_latest, ui::tr(N_("Latest file")), style::text_muted);
                 ui::label(c, home_name, line, ui::fit(c, line, home_name.Width()), fg);
             } else {
                 ui::paragraph(c, home_long_name, line, style::font_body, fg, 2);
@@ -138,11 +136,9 @@ namespace {
         facts(c, m);
         // « Print » est déjà traduit « Impression » chez Prusa, d'où une autre clé
         const bool browse = !m.printing && (m.file == HomeModel::File::no_file || m.file == HomeModel::File::unreadable);
-        ui::button(c, home_print, { .label = m.printing ? ui::tr(N_("View print")) : browse ? ui::tr(N_("Browse"))
-                                                                                            : ui::tr(N_("Print now")),
-                                      .icon = browse ? &img::folder_full_16x16 : &img::print_16x16,
-                                      .look = ui::Look::primary },
-            ui::state(m.chrome.focus, HomeModel::tag_print, m.printing || browse || m.file == HomeModel::File::file));
+        ui::button(c, home_print, m.printing ? ui::tr(N_("View print")) : browse ? ui::tr(N_("Browse"))
+                                                                                 : ui::tr(N_("Print now")),
+            ui::Look::primary, ui::state(m.chrome.focus, HomeModel::tag_print, m.printing || browse || m.file == HomeModel::File::file), browse ? &img::folder_full_16x16 : &img::print_16x16);
     }
 } // namespace
 

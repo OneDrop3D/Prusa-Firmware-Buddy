@@ -43,7 +43,7 @@ private:
 
     // Ordre de construction = ordre de la molette
     Header header;
-    FanModel model;
+    FanModel model {};
     ui::Zone action;
     FanResponseCurve curve;
     TabBar tabs;

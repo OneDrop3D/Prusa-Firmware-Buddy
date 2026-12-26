@@ -3,6 +3,7 @@
 /// recherche (feature/od3d/update_od3d.hpp), qui se relance ou installe d'un appui.
 #pragma once
 
+#include "menu_items_od3d.hpp"
 #include "menu_od3d.hpp"
 
 #include <array>
@@ -37,7 +38,7 @@ public:
 };
 
 /// « Chercher maintenant » et où en est la recherche ; une version prête : « Installer »
-class MI_UPDATE_NOW final : public IWindowMenuItem {
+class MI_UPDATE_NOW final : public MenuLink {
 public:
     MI_UPDATE_NOW();
     void click(IWindowMenu &) override;

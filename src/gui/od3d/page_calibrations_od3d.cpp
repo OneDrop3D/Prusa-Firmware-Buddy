@@ -58,12 +58,11 @@ namespace {
 
     /// Une carte de valeur de deux lignes : ce qui la précise (sub) est à droite de la valeur, ou de l'étiquette s'il ne tient pas
     /// à côté d'elle
-    [[gnu::noinline]] void value_card(ui::Canvas &c, Rect16 r, const ui::ValueSpec &spec, const ui::Text &sub) {
+    [[gnu::noinline]] void value_card(ui::Canvas &c, Rect16 r, const ui::ValueSpec &spec, ui::Text sub) {
         if (!c.touches(r)) {
             return;
         }
-        const ui::Skin s = ui::skin(ui::Look::card, {}, c.ground());
-        ui::body(c, r, s);
+        const ui::Skin s = ui::body(c, r, ui::Look::card);
         constexpr style::FontRole big = style::font_value;
         const int16_t value_top = int16_t(r.Top() + ui::value_lines(c, r, spec, s, true) - style::line_h(big));
         const int16_t value_w = ui::width(c.frame().chars(spec.value), big);
@@ -78,14 +77,14 @@ namespace {
 
 } // namespace
 
-void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range, std::span<const ui::Legend> legend) {
+void well(ui::Canvas &c, Rect16 r, ui::Text title, ui::Text range, std::span<const ui::Legend> legend) {
     ui::panel(c, r, { .title = title, .note = range, .look = ui::Look::well });
     ui::legend(c, title.empty() && range.empty() ? ui::panel_head(r) : second_head(r), legend);
 }
 
 // ---- Commun ----
 
-void centred_text(ui::Canvas &c, Rect16 r, const ui::Text &t, Color fg, Align_t align, std::optional<Color> soft) {
+void centred_text(ui::Canvas &c, Rect16 r, ui::Text t, Color fg, Align_t align, std::optional<Color> soft) {
     if (!c.touches(r)) {
         return;
     }
@@ -130,7 +129,7 @@ void draw_note(ui::Canvas &c, const char *text, uint8_t lines, style::Tone tone,
 }
 
 Rect16 note_ring(const MeasureFoot &f) {
-    const Rect16 n = note_rect(f.note.chars, f.lines, f.busy && f.percent >= 0);
+    const Rect16 n = note_rect(f.note.chars(), f.lines, f.busy && f.percent >= 0);
     return Rect16(n.Left() + style::pad, n.Top(), style::icon_tile, style::icon);
 }
 
@@ -140,7 +139,7 @@ ui::ButtonSpec action_button(bool busy, const char *msgid, const img::Resource *
 }
 
 void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome) {
-    draw_note(c, f.note.chars, f.lines, f.tone, f.busy, f.percent, chrome.spin);
+    draw_note(c, f.note.chars(), f.lines, f.tone, f.busy, f.percent, chrome.spin);
     foot_buttons(c, f, chrome.focus);
 }
 
@@ -184,16 +183,15 @@ void draw_expansion(ui::Canvas &c, const ExpansionModel &m) {
     c.background(ui::Ground::page);
     const Rect16 left = expansion_panel();
     if (c.touches(left)) {
-        const ui::Skin s = ui::skin(ui::Look::card, {}, c.ground());
-        ui::body(c, left, s);
+        const ui::Skin s = ui::body(c, left, ui::Look::card);
         // La pente ; dessous, sous un trait, ce qu'elle change et sa précision
         const uint8_t n = uint8_t(!c.frame().chars(m.at_250).empty() + !c.frame().chars(m.spread).empty());
         const int16_t used = ui::value_lines(c, left, m.slope, s, n == 0);
         if (n) {
             const Rect16 rest = sides(layout::below(left, used, style::gap_s)), lines = layout::lines(rest, n);
             c.fill(layout::top(rest, style::line_w), style::line);
-            ui::label(c, layout::top(lines, lh), m.at_250, style::font_body, style::text);
-            ui::label(c, layout::below(lines, lh, 0), m.spread, style::font_body, style::text_muted);
+            ui::label(c, layout::top(lines, lh), m.at_250, style::text);
+            ui::label(c, layout::below(lines, lh, 0), m.spread, style::text_muted);
         }
     }
     if (!m.curve) {
@@ -224,8 +222,7 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m) {
     c.background(ui::Ground::page);
     const Rect16 left = e_jump_panel();
     if (c.touches(left)) {
-        const ui::Skin s = ui::skin(ui::Look::card, {}, c.ground());
-        ui::body(c, left, s);
+        const ui::Skin s = ui::body(c, left, ui::Look::card);
         // Le saut sûr sur une ligne, son étiquette et sa valeur face à face : la place gagnée va autour des traits
         const Rect16 all = layout::above(layout::below(left, style::ring, 0), style::ring, 0);
         const Rect16 jump = sides(layout::top(all, int16_t((all.Height() - 2 * lh) / 3)));
@@ -235,7 +232,7 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m) {
             c.fill(layout::centered(layout::left(line, style::pad_s), style::pad_s, style::pad_s), style::text_strong);
             line = layout::after(line, style::pad_s, style::gap_s);
         }
-        ui::label(c, line, m.values[0].label, style::font_body, s.fg_soft);
+        ui::label(c, line, m.values[0].label, s.fg_soft);
         for (uint8_t i = 1; i < m.values.size(); ++i) { // sans mesure, celles de Prusa : estompées, mais lisibles
             const Rect16 row = layout::row(layout::below(all, jump.Height(), 0), 2, uint8_t(i - 1), 0);
             ui::ValueSpec value = m.values[i];
@@ -296,8 +293,7 @@ void draw_hit(ui::Canvas &c, const HitModel &m) {
     ui::note(c, layout::top(style::page, hit_info_lines * lh), m.info, style::Tone::neutral, hit_info_lines);
     const Rect16 card = hit_card();
     if (c.touches(card)) {
-        const ui::Skin s = ui::skin(ui::Look::card, {}, c.ground());
-        ui::body(c, card, s);
+        const ui::Skin s = ui::body(c, card, ui::Look::card);
         for (uint8_t i = 0; i < m.values.size(); ++i) {
             ui::value_lines(c, layout::column(card, 3, i, 0), m.values[i], s);
         }
@@ -311,14 +307,13 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
     c.background(ui::Ground::page);
     const Rect16 left = pa_panel();
     if (c.touches(left)) {
-        const ui::Skin s = ui::skin(ui::Look::card, {}, c.ground());
-        ui::body(c, left, s);
+        const ui::Skin s = ui::body(c, left, ui::Look::card);
         // Tout au milieu ensemble : la valeur sans la ligne de l'alerte, puis l'alerte juste dessous
         const Rect16 upper = layout::above(left, c.frame().chars(m.alert).empty() ? 0 : lh, 0);
         ui::ValueSpec value = m.value;
         value.absent = !m.lit;
         const int16_t used = ui::value_lines(c, upper, value, s, true);
-        ui::label(c, layout::top(layout::below(sides(left), used, 0), lh), m.alert, style::font_body, style::warning);
+        ui::label(c, layout::top(layout::below(sides(left), used, 0), lh), m.alert, style::warning);
     }
     ui::panel(c, pa_well(), { .look = ui::Look::well });
     if (m.curve) {
@@ -327,7 +322,7 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
         const auto mark = [&](uint8_t i, Color color) { return ui::Legend { (m.waves & (1u << i)) ? color : style::text_faint, m.k[i] }; };
         const ui::Legend best[] = { mark(1, style::curve_green) };
         const ui::Legend others[] = { mark(0, style::curve_blue), mark(2, style::danger), { style::curve_grey, ui::tr(N_("requested")) } };
-        ui::label(c, ui::panel_head(pa_well()), ui::tr(N_("Force")), style::font_body, style::text_muted);
+        ui::label(c, ui::panel_head(pa_well()), ui::tr(N_("Force")), style::text_muted);
         ui::legend(c, ui::panel_head(pa_well()), best);
         ui::legend(c, second_head(pa_well()), others);
     } else {
@@ -351,7 +346,7 @@ void draw_pa_lines(ui::Canvas &c, const PaLinesModel &m) {
         const ui::State st = ui::state(m.chrome.focus, uint8_t(tag_body + i));
         ui::button(c, r, { .look = look }, st);
         ui::label(c, Rect16(r.Left(), int16_t(r.Top() + dy), r.Width(), number_h), m.lines[i], style::font_title, style::text_strong, Align_t::Center());
-        ui::label(c, Rect16(r.Left(), int16_t(r.Top() + dy + number_h), r.Width(), lh), ui::raw(second_line(m.lines[i].chars)), style::font_body, ui::skin(look, st, c.ground()).fg_soft, Align_t::Center());
+        ui::label(c, Rect16(r.Left(), int16_t(r.Top() + dy + number_h), r.Width(), lh), ui::raw(second_line(m.lines[i].chars())), style::font_body, ui::skin(look, st, c.ground()).fg_soft, Align_t::Center());
     }
 }
 
@@ -372,7 +367,7 @@ namespace {
 
     /// Les étapes d'une consigne depuis y : une phrase par étape, un peu d'air entre deux (rien entre les lignes d'une même
     /// phrase) ; rend leur hauteur, sans rien peindre si paint est faux
-    int16_t assistant_steps(ui::Canvas &c, int16_t x, int16_t y, const ui::Text &t, bool paint) {
+    int16_t assistant_steps(ui::Canvas &c, int16_t x, int16_t y, ui::Text t, bool paint) {
         const std::span<const char> s = c.frame().chars(t);
         const std::string_view all(s.data(), s.size());
         int16_t h = 0;
@@ -398,8 +393,8 @@ namespace {
         ui::body(c, r, skin);
         assistant_mark(c, sides(r), t.mark, st);
         const Rect16 text = layout::lines(assistant_text(r), 2);
-        ui::label(c, layout::top(text, lh), t.name, style::font_body, skin.fg);
-        ui::label(c, layout::bottom(text, lh), t.sub, style::font_body, t.checked && !st.disabled ? style::text_soft : skin.fg_soft);
+        ui::label(c, layout::top(text, lh), t.name, skin.fg);
+        ui::label(c, layout::bottom(text, lh), t.sub, t.checked && !st.disabled ? style::text_soft : skin.fg_soft);
     }
 
     /// La série en cours, à la place du premier bouton ; l'avancement est dans la case du test (« En cours · 54 % »)
@@ -407,7 +402,7 @@ namespace {
         if (!c.touches(r)) {
             return;
         }
-        ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
+        ui::body(c, r, ui::Look::well);
         centred_text(c, r, f.note, style::text, Align_t::Center());
     }
 } // namespace
@@ -433,7 +428,7 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
     if (m.wide) {
         // La consigne au milieu de sa carte : le geste en gras, puis ses étapes, une par ligne
         const Rect16 card = layout::body(0);
-        ui::body(c, card, ui::skin(ui::Look::card, {}, c.ground()));
+        ui::body(c, card, ui::Look::card);
         const int16_t title_h = int16_t(m.title_lines * style::line_h(style::font_title));
         const Rect16 block = layout::centered(card, card.Width(), int16_t(title_h + style::gap + assistant_steps(c, 0, 0, m.info, false)));
         const Rect16 text = layout::before(layout::after(block, layout::text_indent, 0), style::pad, 0);
@@ -447,9 +442,7 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
         }
         if (m.pages > 1) {
             static constexpr const char *turn[] = { "1/3", "2/3", "3/3" }; // le nombre de pages : static_assert de l'écran
-            ui::button(c, assistant_button(m, assistant_turn),
-                { .label = ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), .icon = &img::arrow_right_10x16, .look = ui::Look::raised },
-                ui::state(m.chrome.focus, tag_body + AssistantModel::cells));
+            ui::button(c, assistant_button(m, assistant_turn), ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), ui::Look::raised, ui::state(m.chrome.focus, tag_body + AssistantModel::cells), &img::arrow_right_10x16);
         }
     }
     if (m.foot.busy) {

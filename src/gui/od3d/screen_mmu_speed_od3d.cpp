@@ -38,7 +38,7 @@ namespace {
     template <class... Args>
     void put(std::span<char> out, const char *msgid, Args... args) {
         char fmt[96];
-        _(msgid).copyToRAM(fmt, sizeof(fmt));
+        ui::copy_tr(fmt, msgid);
         snprintf(out.data(), out.size(), fmt, args...);
     }
 
@@ -80,13 +80,9 @@ const char *mmu_speed_result_text(mmu_speed::Result result) {
 // ---- Écran ----
 
 ScreenMmuSpeed::ScreenMmuSpeed()
-    : ScreenMmuSpeed(std::make_index_sequence<3>()) {}
-
-template <size_t... I>
-ScreenMmuSpeed::ScreenMmuSpeed(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<MmuSpeedModel, draw_mmu_speed>, &model, &model.chrome, style::page_area)
-    , header(this, _("Pulley speed"), true)
-    , zones { ui::Zone(this, layout::footer_button(I), I)... }
+    , header(this, ui::tr(N_("Pulley speed")), true)
+    , zones(this, [](uint8_t i) { return layout::footer_button(i); })
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.enabled.fill(true);
@@ -101,8 +97,7 @@ void ScreenMmuSpeed::enable(uint8_t tag, bool on, const char *reason) {
 }
 
 void ScreenMmuSpeed::show_slot() {
-    StringViewUtf8Parameters<4> params;
-    _("Slot %d").formatted(params, chosen_slot + 1).copyToRAM(model.slot);
+    ui::copy_tr(model.slot, N_("Slot %d"), chosen_slot + 1);
     mark(style::with_ring(layout::footer_button(Tag::tag_slot)));
 }
 
@@ -117,7 +112,9 @@ void ScreenMmuSpeed::show_values() {
     } else if (s.speed > ms::prusa_speed && s.prusa_ds && s.cycle_ds) {
         put(model.gain, N_("Each change %+.1f s (measured)"), (int(s.cycle_ds) - int(s.prusa_ds)) / 10.0);
     } else {
-        _(!s.prusa_ds ? N_("Not measured: Prusa speed") : ms::last().result != ms::Result::saved ? N_("Prusa speed kept") : margin_kept() ? N_("Prusa speed (margin)") : N_("No faster speed passed")).copyToRAM(model.gain);
+        ui::copy_tr(model.gain, !s.prusa_ds ? N_("Not measured: Prusa speed") : ms::last().result != ms::Result::saved ? N_("Prusa speed kept")
+                : margin_kept()                                                                                        ? N_("Prusa speed (margin)")
+                                                                                                                       : N_("No faster speed passed"));
     }
 
     const ms::Measurement &m = ms::last();
@@ -152,7 +149,7 @@ void ScreenMmuSpeed::show_info() {
     const ms::Measurement &m = ms::last();
     std::array<char, 192> &info_text = model.note;
     const auto text = [&](const char *msgid) {
-        _(msgid).copyToRAM(info_text.data(), info_text.size());
+        ui::copy_tr(info_text, msgid);
     };
     model.tone = style::Tone::neutral;
     if (!pending && !ms::is_running()) {
@@ -230,16 +227,16 @@ void ScreenMmuSpeed::update() {
 
 void ScreenMmuSpeed::start() {
     if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+        warn_box(N_("Not while printing."));
         return;
     }
     if (marlin_vars().is_processing.get() || calibration_assistant_active()) { // CALIB-9 : derrière un G-code long, la mesure partirait seule plus tard
-        MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
+        warn_box(N_("Printer is busy. Please try repeating the action later."));
         return;
     }
     StringViewUtf8Parameters<4> params;
     const string_view_utf8 question = _("Start the measurement?\nPreload the spool of slot %d first. The MMU loads it to the extruder and unloads it, up to 7 times, faster each time.").formatted(params, chosen_slot + 1);
-    if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now")))) {
+    if (!confirm_composed(question, style::Tone::neutral, N_("Start"), N_("Not now"))) {
         return;
     }
     char gcode[16];
@@ -272,7 +269,7 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
             return;
         } else if (tag == Tag::tag_prusa) {
             // La vitesse vaut pour tout le MMU, pas pour la bobine choisie (audit du 22/12, n° 42)
-            if (confirm(_("Go back to Prusa's speed?\nThe measured speed will be lost."), style::Tone::danger, ui::tr(N_("Prusa speed")), ui::tr(N_("Keep mine")))) { // la molette sur « Garder »
+            if (confirm(N_("Go back to Prusa's speed?\nThe measured speed will be lost."), style::Tone::danger, N_("Prusa speed"), N_("Keep mine"))) { // la molette sur « Garder »
                 try_gcode("M2002 R");
             }
         }
@@ -289,7 +286,7 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
 // ---- Atelier › Réglages du MMU ----
 
 MI_MMU_SPEED::MI_MMU_SPEED()
-    : IWindowMenuItem(_("Pulley speed"), &img::speed_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    : MenuLink(N_("Pulley speed"), &img::speed_16x16) {
     const ms::Saved s = ms::saved();
     put(text, s.speed ? N_("Pulley speed\n%d mm/s, measured") : N_("Pulley speed\n%d mm/s (Prusa), not measured"), int(ms::speed_of(s)));
     SetLabel(string_view_utf8::MakeRAM(text.data()));
@@ -312,7 +309,7 @@ MI_TIP_SLOT::MI_TIP_SLOT(uint8_t slot)
     text[n] = '\n';
     const std::span<char> rest(text.data() + n + 1, text.size() - n - 1);
     if (!s.count) {
-        _("No tool change in a print yet").copyToRAM(rest.data(), rest.size());
+        ui::copy_tr(rest, N_("No tool change in a print yet"));
     } else if (tip::drifting(s)) {
         put(rest, N_("Unusual: %.1f mm (often %.1f \xC2\xB1 %.1f)"), double(tip::mm_of(s.recent)), double(tip::mm_of(s.mean)), double(tip::sigma(s)));
         SetIconId(&img::warning_16x16);

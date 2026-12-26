@@ -35,7 +35,7 @@ struct Slot {
 
 struct HomeModel {
     enum Tag : uint8_t { tag_slot0 = 0, tag_mmu = 5, tag_print, tag_files, tag_temps, tag_control };
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     std::array<Slot, 5> slots {};
     Thumb thumb = Thumb::cube;
     ui::Text file {}; ///< nom du dernier fichier
@@ -54,7 +54,7 @@ struct FilesModel {
         std::array<spool::Look, 2> spools;
         uint8_t spool_count;
     };
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     std::array<File, 4> files {};
     int count = 0, first = 0; ///< pour le curseur de défilement
 };
@@ -65,7 +65,7 @@ FilesModel demo_files();
 
 struct PrintModel {
     enum Tag : uint8_t { tag_speed = 0, tag_live_z, tag_adjust, tag_pause, tag_stop, tag_retry, tag_close };
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     Thumb thumb = Thumb::cube;
     uint8_t percent = 0;
     ui::Text hero {}; ///< « 47 % »
@@ -90,7 +90,7 @@ struct SettingsModel {
         ui::Text title, state;
         style::Tone tone = style::Tone::neutral;
     };
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     std::array<Block, 12> blocks {};
 };
 void draw_settings(ui::Canvas &c, const SettingsModel &m);
@@ -101,7 +101,7 @@ SettingsModel demo_settings_failed(); ///< le bandeau d'un échec dans l'en-têt
 // ---- 5. Sous-menu (liste) ----
 
 struct ListModel {
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     ui::Text section {};
     std::array<ui::RowSpec, 5> rows {};
     int count = 0; ///< lignes de la liste entière, pour le curseur
@@ -113,7 +113,7 @@ ListModel demo_list();
 
 struct CalibrationModel {
     enum Tag : uint8_t { tag_action = 0, tag_apply, tag_prusa };
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     std::array<ui::ValueSpec, 2> axes {};
     ui::Text spectrum {};
     ui::Text note {};
@@ -128,7 +128,7 @@ CalibrationModel demo_calibration();
 
 struct WorkshopModel {
     enum Tag : uint8_t { tag_slot0 = 0, tag_preload = 5, tag_motors, tag_pa, tag_options, tag_info, tag_sheet0 };
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     std::array<Slot, 5> slots {};
     uint8_t loaded = 0xff;
     bool ask_sheet = false; ///< la feuille d'une question, ouverte

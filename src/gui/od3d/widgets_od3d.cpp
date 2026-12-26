@@ -316,6 +316,10 @@ bool cleaner_ready() {
     return true;
 }
 
+void open_screen(ScreenFactory::Creator::Func screen) {
+    Screens::Access()->Open(screen);
+}
+
 void open_filament_menu() {
 #if !HAS_MMU2()
     if (cleaner_ready()) {
@@ -672,9 +676,17 @@ void show_notice(const string_view_utf8 &text, bool reason) {
     }
 }
 
+void warn_box(const char *msgid) {
+    MsgBoxWarning(_(msgid), Responses_Ok);
+}
+
+void info_box(const char *msgid) {
+    MsgBoxInfo(_(msgid), Responses_Ok);
+}
+
 void show_print_end(bool finished) {
     if (Notices::Text *const place = notices.say(ticks_ms(), false, true)) {
-        (finished ? _("Print\nfinished") : _("Print\nstopped")).copyToRAM(*place);
+        ui::copy_tr(*place, finished ? N_("Print\nfinished") : N_("Print\nstopped"));
     }
 }
 
@@ -1028,7 +1040,10 @@ void Header::Target::windowEvent(window_t *sender, GUI_event_t event, void *para
 }
 
 Header::Header(window_t *parent, const string_view_utf8 &title, bool has_back, Action back_action, bool compact)
-    : chrome { .title = ui::of(title), .has_back = has_back && !compact, .compact = compact, .tab = ui::no_tab }
+    : Header(parent, ui::of(title), has_back, back_action, compact) {}
+
+Header::Header(window_t *parent, ui::Text title, bool has_back, Action back_action, bool compact)
+    : chrome { .title = title, .has_back = has_back && !compact, .compact = compact, .tab = ui::no_tab }
     , back_action(back_action)
     , view(parent, *this, Rect16::fromLTRB(0, 0, style::screen_w, ui::header_parts(false, compact, clock_chars).line.Bottom() + 1))
     , back(parent, *this, ui::tag_back, ui::header_parts(true, false, clock_chars).back)

@@ -8,6 +8,8 @@
 /// Menus de Prusa dessinés en style G (menu_od3d) : doigt et molette ; aucun windowEvent redéfini.
 #pragma once
 
+#include "menu_items_od3d.hpp"
+
 #include <basic_screen_menu.hpp>
 #include <filament.hpp>
 #include <feature/od3d/filament_presets_math_od3d.hpp>
@@ -24,7 +26,7 @@ namespace fp = filament_presets;
 namespace pp = preset_priority;
 
 /// Réglages › « Filaments »
-class MI_FILAMENT_PRESETS final : public IWindowMenuItem {
+class MI_FILAMENT_PRESETS final : public MenuLink {
 public:
     MI_FILAMENT_PRESETS();
     void click(IWindowMenu &) override;
@@ -53,7 +55,7 @@ public:
 static_assert(preset_filament_type_count <= 14, "Une ligne par préréglage");
 
 /// « Mes filaments » : les filaments de l'utilisateur, dans la gestion des filaments de Prusa
-class MI_USER_FILAMENTS final : public IWindowMenuItem {
+class MI_USER_FILAMENTS final : public MenuLink {
 public:
     MI_USER_FILAMENTS();
     void click(IWindowMenu &) override;
@@ -111,7 +113,7 @@ public:
 };
 
 /// Ouvre « Rétablir la valeur de Prusa »
-class MI_PRESET_RESTORE final : public IWindowMenuItem {
+class MI_PRESET_RESTORE final : public MenuLink {
 public:
     MI_PRESET_RESTORE();
     void click(IWindowMenu &) override;

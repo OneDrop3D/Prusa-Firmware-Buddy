@@ -6,6 +6,8 @@
 /// Mesures et facteur : src/feature/od3d/skew_od3d.hpp.
 #pragma once
 
+#include "menu_items_od3d.hpp"
+
 #include <basic_screen_menu.hpp>
 #include <WindowItemFormatableLabel.hpp>
 #include <i_window_menu_item.hpp>
@@ -13,14 +15,14 @@
 namespace od3d {
 
 /// « Fonctions OneDrop3D » › « Équerrage XY » : ouvre l'écran
-class MI_SKEW_XY final : public IWindowMenuItem {
+class MI_SKEW_XY final : public MenuLink {
 public:
     MI_SKEW_XY();
     void click(IWindowMenu &) override;
 };
 
 /// Quelle pièce imprimer et comment la mesurer (message)
-class MI_SKEW_HOWTO final : public IWindowMenuItem {
+class MI_SKEW_HOWTO final : public MenuLink {
 public:
     MI_SKEW_HOWTO();
     void click(IWindowMenu &) override;

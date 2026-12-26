@@ -16,7 +16,7 @@ DialogWait::DialogWait(fsm::BaseData)
     : ui::Sheet(ui::SheetSize::small, ui::paint<StatusSheetModel, draw_status_sheet>, &model)
     , background(this, status_sheet_button(0, 1), 0) {
     model.busy = true;
-    _("Please wait").copyToRAM(model.title);
+    ui::copy_tr(model.title, N_("Please wait"));
     model.buttons[0] = ui::tr(N_("Continue in background"));
     model.looks[0] = ui::Look::raised;
     model.count = 1;

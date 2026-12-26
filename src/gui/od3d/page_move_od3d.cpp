@@ -31,7 +31,7 @@ namespace move {
     }
     // style-fin
 
-    void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, const ui::Text &label, bool label_above, ui::State st) {
+    void arrow_key(ui::Canvas &c, Rect16 r, Arrow a, ui::Text label, bool label_above, ui::State st) {
         if (!c.touches(r)) {
             return;
         }
@@ -122,7 +122,7 @@ namespace {
         if (!c.touches(r)) {
             return;
         }
-        ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
+        ui::body(c, r, ui::Look::well);
         const Rect16 inner = layout::before(layout::after(r, style::pad, 0), style::pad, 0);
         if (!m.head_known) {
             const ui::Text say = m.locked ? ui::tr(N_("Unavailable:\nprint in progress")) : m.busy ? ui::tr(N_("Homing, please wait..."))
@@ -149,7 +149,7 @@ namespace {
             for (const Rect16 line : { hint_line, layout::bottom(inner, style::gap_s) }) {
                 c.fill(layout::left(line, hint_w + style::gap_s), style::thumb_back);
             }
-            ui::label(c, hint_line, hint, style::font_body, style::text_muted);
+            ui::label(c, hint_line, hint, style::text_muted);
         }
         const Rect16 dot = move::dot(m.head);
         c.round(dot, style::pill(dot.Height()), style::text_strong);
@@ -161,7 +161,7 @@ namespace {
 
 void draw_move(ui::Canvas &c, const MoveModel &m) {
     c.background(ui::Ground::page);
-    ui::body(c, move::cross, ui::skin(ui::Look::card, {}, c.ground()));
+    ui::body(c, move::cross, ui::Look::card);
     for (uint8_t tag = 0; tag < M::tag_step0; ++tag) {
         const bool dimmed = m.locked || (m.cold && (tag == M::tag_extrude || tag == M::tag_retract));
         key(c, tag, { .focused = m.chrome.focus == tag, .disabled = dimmed });
@@ -169,13 +169,13 @@ void draw_move(ui::Canvas &c, const MoveModel &m) {
     ui::label(c, move::value_line(0), ui::raw(m.z_text.data()), style::font_body, style::text_muted, Align_t::Center());
     ui::label(c, move::value_line(1), ui::raw(m.e_text.data()), style::font_body, m.cold ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::Center());
     bed_map(c, m);
-    ui::label(c, move::position, ui::raw(m.position.data()), style::font_body, style::text_soft);
-    ui::button(c, move::motors, { .label = ui::tr(N_("Turn motors off")) }, ui::state(m.chrome.focus, M::tag_motors, !m.locked));
+    ui::label(c, move::position, ui::raw(m.position.data()), style::text_soft);
+    ui::button(c, move::motors, ui::tr(N_("Turn motors off")), ui::Look::raised, ui::state(m.chrome.focus, M::tag_motors, !m.locked));
 
     static constexpr const char *step_labels[] = { "0.1 mm", "1 mm", "10 mm", "50 mm" };
-    ui::label(c, move::step_title, ui::tr(N_("Step")), style::font_body, style::text_muted);
+    ui::label(c, move::step_title, ui::tr(N_("Step")), style::text_muted);
     for (uint8_t i = 0; i < std::size(step_labels); ++i) {
-        ui::button(c, move::step(i), { .label = ui::raw(step_labels[i]), .look = i == m.step ? ui::Look::selected : ui::Look::card }, ui::state(m.chrome.focus, uint8_t(M::tag_step0 + i)));
+        ui::button(c, move::step(i), ui::raw(step_labels[i]), i == m.step ? ui::Look::selected : ui::Look::card, ui::state(m.chrome.focus, uint8_t(M::tag_step0 + i)));
     }
 }
 

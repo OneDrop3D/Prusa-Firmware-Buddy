@@ -2,6 +2,8 @@
 /// OneDrop3D (08/12) : Réglages › Plateau (plate_od3d.hpp) : plateau posé, températures du lit des plateaux froids.
 #pragma once
 
+#include "menu_items_od3d.hpp"
+
 #include <basic_screen_menu.hpp>
 #include <feature/od3d/plate_od3d.hpp>
 #include <gui/menu_item/menu_item_select_menu.hpp>
@@ -14,7 +16,7 @@ namespace od3d {
 string_view_utf8 plate_name(plate::Id id);
 
 /// Entrée « Plateau » des Réglages : ouvre ScreenPlate
-class MI_PLATE_SETTINGS final : public IWindowMenuItem {
+class MI_PLATE_SETTINGS final : public MenuLink {
 public:
     MI_PLATE_SETTINGS();
     void click(IWindowMenu &) override;

@@ -49,10 +49,10 @@ void draw_value_editor(ui::Canvas &c, const ValueModel &m) {
     }
 
     ui::bar(c, value_sheet::bar(), uint8_t(std::min<int>(m.permille, 1000) / 10));
-    ui::label(c, value_sheet::limits(), ui::raw(m.low.data()), style::font_body, style::text_muted);
+    ui::label(c, value_sheet::limits(), ui::raw(m.low.data()), style::text_muted);
     ui::label(c, value_sheet::limits(), ui::raw(m.high.data()), style::font_body, style::text_muted, Align_t::RightCenter());
-    ui::button(c, value_sheet::cancel(), { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline }, ui::state(m.pressed, value_sheet::key_cancel));
-    ui::button(c, value_sheet::ok(), { .label = ui::tr(N_("Apply")), .look = ui::Look::primary }, ui::state(m.pressed, value_sheet::key_ok));
+    ui::button(c, value_sheet::cancel(), ui::tr(N_("Cancel")), ui::Look::outline, ui::state(m.pressed, value_sheet::key_cancel));
+    ui::button(c, value_sheet::ok(), ui::tr(N_("Apply")), ui::Look::primary, ui::state(m.pressed, value_sheet::key_ok));
 }
 
 } // namespace od3d

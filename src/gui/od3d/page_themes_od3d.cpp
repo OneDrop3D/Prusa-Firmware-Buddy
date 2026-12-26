@@ -42,8 +42,7 @@ namespace {
             ui::tile(c, body, { .icon = t.icon, .title = t.title, .subtitle = t.subtitle, .plain = themes_low(body) }, st);
             return;
         }
-        const ui::Skin skin = ui::skin(t.current ? ui::Look::selected : ui::Look::card, st, c.ground());
-        ui::body(c, body, skin);
+        const ui::Skin skin = ui::body(c, body, t.current ? ui::Look::selected : ui::Look::card, st);
         const Rect16 preview = themes_preview(body, word_w);
         if (t.icon) { // un outil dans une case étroite, comme ses voisines : sa tuile d'icône au milieu de la place d'un aperçu
             Rect16 square = layout::centered(preview, style::icon_tile, style::icon_tile);

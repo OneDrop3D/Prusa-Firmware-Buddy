@@ -75,7 +75,7 @@ namespace {
 
     bool not_printing() {
         if (marlin_client::is_printing()) {
-            MsgBoxWarning(_("Not while printing."), Responses_Ok);
+            warn_box(N_("Not while printing."));
             return false;
         }
         return true;
@@ -127,31 +127,29 @@ namespace {
         case R::none:
         case R::done:
             // « Non » d'office : la tête part dès le « Oui »
-            if (asked.action == Action::release && confirm(_("Push the head to the wiper\nThe motors are off: push it gently, then take your hand out. The head moves right after your answer."), style::Tone::warning, ui::tr(N_("In place, hand out")), ui::tr(N_("Cancel")))) {
+            if (asked.action == Action::release && confirm(N_("Push the head to the wiper\nThe motors are off: push it gently, then take your hand out. The head moves right after your answer."), style::Tone::warning, N_("In place, hand out"), N_("Cancel"))) {
                 (void)send(Action::measure);
             }
             return;
         case R::not_homed:
-            if (confirm(_("The printer does not know where the head and the bed are.\nHome now? They will move."), style::Tone::neutral, ui::tr(N_("Home the axes")), ui::tr(N_("Not now"))) && may_start_measure()) {
+            if (confirm(N_("The printer does not know where the head and the bed are.\nHome now? They will move."), style::Tone::neutral, N_("Home the axes"), N_("Not now")) && may_start_measure()) {
                 (void)try_gcode("G28 P I"); // comme « Déplacer les axes »
             }
             return;
         case R::not_placed:
-            MsgBoxWarning(_("Save the wiper position first."), Responses_Ok);
+            warn_box(N_("Save the wiper position first."));
             return;
         case R::ceiling: // à la demande, le plateau est vide : seule la course en bas manque
         case R::print_near:
         case R::failed:
             if (asked.action == Action::clean) {
-                MsgBoxWarning(wiper::last_result() == R::failed ? _("The cleaning did not finish. Check that nothing blocks the head, then try again.")
-                                                                : _("The bed is too low. Raise it a little with Move axes, then try again."),
-                    Responses_Ok);
+                warn_box(wiper::last_result() == R::failed ? N_("The cleaning did not finish. Check that nothing blocks the head, then try again.")
+                                                           : N_("The bed is too low. Raise it a little with Move axes, then try again."));
                 return;
             }
-            MsgBoxWarning(asked.action == Action::add_row ? _("Save both corners first, then put the nozzle between them. Four rows at most.")
-                    : asked.action == Action::measure     ? _("The printer did not find the head. Place it again.")
-                                                          : _("The action did not finish. Try again."),
-                Responses_Ok);
+            warn_box(asked.action == Action::add_row  ? N_("Save both corners first, then put the nozzle between them. Four rows at most.")
+                    : asked.action == Action::measure ? N_("The printer did not find the head. Place it again.")
+                                                      : N_("The action did not finish. Try again."));
             return;
         }
     }
@@ -183,7 +181,7 @@ namespace {
             if (known) {
                 snprintf(out.data(), out.size(), "X%.1f Y%.1f", double(wiper::mm(x)), double(wiper::mm(y)));
             } else {
-                _("To do").copyToRAM(out.data(), out.size());
+                ui::copy_tr(out, N_("To do"));
             }
         };
         switch (which) {
@@ -195,21 +193,21 @@ namespace {
             if (s.known & Saved::height) {
                 snprintf(out.data(), out.size(), "%.2f mm", double(wiper::mm(s.z)));
             } else {
-                _("To do").copyToRAM(out.data(), out.size());
+                ui::copy_tr(out, N_("To do"));
             }
             return;
         case 3:
             snprintf(out.data(), out.size(), "%u/%u", unsigned(s.rows), unsigned(wiper::max_rows));
             return;
         default:
-            _(cleaning_now() ? cleaning_text : result_text()).copyToRAM(out.data(), out.size());
+            ui::copy_tr(out, cleaning_now() ? cleaning_text : result_text());
         }
     }
 
 } // namespace
 
 MI_WIPER::MI_WIPER()
-    : IWindowMenuItem(_("Nozzle wiper\nCleans every few layers"), &img::nozzle_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Nozzle wiper\nCleans every few layers"), &img::nozzle_16x16) {}
 
 void MI_WIPER::click(IWindowMenu &) {
     open_screen<ScreenWiper>();
@@ -238,7 +236,7 @@ bool MI_WIPER_KIND::on_item_selected(const OnItemSelectedArgs &args) {
     const bool was_prusa = wiper::settings().kind == wiper::Kind::prusa, is_prusa = kind == wiper::Kind::prusa;
     if (is_prusa && !was_prusa) {
         config_store().nozzle_cleaner_lite_installed.set(true);
-    } else if (was_prusa && !is_prusa && confirm(_("Is the Prusa brush removed?\nIf it is still there, Prusa keeps using it at the start of each print."), style::Tone::neutral, ui::tr(N_("It is removed")), ui::tr(N_("It is still there")))) {
+    } else if (was_prusa && !is_prusa && confirm(N_("Is the Prusa brush removed?\nIf it is still there, Prusa keeps using it at the start of each print."), style::Tone::neutral, N_("It is removed"), N_("It is still there"))) {
         config_store().nozzle_cleaner_lite_installed.set(false);
     }
     wiper::set_settings(wiper::with_preset(wiper::settings(), kind));
@@ -277,7 +275,7 @@ bool MI_WIPER_MOUNT::on_item_selected(const OnItemSelectedArgs &args) {
 }
 
 MI_WIPER_MOVE::MI_WIPER_MOVE()
-    : IWindowMenuItem(_("Move axes\nBring the nozzle to the wiper"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Move axes\nBring the nozzle to the wiper"), &img::move_16x16) {}
 
 void MI_WIPER_MOVE::click(IWindowMenu &) {
     if (not_printing()) {
@@ -286,7 +284,7 @@ void MI_WIPER_MOVE::click(IWindowMenu &) {
 }
 
 MI_WIPER_HAND::MI_WIPER_HAND()
-    : IWindowMenuItem(_("Place by hand\nMotors off, then measured"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("Place by hand\nMotors off, then measured"), &img::move_16x16, expands_t::no) {}
 
 void MI_WIPER_HAND::click(IWindowMenu &) {
     (void)send(Action::release); // la suite dans answer(), une fois les moteurs coupés
@@ -305,7 +303,7 @@ void MI_WIPER_VALUE::click(IWindowMenu &) {
     }
     const Action action = Action(uint8_t(Action::corner_a) + which);
     if ((action == Action::corner_a || action == Action::corner_b) && wiper::settings().rows
-        && !confirm(_("Save this corner?\nThe saved rows are forgotten."), style::Tone::danger, ui::tr(N_("Save the corner")), ui::tr(N_("Cancel")))) {
+        && !confirm(N_("Save this corner?\nThe saved rows are forgotten."), style::Tone::danger, N_("Save the corner"), N_("Cancel"))) {
         return;
     }
     (void)send(action);
@@ -319,10 +317,10 @@ void MI_WIPER_VALUE::Loop() {
 }
 
 MI_WIPER_ROWS_CLEAR::MI_WIPER_ROWS_CLEAR()
-    : IWindowMenuItem(_("Clear rows\nWipes in zigzag instead"), &img::cycle_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("Clear rows\nWipes in zigzag instead"), &img::cycle_16x16, expands_t::no) {}
 
 void MI_WIPER_ROWS_CLEAR::click(IWindowMenu &) {
-    if (confirm(_("Forget the saved rows?"), style::Tone::danger, ui::tr(N_("Forget the rows")), ui::tr(N_("Keep the rows")))) {
+    if (confirm(N_("Forget the saved rows?"), style::Tone::danger, N_("Forget the rows"), N_("Keep the rows"))) {
         (void)send(Action::clear_rows);
     }
 }
@@ -342,11 +340,11 @@ void MI_WIPER_PASSES::OnClick() {
 }
 
 MI_WIPER_TEST::MI_WIPER_TEST()
-    : IWindowMenuItem(_("Clean now\nStay near the power switch"), &img::ok_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("Clean now\nStay near the power switch"), &img::ok_16x16, expands_t::no) {}
 
 void MI_WIPER_TEST::click(IWindowMenu &) {
     // La garde d'abord : pas de question pour un nettoyage qui serait refusé. « Non » d'office (audit du 22/12, n° 8)
-    if (may_start_measure() && confirm(_("Is the bed empty?\nAny print left on it would hit the head."), style::Tone::warning, ui::tr(N_("The bed is empty")), ui::tr(N_("Cancel")))) {
+    if (may_start_measure() && confirm(N_("Is the bed empty?\nAny print left on it would hit the head."), style::Tone::warning, N_("The bed is empty"), N_("Cancel"))) {
         (void)send(Action::clean);
     }
 }

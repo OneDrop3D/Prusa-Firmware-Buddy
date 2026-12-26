@@ -126,13 +126,13 @@ bool MI_NOZZLE_CONTROL::on_item_selected(const OnItemSelectedArgs &args) {
         set_current_item(mpc::is_mpc_selected() ? 1 : 0);
         break;
     case mpc::ModeResult::printing:
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+        warn_box(N_("Not while printing."));
         break;
     case mpc::ModeResult::not_calibrated:
-        MsgBoxWarning(_("Calibrate the MPC model first."), Responses_Ok);
+        warn_box(N_("Calibrate the MPC model first."));
         break;
     case mpc::ModeResult::tuning:
-        MsgBoxWarning(_("Calibration in progress."), Responses_Ok);
+        warn_box(N_("Calibration in progress."));
         break;
     }
     return false; // valeur déjà posée d'après le mode réellement en service
@@ -243,7 +243,7 @@ MI_FLOW_TEMP_BOOST::MI_FLOW_TEMP_BOOST()
 
 ScreenMpcCalibration::ScreenMpcCalibration()
     : ui::PageScreen(true, ui::paint<MpcModel, draw_mpc>, &model, &model.chrome, style::page_area)
-    , header(this, _("MPC calibration"), true)
+    , header(this, ui::tr(N_("MPC calibration")), true)
     , action(this, foot_button(0, 0b001), tag_foot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la calibration
@@ -321,7 +321,7 @@ void ScreenMpcCalibration::update() {
 void ScreenMpcCalibration::start() {
     // La même question courte que les autres mesures (audit du 22/12, n° 112) ; gardes revues après elle, une impression
     // ayant pu partir du réseau pendant qu'elle attendait
-    if (!may_start_measure() || !confirm(_("Start the measurement?\nThe bed must be clear. The nozzle heats up to 200 °C for about 12 min."), style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now"))) || !may_start_measure()) {
+    if (!may_start_measure() || !confirm(N_("Start the measurement?\nThe bed must be clear. The nozzle heats up to 200 °C for about 12 min."), style::Tone::neutral, N_("Start"), N_("Not now")) || !may_start_measure()) {
         return;
     }
     const uint16_t before = mpc::tune_status().runs;

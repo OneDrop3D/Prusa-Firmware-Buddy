@@ -236,15 +236,11 @@ void open_spool_usage(uint8_t slot) {
 // ---- Assistant ----
 
 ScreenChangeSpool::ScreenChangeSpool()
-    : ScreenChangeSpool(std::make_index_sequence<ChangeSpoolModel::tag_count>()) {}
-
-template <size_t... I>
-ScreenChangeSpool::ScreenChangeSpool(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ChangeSpoolModel, draw_change_spool>, &model, &model.chrome, style::page_area)
     , header(this,
           _("Slot %d").formatted(header_params, wizard.slot + 1),
           true)
-    , zones { ui::Zone(this, change_spool::target(I), I)... }
+    , zones(this, [](uint8_t i) { return change_spool::target(i); })
     , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient (Atelier, ou Accueil depuis une bobine de l'accueil)
     ClrMenuTimeoutClose(); // l'assistant attend l'utilisateur, pas un délai
     for (uint8_t i = 0; i < kept_material; ++i) {
@@ -287,7 +283,7 @@ void ScreenChangeSpool::layout(bool refocus) {
     if (wizard.material == kept_material && wizard.other) {
         strlcpy(other_material.data(), wizard.other.parameters().name.data(), other_material.size());
     } else {
-        _("Other").copyToRAM(other_material.data(), other_material.size());
+        ui::copy_tr(other_material, N_("Other"));
     }
     model.material[kept_material] = ui::raw(other_material.data());
     model.paint_chosen = wizard.paint;
@@ -301,7 +297,7 @@ void ScreenChangeSpool::layout(bool refocus) {
     if (model.weight_chosen == weight_count - 1) {
         spool_usage::format_weight(other_weight.data(), other_weight.size(), wizard.net_g);
     } else {
-        _("Other").copyToRAM(other_weight.data(), other_weight.size());
+        ui::copy_tr(other_weight, N_("Other"));
     }
 
     // 17/12 : une bobine posée n'est pas toujours pleine, et la règle des bobines compte sur son reste. MMU-12 : de même
@@ -314,29 +310,27 @@ void ScreenChangeSpool::layout(bool refocus) {
     const bool primary_on = primary_allowed();
     model.waiting = waiting();
     wizard.shown_in_nozzle = still_in_nozzle(); // toujours relu : la boucle compare (MMU-9)
-    StringViewUtf8Parameters<4> params;
     switch (wizard.step) {
     case 1:
         // Étape 1 : la bobine de l'emplacement sort ; étape 2 : une bobine neuve entre
         model.picture = Slot::read(wizard.slot).look;
-        _("Remove the spool from slot %d").formatted(params, wizard.slot + 1).copyToRAM(model.title);
+        ui::copy_tr(model.title, N_("Remove the spool from slot %d"), wizard.slot + 1);
         if (wizard.shown_in_nozzle) {
-            _("Filament %d is still in the nozzle: unload it first.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
+            ui::copy_tr(model.text, N_("Filament %d is still in the nozzle: unload it first."), wizard.slot + 1);
             model.primary = ui::tr(N_("Unload"));
         } else {
-            _("Pull the filament out of input %d at the back of the MMU, remove the spool, then press.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
+            ui::copy_tr(model.text, N_("Pull the filament out of input %d at the back of the MMU, remove the spool, then press."), wizard.slot + 1);
             model.primary = ui::tr(N_("It's done"));
         }
         break;
     case 2:
         model.picture = spool::Look { spool::default_color("PLA"), 100 };
-        _("Insert the new spool").copyToRAM(model.title);
+        ui::copy_tr(model.title, N_("Insert the new spool"));
         if (wizard.unload_first) {
             // Rien n'attrape le filament tant que la buse se vide (audit du 22/12, n° 82)
-            StringViewUtf8Parameters<8> both;
-            _("Spool %d is unloaded first. Then push the filament into input %d.").formatted(both, wizard.unloaded_slot + 1, wizard.slot + 1).copyToRAM(model.text);
+            ui::copy_tr(model.text, N_("Spool %d is unloaded first. Then push the filament into input %d."), wizard.unloaded_slot + 1, wizard.slot + 1);
         } else {
-            _("Push the filament into input %d: the MMU grabs it by itself.").formatted(params, wizard.slot + 1).copyToRAM(model.text);
+            ui::copy_tr(model.text, N_("Push the filament into input %d: the MMU grabs it by itself."), wizard.slot + 1);
         }
         model.primary = ui::tr(model.waiting ? N_("Waiting for the filament") : N_("Preload"));
         break;
@@ -344,8 +338,7 @@ void ScreenChangeSpool::layout(bool refocus) {
         char name[24];
         const FilamentTypeParameters chosen = chosen_params();
         if (wizard.paint >= 0) {
-            StringViewUtf8Parameters<filament_name_buffer_size + 2> args;
-            _(atelier::paints[wizard.paint].name).formatted(args, chosen.name.data()).copyToRAM(name, sizeof(name));
+            ui::copy_tr(name, atelier::paints[wizard.paint].name, chosen.name.data());
         } else {
             strlcpy(name, chosen.name.data(), sizeof(name));
         }
@@ -354,8 +347,7 @@ void ScreenChangeSpool::layout(bool refocus) {
             spool_usage::format_weight(weight_text, sizeof(weight_text), wizard.net_g);
         }
         snprintf(done_name.data(), done_name.size(), "%s%s%s", name, weight_text[0] ? " · " : "", weight_text);
-        StringViewUtf8Parameters<36> done_params;
-        _("Done · %s").formatted(done_params, done_name.data()).copyToRAM(primary_text);
+        ui::copy_tr(primary_text, N_("Done · %s"), done_name.data());
         model.primary = ui::raw(primary_text.data());
         // La bobine de la couleur choisie (ou de la matière) devant le texte (SPEC_G.md §3.6)
         model.done = spool::Look { chosen.color.has_value() ? *chosen.color : spool::default_color(chosen.name.data()), 100 };
@@ -536,14 +528,10 @@ namespace {
 } // namespace
 
 ScreenSpoolUsage::ScreenSpoolUsage(uint8_t slot)
-    : ScreenSpoolUsage(slot, std::make_index_sequence<SpoolUsageModel::tag_count>()) {}
-
-template <size_t... I>
-ScreenSpoolUsage::ScreenSpoolUsage(uint8_t slot, std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<SpoolUsageModel, draw_spool_usage>, &model, &model.chrome, style::page_area)
     , slot(slot)
     , header(this, _("Slot %d").formatted(title_params, slot + 1), true)
-    , zones { ui::Zone(this, spool_usage_page::target(I), I)... }
+    , zones(this, spool_usage_page::target)
     , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient
     refresh();
     // Focus de départ (SPEC_G.md §3.7) : le reste, à corriger après une pesée
@@ -594,19 +582,17 @@ void ScreenSpoolUsage::refresh() {
 
     // Consommations, ou pourquoi il n'y en a pas
     std::array<char, 112> &note = model.note;
-    StringViewUtf8Parameters<8> params;
     if (tag) {
-        _("Data from the NFC tag (OpenPrintTag).").copyToRAM(note);
+        ui::copy_tr(note, N_("Data from the NFC tag (OpenPrintTag)."));
     } else if (tracked) {
-        _("Used since loaded: %d g").formatted(params, int(std::lround(usage->used_g))).copyToRAM(note);
+        ui::copy_tr(note, N_("Used since loaded: %d g"), int(std::lround(usage->used_g)));
         size_t len = strlen(note.data());
         if (len + 2 < note.size()) {
             note[len++] = '\n';
-            StringViewUtf8Parameters<8> params2;
-            _("Last print: %d g").formatted(params2, int(std::lround(usage->last_print_g))).copyToRAM(note.data() + len, note.size() - len);
+            ui::copy_tr({ note.data() + len, note.size() - len }, N_("Last print: %d g"), int(std::lround(usage->last_print_g)));
         }
     } else {
-        _("Set the net weight of the spool to start tracking it.").copyToRAM(note);
+        ui::copy_tr(note, N_("Set the net weight of the spool to start tracking it."));
     }
 
     mark(spool_usage_page::card);
@@ -654,7 +640,7 @@ void ScreenSpoolUsage::edit(uint8_t tag) {
     }
     case UsageTag::tag_full:
         // Un toucher à côté perdait le poids suivi, sans retour
-        if (usage && usage->remaining_g < usage->net_g && confirm(_("Set back to 100%?\nThe weight counted so far is lost."), style::Tone::danger, ui::tr(N_("Set back to 100%")), ui::tr(N_("Cancel")))) {
+        if (usage && usage->remaining_g < usage->net_g && confirm(N_("Set back to 100%?\nThe weight counted so far is lost."), style::Tone::danger, N_("Set back to 100%"), N_("Cancel"))) {
             spool_usage::set_remaining(slot, usage->net_g);
         }
         break;

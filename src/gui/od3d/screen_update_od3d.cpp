@@ -56,7 +56,7 @@ void MI_UPDATE_BETA::OnChange(size_t) {
 }
 
 MI_UPDATE_NOW::MI_UPDATE_NOW()
-    : IWindowMenuItem(_("Check now"), &img::lan_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    : MenuLink(N_("Check now"), &img::lan_16x16, expands_t::no) {
     Loop();
 }
 
@@ -127,7 +127,7 @@ void MI_UPDATE_NOW::click(IWindowMenu &) {
     }
     if (state != State::ready && state != State::manual) {
         update::look();
-    } else if (confirm(_("Install the update?\nThe printer restarts as soon as it is cold."), style::Tone::warning, ui::tr(N_("Install")), ui::tr(N_("Not now"))) && accelerometer_off_nozzle()) {
+    } else if (confirm(N_("Install the update?\nThe printer restarts as soon as it is cold."), style::Tone::warning, N_("Install"), N_("Not now")) && accelerometer_off_nozzle()) {
         update::install_now();
     }
 }

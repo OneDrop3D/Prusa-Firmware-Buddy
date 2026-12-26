@@ -37,7 +37,7 @@ struct FileGridModel {
         bool waiting = false; ///< son image la couvre, ou arrive : le puits sans icône
     };
 
-    ui::Chrome chrome {}; ///< chrome.focus : la carte ciblée (son numéro)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la carte ciblée (son numéro)
     std::array<Card, places> cards {};
     std::array<Color, max_spools> colors {}; ///< couleur de la bobine de chaque emplacement
     uint8_t no_spool = 0; ///< bit s : pas de bobine sur l'emplacement s

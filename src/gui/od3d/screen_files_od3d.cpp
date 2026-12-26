@@ -335,7 +335,7 @@ void FileTile::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 
 ScreenFiles::ScreenFiles()
     : ui::PageScreen(true, ui::paint<FileGridModel, draw_file_grid>, &model, &model.chrome, style::page_area)
-    , header(this, _("Files \xC2\xB7 USB drive"), true, back)
+    , header(this, ui::tr(N_("Files \xC2\xB7 USB drive")), true, back)
     , thumbs { { this, grid_image(0), ThumbSize::grid }, { this, grid_image(1), ThumbSize::grid }, { this, grid_image(2), ThumbSize::grid }, { this, grid_image(3), ThumbSize::grid } }
     , tiles { { *this, 0 }, { *this, 1 }, { *this, 2 }, { *this, 3 } }
     , tabs(this, TabBar::Tab::print) {
@@ -581,7 +581,7 @@ void ScreenFiles::update_title() {
         title_text = folder_name;
         text::ellipsize(title_text, ui::why::notice_w - text::width(position.data()));
     } else {
-        _("Files").copyToRAM(title_text);
+        ui::copy_tr(title_text, N_("Files"));
         title_text.back() = '\0';
     }
     strlcat(title_text.data(), position.data(), title_text.size());
@@ -1048,10 +1048,6 @@ namespace {
 } // namespace
 
 ScreenPreview::ScreenPreview()
-    : ScreenPreview(std::make_index_sequence<PreviewModel::tags>()) {}
-
-template <size_t... I>
-ScreenPreview::ScreenPreview(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<PreviewModel, draw_preview>, &model, &model.chrome, style::page_area)
     , mesh_offered(mesh_memory::offered())
 #if HAS_MMU2()
@@ -1059,9 +1055,9 @@ ScreenPreview::ScreenPreview(std::index_sequence<I...>)
 #else
     , map_offered(get_num_of_enabled_tools() > 1)
 #endif
-    , header(this, _("Before printing"), true)
+    , header(this, ui::tr(N_("Before printing")), true)
     , thumb(this, preview::image(), ThumbSize::grid, true)
-    , zones { ui::Zone(this, preview::target(I, mesh_offered, map_offered), I)... } // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
+    , zones(this, [this](uint8_t i) { return preview::target(i, mesh_offered, map_offered); }) // les options, puis « Imprimer » : la molette les parcourt dans cet ordre
     , tabs(this, TabBar::Tab::print) { // style: « Avant l'impression » allume Imprimer, même ouvert depuis l'accueil
     // Par défaut le réglage (désactivé : nouveau) ; le choix déjà fait pour ce fichier reste (open_preview l'oublie)
     mesh_reuse = mesh_offered ? std::optional(mesh_reuse.value_or(mesh_memory::max_age_hours() != 0)) : std::nullopt;
@@ -1193,8 +1189,7 @@ void ScreenPreview::fill_pens() {
     // garde les libellés ; un stylo absent de l'en-tête garde son numéro seul
     constexpr size_t label_size = 28;
     static_assert(PreviewModel::max_slots * label_size <= std::tuple_size_v<decltype(alert_text)>);
-    StringViewUtf8Parameters<8> params;
-    _("Pens: %d").formatted(params, int(info.pens)).copyToRAM(grams.data(), grams.size());
+    ui::copy_tr(grams, N_("Pens: %d"), int(info.pens));
     meters[0] = '\0';
     model.slot_count = std::min<uint8_t>(info.pens, PreviewModel::max_slots);
     model.slot_rows = print_info::list_rows(model.slot_count);

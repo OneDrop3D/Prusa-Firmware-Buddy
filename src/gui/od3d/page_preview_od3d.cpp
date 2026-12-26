@@ -19,7 +19,7 @@ namespace {
                 c.round(disc(), style::pill(d), *s.look.filament);
             }
             c.border(disc(), style::pill(d), style::text_muted, style::line_w); // un stylo noir se voit sur la carte
-            ui::label(c, layout::after(row, d, style::pad_s), s.label, style::font_body, style::text_strong);
+            ui::label(c, layout::after(row, d, style::pad_s), s.label, style::text_strong);
             return;
         }
         if (!two_columns) { // deux colonnes (INDX, plus de 5 têtes) : pas la place de la couleur demandée
@@ -38,7 +38,7 @@ namespace {
         }
         c.spool(disc().TopLeft(), s.look, d);
         const Rect16 grams = layout::right(row, ui::width(c.frame().chars(s.grams)));
-        ui::label(c, layout::before(layout::after(row, d, two_columns ? style::gap_s : style::pad_min), grams.Width(), style::gap_s), s.label, style::font_body, style::text_strong);
+        ui::label(c, layout::before(layout::after(row, d, two_columns ? style::gap_s : style::pad_min), grams.Width(), style::gap_s), s.label, style::text_strong);
         ui::label(c, grams, s.grams, style::font_body, s.low ? style::tone_text(style::Tone::warning) : style::text_muted, Align_t::RightCenter());
     }
 
@@ -50,9 +50,9 @@ namespace {
             const int16_t room = int16_t(preview::slots_top(m) + m.slot_rows * preview::pitch(m) - preview::facts_top());
             const int16_t pitch = std::clamp<int16_t>(room / preview::facts, lh, style::spool_m);
             Rect16 line(preview::inner().Left(), int16_t(preview::facts_top()), preview::image_w + style::pad_s, uint16_t(pitch));
-            for (const ui::Text &t : texts) {
+            for (ui::Text t : texts) {
                 if (!t.empty() && !c.frame().chars(t).empty()) {
-                    ui::label(c, line, t, style::font_body, t == m.duration ? style::text_strong : style::text_muted);
+                    ui::label(c, line, t, t == m.duration ? style::text_strong : style::text_muted);
                     line = Rect16(line.Left(), int16_t(line.Top() + pitch), line.Width(), line.Height());
                 }
             }
@@ -60,12 +60,12 @@ namespace {
         }
         const Rect16 lines = layout::lines(preview::beside(), 2), first = layout::top(lines, lh);
         Rect16 second = layout::bottom(lines, lh);
-        ui::label(c, first, m.duration, style::font_body, style::text_strong);
+        ui::label(c, first, m.duration, style::text_strong);
         ui::label(c, first, m.layer, style::font_body, style::text_muted, Align_t::RightCenter());
-        const auto shown = [&c](const ui::Text &t) { return !c.frame().chars(t).empty(); };
+        const auto shown = [&c](ui::Text t) { return !c.frame().chars(t).empty(); };
         const ui::Text grams = m.slot_count == 1 && shown(m.slots[0].grams) ? ui::Text {} : m.grams; // une seule bobine : ils sont sur sa ligne
-        for (const ui::Text &t : { grams, shown(grams) && shown(m.meters) ? ui::raw(" \xC2\xB7 ") : ui::Text {}, m.meters }) {
-            ui::label(c, second, t, style::font_body, style::text_muted);
+        for (ui::Text t : { grams, shown(grams) && shown(m.meters) ? ui::raw(" \xC2\xB7 ") : ui::Text {}, m.meters }) {
+            ui::label(c, second, t, style::text_muted);
             second = layout::after(second, ui::width(c.frame().chars(t)), 0);
         }
     }
@@ -93,12 +93,11 @@ namespace {
 
     /// Un réglage oui/non : le libellé (sa 1re ligne, le reste est l'explication des Réglages) sur deux lignes au plus, et
     /// l'interrupteur à droite, comme dans une liste
-    void toggle(ui::Canvas &c, Rect16 r, const ui::Text &label, bool on, ui::State st) {
+    void toggle(ui::Canvas &c, Rect16 r, ui::Text label, bool on, ui::State st) {
         if (!c.touches(r)) {
             return;
         }
-        const ui::Skin s = ui::skin(ui::Look::card, st, c.ground());
-        ui::body(c, r, s);
+        const ui::Skin s = ui::body(c, r, ui::Look::card, st);
         ui::accessory(c, { int16_t(r.Left() + r.Width() - style::pad - style::toggle_w), int16_t(r.Top() + r.Height() / 2) }, on ? ui::Accessory::toggle_on : ui::Accessory::toggle_off, st);
         const Rect16 place = layout::after(layout::before(r, style::pad + style::toggle_w, style::pad_s), style::pad, 0);
         const std::span<const char> full = c.frame().chars(label);
@@ -113,21 +112,20 @@ namespace {
     }
 
     /// Une option : étiquette au-dessus, valeur dessous, et un texte à droite de l'étiquette (« Très rapide », « 170 % »)
-    void option(ui::Canvas &c, Rect16 r, const ui::ValueSpec &spec, ui::State st, const ui::Text &aside) {
+    void option(ui::Canvas &c, Rect16 r, const ui::ValueSpec &spec, ui::State st, ui::Text aside) {
         if (!c.touches(r)) {
             return;
         }
-        const ui::Skin s = ui::skin(spec.look, st, c.ground());
-        ui::body(c, r, s);
+        const ui::Skin s = ui::body(c, r, spec.look, st);
         // La ligne de l'étiquette : elle se serre d'un point sur sa valeur (value_lines)
         const int16_t label_top = r.Top() + ui::value_lines(c, r, spec, s, true) - style::line_h(spec.plain ? style::font_body : style::font_title) - style::line_h(style::font_body) + style::line_w;
         ui::label(c, Rect16(r.Left() + style::pad, label_top, r.Width() - 2 * style::pad, style::line_h(style::font_body)), aside, style::font_body, s.fg_soft, Align_t::RightCenter());
     }
 
     /// L'action de la page ; éteinte, elle dit pourquoi
-    void main_button(ui::Canvas &c, Rect16 r, const ui::Text &label, const PreviewModel &m) {
+    void main_button(ui::Canvas &c, Rect16 r, ui::Text label, const PreviewModel &m) {
         const bool off = !m.can_print && !m.why_not.empty();
-        ui::button(c, r, { .label = off ? m.why_not : label, .icon = off ? nullptr : &img::print_16x16, .look = ui::Look::primary }, ui::state(m.chrome.focus, PreviewModel::tag_print, m.can_print));
+        ui::button(c, r, off ? m.why_not : label, ui::Look::primary, ui::state(m.chrome.focus, PreviewModel::tag_print, m.can_print), off ? nullptr : &img::print_16x16);
     }
 
 } // namespace
@@ -137,7 +135,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
     c.background(ui::Ground::page);
 
     // La fiche du fichier
-    ui::body(c, preview::left(), ui::skin(ui::Look::card, {}, c.ground()));
+    ui::body(c, preview::left(), ui::Look::card);
     ui::label(c, preview::name(), m.name, ui::fit(c, m.name, preview::name().Width()), style::text_strong); // gras s'il tient
     const Rect16 image = preview::image();
     if (c.touches(image)) {
@@ -186,7 +184,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
         ui::value(c, preview::mesh(m.map_offered), { .label = ui::tr(N_("Bed")), .value = ui::tr(m.mesh_reuse ? N_("Mesh ready") : N_("To measure")), .look = ui::Look::raised }, ui::state(m.chrome.focus, P::tag_mesh));
     }
     if (m.map_offered) {
-        ui::button(c, preview::map(m.mesh_offered), { .label = ui::tr(N_("Map colors")) }, ui::state(m.chrome.focus, P::tag_map, m.can_map));
+        ui::button(c, preview::map(m.mesh_offered), ui::tr(N_("Map colors")), ui::Look::raised, ui::state(m.chrome.focus, P::tag_map, m.can_map));
     }
 }
 

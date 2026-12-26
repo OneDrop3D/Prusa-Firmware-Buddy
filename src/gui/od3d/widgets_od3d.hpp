@@ -89,9 +89,10 @@ std::span<char> message_text();
 // ---- Navigation ----
 
 /// Ouvre un écran par-dessus l'écran courant
+void open_screen(ScreenFactory::Creator::Func screen);
 template <class S>
 void open_screen() {
-    Screens::Access()->Open(ScreenFactory::Screen<S>);
+    open_screen(ScreenFactory::Screen<S>);
 }
 
 /// Ouvre une section (onglet) : la pile redevient [accueil, écran]
@@ -224,6 +225,10 @@ struct Temps {
 /// raison d'un bouton éteint (reason), la réponse à un toucher : qui passe devant quoi est écrit dans notice_od3d.hpp
 void show_notice(const string_view_utf8 &text, bool reason = false);
 
+/// MsgBoxWarning(_(msgid), Responses_Ok), MsgBoxInfo(_(msgid), Responses_Ok) en un seul appel
+void warn_box(const char *msgid);
+void info_box(const char *msgid);
+
 /// L'alerte « Impression terminée » ou « arrêtée », oubliée si une autre impression part avant qu'on l'ait vue
 void show_print_end(bool finished);
 
@@ -279,6 +284,7 @@ public:
     /// back_action : action du retour à la place de la fermeture de l'écran (menu_back : un menu, dont la ligne « Retour »
     /// prend le balayage). compact : 31 px et sans retour, pour les écrans de Prusa (machines à états) dont le contenu
     /// commence à 32 px ; ses éléments ont la même hauteur que dans l'en-tête de 40 px
+    Header(window_t *parent, ui::Text title, bool has_back, Action back_action = nullptr, bool compact = false);
     Header(window_t *parent, const string_view_utf8 &title, bool has_back, Action back_action = nullptr, bool compact = false);
     ~Header();
 

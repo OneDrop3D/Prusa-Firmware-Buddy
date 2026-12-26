@@ -44,10 +44,10 @@ private:
     uint8_t shown_serial = 0; ///< op_status::serial() de « Pendant : … » à l'écran
     uint32_t answered_ms = 0; ///< quand la réponse est partie (model.answered)
     std::array<Response, 3> responses {};
-    LoadErrorModel model;
+    LoadErrorModel model {};
 
     Header header; ///< en premier : l'ordre de la molette ; températures en direct, sans bandeau (cet écran le dit)
-    ui::Zone zones[3];
+    ui::Zones<3> zones;
 };
 
 } // namespace od3d

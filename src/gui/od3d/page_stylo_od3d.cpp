@@ -44,6 +44,28 @@ namespace {
     constexpr Rect16 part(Rect16 r, int a, int b, int c, int d) {
         return Rect16::fromLTRB(int16_t(r.Left() + r.Width() * a / 1000), int16_t(r.Top() + r.Height() * b / 1000), int16_t(r.Left() + r.Width() * c / 1000), int16_t(r.Top() + r.Height() * d / 1000));
     }
+    enum class Ink : uint8_t {
+        faint,
+        muted,
+        soft,
+        strong,
+        well,
+        highlight, ///< la couleur donnée à pieces()
+    };
+    /// Une pièce d'un schéma : sa part de r (a, b, c, d), ses coins, sa couleur. En tables : un appel par pièce coûtait 45 octets
+    struct Piece {
+        int16_t a, b, c, d;
+        uint8_t radius;
+        Ink ink;
+    };
+    void pieces(ui::Canvas &c, Rect16 r, std::span<const Piece> list, Color highlight = {}) {
+        const Color inks[] = { style::text_faint, style::text_muted, style::text_soft, style::text_strong, style::thumb_back, highlight };
+        for (const Piece &i : list) {
+            const Rect16 at = part(r, i.a, i.b, i.c, i.d);
+            const Color color = inks[size_t(i.ink)];
+            i.radius ? c.round(at, i.radius, color) : c.fill(at, color);
+        }
+    }
     constexpr int16_t at_x(Rect16 r, int a) {
         return int16_t(r.Left() + r.Width() * a / 1000);
     }
@@ -113,10 +135,16 @@ namespace {
         if (m.pic == M::Pic::sheet) {
             c.border(sheet, 0, hi, style::border_w);
         }
-        c.fill(pl.mm(46.9f, 62, 52.4f, 222), style::text_muted); // barre gauche
-        c.fill(pl.mm(46.9f, 212, 205.9f, 223), style::text_muted); // barre du haut
-        c.fill(pl.mm(200.4f, 62, 205.9f, 222), style::text_muted); // barre droite
-        c.fill(pl.mm(26.9f, 122, 46.9f, 137), style::text_muted); // socle du rond
+        // En dixièmes de mm : barres gauche, du haut et droite, socle du rond
+        static constexpr int16_t bars[][4] = {
+            { 469, 620, 524, 2220 },
+            { 469, 2120, 2059, 2230 },
+            { 2004, 620, 2059, 2220 },
+            { 269, 1220, 469, 1370 },
+        };
+        for (const auto &b : bars) {
+            c.fill(pl.mm(b[0] / 10.f, b[1] / 10.f, b[2] / 10.f, b[3] / 10.f), style::text_muted);
+        }
         const Rect16 pocket = pl.mm(18.9f, 139, 46.9f, 195);
         if (m.pic == M::Pic::pocket) {
             c.fill(pocket, hi, 96);
@@ -154,10 +182,13 @@ namespace {
 
     /// La tête, sa buse et la bague du stylo qu'elle porte, dans r (vues de côté ; l'avant de l'imprimante à droite)
     void head_side(ui::Canvas &c, Rect16 r, Color nozzle) {
-        c.round(part(r, 60, 0, 480, 230), style::radius_small, style::text_faint);
-        c.fill(part(r, 225, 230, 315, 320), nozzle);
-        c.fill(part(r, 250, 320, 290, 370), nozzle);
-        c.fill(part(r, 480, 175, 560, 235), style::text_muted); // le bras
+        static constexpr Piece list[] = {
+            { 60, 0, 480, 230, style::radius_small, Ink::faint },
+            { 225, 230, 315, 320, 0, Ink::highlight }, // la buse
+            { 250, 320, 290, 370, 0, Ink::highlight },
+            { 480, 175, 560, 235, 0, Ink::muted }, // le bras
+        };
+        pieces(c, r, list, nozzle);
         c.border(part(r, 560, 110, 790, 300), style::radius_small, style::text_muted, style::border_w); // la bague
     }
 
@@ -171,8 +202,11 @@ namespace {
         }
         const bool tip_only = m.pic == M::Pic::tip || m.pic == M::Pic::push;
         pen_screw(c, { at_x(r, 790), at_y(r, 205) }, screw_side, tip_only ? style::text_muted : style::accent);
-        c.round(part(r, 615, 20, 735, 770), style::radius_small, style::text_soft); // le stylo
-        c.fill(part(r, 650, 770, 700, 840), tip_only ? highlight(m) : style::text_strong); // sa pointe
+        static constexpr Piece list[] = {
+            { 615, 20, 735, 770, style::radius_small, Ink::soft }, // le stylo
+            { 650, 770, 700, 840, 0, Ink::highlight }, // sa pointe
+        };
+        pieces(c, r, list, tip_only ? highlight(m) : style::text_strong);
         if (m.pic != M::Pic::pen) {
             return;
         }
@@ -188,13 +222,19 @@ namespace {
     /// Calage par gravité : la buse à 20 mm de la tôle, au-dessus de la poche ; le stylo glissé dans la bague touche la tôle,
     /// la vis (accent) se desserre puis se resserre
     void gravity_view(ui::Canvas &c, Rect16 r) {
-        c.fill(part(r, 0, 950, 1000, 1000), style::text_faint); // la tôle, fond de la poche
-        c.fill(part(r, 0, 860, 60, 950), style::text_muted); // les murs de la poche
-        c.fill(part(r, 940, 860, 1000, 950), style::text_muted);
+        static constexpr Piece pocket[] = {
+            { 0, 950, 1000, 1000, 0, Ink::faint }, // la tôle, fond de la poche
+            { 0, 860, 60, 950, 0, Ink::muted }, // les murs de la poche
+            { 940, 860, 1000, 950, 0, Ink::muted },
+        };
+        pieces(c, r, pocket);
         head_side(c, r, style::text_muted);
         pen_screw(c, { at_x(r, 790), at_y(r, 205) }, screw_side, style::accent);
-        c.round(part(r, 615, 140, 735, 880), style::radius_small, style::text_soft); // le stylo, plus bas
-        c.fill(part(r, 650, 880, 700, 950), style::text_strong); // sa pointe sur la tôle
+        static constexpr Piece pen[] = {
+            { 615, 140, 735, 880, style::radius_small, Ink::soft }, // le stylo, plus bas
+            { 650, 880, 700, 950, 0, Ink::strong }, // sa pointe sur la tôle
+        };
+        pieces(c, r, pen);
         const int16_t nozzle = at_y(r, 370), floor = at_y(r, 950), x = at_x(r, 570);
         c.fill(Rect16(at_x(r, 290), nozzle, uint16_t(x - at_x(r, 290)), style::line_w), style::text_muted);
         c.fill(Rect16(int16_t(x - 1), nozzle, style::border_w, uint16_t(floor - nozzle)), style::text_muted);
@@ -204,12 +244,15 @@ namespace {
 
     /// E8 : la pointe au-dessus de la poche, vue de côté ; la plaque (tôle nue) entre les murs
     void plate_view(ui::Canvas &c, Rect16 r) {
-        c.fill(part(r, 0, 880, 1000, 1000), style::text_faint); // la tôle, fond de la poche
-        c.fill(part(r, 40, 700, 140, 880), style::text_muted); // les murs de la poche
-        c.fill(part(r, 860, 700, 960, 880), style::text_muted);
-        c.fill(part(r, 380, 880, 620, 905), style::accent); // là où la pointe doit toucher
-        c.round(part(r, 440, 0, 560, 560), style::radius_small, style::text_soft); // le stylo
-        c.fill(part(r, 475, 560, 525, 640), style::text_strong); // sa pointe
+        static constexpr Piece list[] = {
+            { 0, 880, 1000, 1000, 0, Ink::faint }, // la tôle, fond de la poche
+            { 40, 700, 140, 880, 0, Ink::muted }, // les murs de la poche
+            { 860, 700, 960, 880, 0, Ink::muted },
+            { 380, 880, 620, 905, 0, Ink::highlight }, // là où la pointe doit toucher
+            { 440, 0, 560, 560, style::radius_small, Ink::soft }, // le stylo
+            { 475, 560, 525, 640, 0, Ink::strong }, // sa pointe
+        };
+        pieces(c, r, list, style::accent);
     }
 
     /// Le porte-stylo de près, vu de côté : la tête, la bague, puis la vis, contre la porte fermée (screw_door) ou non. En
@@ -219,11 +262,14 @@ namespace {
         const Rect16 r = holder ? part(in, 180, 0, 1180, 1000) : in; // sans la vis, au milieu
         const Color hi = m.tone == style::Tone::ok ? style::accent : highlight(m); // « Tracé terminé » : la vis reste à retirer
         const Color ring = holder ? hi : style::text_muted;
-        c.round(part(r, 0, 170, 330, 630), style::radius_small, style::text_faint); // la tête
-        c.fill(part(r, 110, 630, 220, 710), style::text_muted); // la buse
-        c.fill(part(r, 140, 710, 190, 770), style::text_muted);
-        c.fill(part(r, 330, 270, 370, 570), ring); // la plaque et le bras du porte-stylo
-        c.fill(part(r, 370, 380, 420, 460), ring);
+        static constexpr Piece list[] = {
+            { 0, 170, 330, 630, style::radius_small, Ink::faint }, // la tête
+            { 110, 630, 220, 710, 0, Ink::muted }, // la buse
+            { 140, 710, 190, 770, 0, Ink::muted },
+            { 330, 270, 370, 570, 0, Ink::highlight }, // la plaque et le bras du porte-stylo
+            { 370, 380, 420, 460, 0, Ink::highlight },
+        };
+        pieces(c, r, list, ring);
         c.border(part(r, 410, 300, 640, 540), style::radius_small, ring, style::gap_s); // la bague
         if (holder) {
             return;
@@ -243,12 +289,15 @@ namespace {
         const Rect16 bay = part(r, 80, 60, 920, 800);
         const Color hi = highlight(m);
         c.round(r, style::radius, style::text_faint); // le caisson
-        c.round(bay, style::ring, style::thumb_back);
-        c.round(part(r, 580, 860, 860, 940), style::ring, style::thumb_back); // son écran
-        c.fill(part(r, 80, 225, 920, 245), style::text_faint); // le rail
-        c.round(part(r, 390, 140, 610, 330), style::ring, style::text_muted); // la tête
-        c.fill(part(r, 460, 330, 540, 380), style::text_muted);
-        c.fill(part(r, 200, 640, 800, 670), style::text_faint); // le plateau
+        static constexpr Piece list[] = {
+            { 80, 60, 920, 800, style::ring, Ink::well }, // dedans : bay
+            { 580, 860, 860, 940, style::ring, Ink::well }, // son écran
+            { 80, 225, 920, 245, 0, Ink::faint }, // le rail
+            { 390, 140, 610, 330, style::ring, Ink::muted }, // la tête
+            { 460, 330, 540, 380, 0, Ink::muted },
+            { 200, 640, 800, 670, 0, Ink::faint }, // le plateau
+        };
+        pieces(c, r, list);
         if (m.pic == M::Pic::moving) {
             for (const int8_t side : { -1, 1 }) {
                 draw_arrow(c, { { at_x(r, 500 + side * 170), at_y(r, 235) }, style::icon, side, 0 }, 0);
@@ -289,7 +338,7 @@ namespace {
         if (m.pic == M::Pic::none || !c.touches(r)) {
             return;
         }
-        ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
+        ui::body(c, r, ui::Look::well);
         const Rect16 in = layout::inset(r, style::pad);
         switch (m.pic) {
         case M::Pic::none:
@@ -374,7 +423,7 @@ namespace {
         if (!c.touches(p::square)) {
             return;
         }
-        ui::body(c, p::square, ui::skin(ui::Look::card, {}, c.ground()));
+        ui::body(c, p::square, ui::Look::card);
         using move::Arrow;
         constexpr Arrow arrows[] = { Arrow::up, Arrow::left, Arrow::right, Arrow::down };
         constexpr const char *labels[] = { "Y+", "X-", "X+", "Y-" };
@@ -505,10 +554,10 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
         static constexpr const char *step_labels[] = { "5 mm", "1 mm", "0.1 mm" };
         for (uint8_t i = 0; i < std::size(step_labels); ++i) {
             const uint8_t tag = uint8_t(M::tag_step0 + i);
-            ui::button(c, p::step(i), { .label = ui::raw(step_labels[i]), .look = i == m.step ? ui::Look::selected : ui::Look::card }, st(tag));
+            ui::button(c, p::step(i), ui::raw(step_labels[i]), i == m.step ? ui::Look::selected : ui::Look::card, st(tag));
         }
     } else if (m.settings) {
-        ui::button(c, p::mode(m), { .label = m.mode }, st(M::tag_mode));
+        ui::button(c, p::mode(m), m.mode, ui::Look::raised, st(M::tag_mode));
         if (m.sensor) {
             sign(c, p::less, false, st(M::tag_less));
             ui::label(c, p::threshold, m.threshold, style::font_body, style::text, Align_t::Center());
@@ -516,8 +565,7 @@ void draw_stylo(ui::Canvas &c, const StyloModel &m) {
         }
     }
     if (const Rect16 card = p::force(m); !m.force.empty() && c.touches(card)) {
-        const ui::Skin skin = ui::skin(ui::Look::card, {}, c.ground());
-        ui::body(c, card, skin);
+        const ui::Skin skin = ui::body(c, card, ui::Look::card);
         const bool by_hand = m.layout != M::Layout::guide;
         ui::value_lines(c, by_hand ? layout::column(card, 2, 0, 0) : card, { .label = ui::tr(N_("Pressure")), .value = m.force }, skin, true);
         if (by_hand) {

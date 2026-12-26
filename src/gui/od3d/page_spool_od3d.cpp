@@ -15,7 +15,7 @@ namespace {
         if (!c.touches(r)) {
             return;
         }
-        ui::body(c, r, ui::skin(ui::Look::card, {}, c.ground()));
+        ui::body(c, r, ui::Look::card);
         const Rect16 group = layout::centered(r, 4 * style::spool_xxl, style::spool_xxl);
         const Rect16 spool = layout::column(group, 3, 0);
         c.spool(point_i16_t { int16_t(spool.Left() + (spool.Width() - style::spool_xxl) / 2), spool.Top() }, m.picture, style::spool_xxl);
@@ -51,7 +51,7 @@ void draw_change_spool(ui::Canvas &c, const ChangeSpoolModel &m) {
     } else {
         for (uint8_t i = 0; i < M::materials; ++i) {
             const uint8_t tag = M::tag_material0 + i;
-            ui::button(c, change_spool::target(tag), { .label = m.material[i], .look = i == m.material_chosen ? ui::Look::selected : ui::Look::card }, st(tag));
+            ui::button(c, change_spool::target(tag), m.material[i], i == m.material_chosen ? ui::Look::selected : ui::Look::card, st(tag));
         }
         for (uint8_t i = 0; i < M::paints; ++i) {
             // Le bouton rond porte l'état (choisie : contour accent) ; la bobine de la couleur, grande, dedans
@@ -69,14 +69,14 @@ void draw_change_spool(ui::Canvas &c, const ChangeSpoolModel &m) {
         ui::label(c, name, m.paint_name, style::font_body, m.paint_chosen >= 0 ? style::text_strong : style::text_soft, Align_t::Center());
         for (uint8_t i = 0; i < M::weights; ++i) {
             const uint8_t tag = M::tag_weight0 + i;
-            ui::button(c, change_spool::target(tag), { .label = m.weight[i], .look = i == m.weight_chosen ? ui::Look::selected : ui::Look::card }, st(tag));
+            ui::button(c, change_spool::target(tag), m.weight[i], i == m.weight_chosen ? ui::Look::selected : ui::Look::card, st(tag));
         }
     }
 
     if (m.partial) {
-        ui::button(c, change_spool::target(M::tag_partial), { .label = ui::tr(N_("Started spool")) }, st(M::tag_partial, m.primary_enabled));
+        ui::button(c, change_spool::target(M::tag_partial), ui::tr(N_("Started spool")), ui::Look::raised, st(M::tag_partial, m.primary_enabled));
     }
-    ui::button(c, change_spool::target(M::tag_cancel, m.partial), { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline }, st(M::tag_cancel));
+    ui::button(c, change_spool::target(M::tag_cancel, m.partial), ui::tr(N_("Cancel")), ui::Look::outline, st(M::tag_cancel));
     // Le MMU attend le filament : une phrase dans un puits, pas un bouton éteint
     ui::button(c, change_spool::target(M::tag_primary, m.partial), { .label = m.primary, .spool = m.step == 3 && m.paint_chosen != -1 ? &m.done : nullptr, .look = m.waiting ? ui::Look::well : ui::Look::primary }, st(M::tag_primary, m.primary_enabled || m.waiting));
 }
@@ -88,13 +88,13 @@ void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {
 
     // La bobine, son reste en grand, la longueur et le remplissage, le nom, « Bientôt vide » : ensemble au milieu de la carte
     if (c.touches(u::card)) {
-        ui::body(c, u::card, ui::skin(ui::Look::card, {}, c.ground()));
+        ui::body(c, u::card, ui::Look::card);
         constexpr int16_t lh = style::line_h(style::font_body), vh = style::line_h(style::font_value), texts = style::spool_hero + style::gap;
         const int16_t h = int16_t(texts + vh + 2 * lh + 2 * style::gap_s + (m.low ? lh + style::gap_s : 0));
         int16_t y = int16_t(u::card.Top() + (u::card.Height() - h) / 2);
         c.spool(point_i16_t { int16_t(u::card.Left() + (u::card.Width() - style::spool_hero) / 2), y }, m.look, style::spool_hero);
         y += texts;
-        const auto line = [&](const ui::Text &t, style::FontRole f, Color fg, int16_t gap) {
+        const auto line = [&](ui::Text t, style::FontRole f, Color fg, int16_t gap) {
             ui::label(c, Rect16(u::card.Left(), y, u::card.Width(), style::line_h(f)), t, f, fg, Align_t::Center());
             y += style::line_h(f) + gap;
         };
@@ -116,7 +116,7 @@ void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {
             ui::state(m.chrome.focus, i, m.enabled[i]), edge);
     }
     centred_text(c, u::note, ui::raw(m.note.data()), style::text_soft); // au milieu, entre les lignes et le bouton
-    ui::button(c, u::full, { .label = ui::tr(N_("Set back to 100%")), .look = ui::Look::outline }, ui::state(m.chrome.focus, M::tag_full, m.enabled[M::tag_full]));
+    ui::button(c, u::full, ui::tr(N_("Set back to 100%")), ui::Look::outline, ui::state(m.chrome.focus, M::tag_full, m.enabled[M::tag_full]));
 }
 
 } // namespace od3d

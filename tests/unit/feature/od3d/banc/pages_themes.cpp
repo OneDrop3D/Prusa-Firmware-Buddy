@@ -253,11 +253,11 @@ void add_tool(Choice &e, const img::Resource *icon, ui::Text title, ui::Text sub
 /// La place d'un titre, tel qu'il est montré (traduit), comme l'écran la compte
 int16_t word_w(const ui::Text &t, bool whole) {
     std::array<char, 64> text {};
-    if (t.kind == ui::Text::Kind::msgid) {
-        ui::translate(t.chars).copyToRAM(text.data(), text.size());
+    if (t.kind() == ui::Text::Kind::msgid) {
+        ui::translate(t.chars()).copyToRAM(text.data(), text.size());
         return themes_word_w(text.data(), whole);
     }
-    return themes_word_w(t.chars ? t.chars : "", whole);
+    return themes_word_w(t.chars() ? t.chars() : "", whole);
 }
 
 /// Les cases d'aperçu, une fois toutes les tuiles posées (la grille dépend de leur nombre)

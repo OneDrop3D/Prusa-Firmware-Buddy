@@ -45,7 +45,7 @@ struct TemperaturesModel {
         bool enabled = true;
     };
 
-    ui::Chrome chrome {}; ///< chrome.focus : l'élément ciblé (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : l'élément ciblé (Tag)
     std::array<Heater, 3> heaters {};
     std::array<Fan, 3> fans {};
     bool idle = true; ///< pas d'impression : Préchauffer et Refroidir actifs

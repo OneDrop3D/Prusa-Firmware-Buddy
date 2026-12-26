@@ -62,8 +62,8 @@ namespace {
 } // namespace
 
 ScreenLoadUnload::ScreenLoadUnload()
-    : header(this, _("Filament"), false)
-    , zones { { this, load_error_button(0, 1), 0 }, { this, load_error_button(1, 2), 1 }, { this, load_error_button(2, 3), 2 } } {
+    : header(this, ui::tr(N_("Filament")), false)
+    , zones(this, [](uint8_t i) { return load_error_button(i, i + 1); }) {
     bounds_ = load_error_area; // la page sous l'en-tête, qui est sa propre fenêtre
     header.set_inert(); // ni bandeau (cet écran nomme l'action échouée), ni températures à ouvrir par-dessus la machine
     SetBackColor(style::screen);
@@ -163,7 +163,7 @@ void ScreenLoadUnload::enter_phase() {
     model.title = title ? ui::tr(title) : ui::tr(N_("Filament"));
     model.text[0] = '\0';
     if (text) {
-        _(text).copyToRAM(model.text); // au-delà de 159 octets : en RAM (Frame::chars)
+        ui::copy_tr(model.text, text); // au-delà de 159 octets : en RAM (Frame::chars)
     }
     model.link[0] = '\0';
     if (code) {
@@ -220,8 +220,7 @@ void ScreenLoadUnload::update_during() {
             sb.append_string(" \xC2\xB7 ");
             sb.append_string_view(_(t));
         }
-        StringViewUtf8Parameters<56> params;
-        _("During: %s").formatted(params, what.data()).copyToRAM(model.during);
+        ui::copy_tr(model.during, N_("During: %s"), what.data());
     }
     if (was != model.during) {
         mark(load_error_area);
@@ -232,7 +231,7 @@ void ScreenLoadUnload::respond(Response response) {
     op_status::respond(response);
     answered_ms = ticks_ms();
     model.answered = true;
-    _(response == Response::Stop ? N_("Stopping...") : N_("Starting...")).copyToRAM(model.during);
+    ui::copy_tr(model.during, response == Response::Stop ? N_("Stopping...") : N_("Starting..."));
     mark(load_error_area);
 }
 
@@ -254,7 +253,7 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
                 // NAV-5 : arrêter l'impression se confirme, « Non » d'office, comme sur l'écran Impression. Pendant la question
                 // la machine continue (op_status la suit) : rien n'est envoyé si ce n'est plus cette erreur
                 const uint16_t asked = std::to_underlying(phase);
-                if (!confirm(_("Stop the print?\nIt cannot be resumed."), style::Tone::danger, ui::tr(N_("Stop the print")), ui::tr(N_("Back")))
+                if (!confirm(N_("Stop the print?\nIt cannot be resumed."), style::Tone::danger, N_("Stop the print"), N_("Back"))
                     || !op_status::now().active || op_status::now().phase != asked || !marlin_client::is_printing()) {
                     return;
                 }

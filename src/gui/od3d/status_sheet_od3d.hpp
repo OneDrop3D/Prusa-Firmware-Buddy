@@ -59,13 +59,13 @@ private:
     /// réponse qui n'est pas « Stop » (NAV-19 : un clic réflexe n'annule pas)
     uint8_t default_button(bool on_cancel) const;
 
-    StatusSheetModel model;
+    StatusSheetModel model {};
     std::array<Response, 3> responses {}; ///< d'une question
     uint8_t serial; ///< op_status::serial() de ce qui est montré
     uint32_t spin_ms = 0;
     uint32_t asked_ms = 0; ///< la question est apparue à la place d'une étape
     uint32_t answered_ms = 0; ///< réponse envoyée, Prusa n'est pas encore passé à la suite ; 0 : aucune
-    ui::Zone zones[3];
+    ui::Zones<3> zones;
 };
 
 namespace operation {

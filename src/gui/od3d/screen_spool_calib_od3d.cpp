@@ -31,7 +31,7 @@ namespace {
     /// « 195° » ; « 180° ou moins » quand le plancher est atteint (on pourrait descendre plus bas)
     void format_temperature(char *buf, size_t size, const calib::Record &r) {
         if (!r.has_min_temperature()) {
-            _("Not measured").copyToRAM(buf, size);
+            ui::copy_tr({ buf, size }, N_("Not measured"));
         } else {
             StringViewUtf8Parameters<4> params;
             ((r.flags & calib::Record::temperature_floor) ? _("%d° or less") : string_view_utf8::MakeCPUFLASH("%d\xC2\xB0")).formatted(params, int(r.min_temperature)).copyToRAM(buf, size);
@@ -159,14 +159,10 @@ void SpoolCalibGraph::unconditionalDraw() {
 // ---- Écran ----
 
 ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot)
-    : ScreenSpoolCalib(slot, std::make_index_sequence<SpoolCalibModel::tag_count>()) {}
-
-template <size_t... I>
-ScreenSpoolCalib::ScreenSpoolCalib(uint8_t slot, std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<SpoolCalibModel, draw_spool_calib>, &model, &model.chrome, style::page_area)
     , slot(slot)
     , header(this, _("Slot %d \xC2\xB7 Min. temp").formatted(title_params, slot + 1), true)
-    , zones { ui::Zone(this, spool_calib_page::button(I), I)... }
+    , zones(this, spool_calib_page::button)
     , graph(this, spool_calib_page::curve, slot)
     , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient (l'écran du PA, la pastille, l'assistant)
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
@@ -205,7 +201,7 @@ void ScreenSpoolCalib::show_values() {
     if (has) {
         const float x_first = run.point[0].x, x_last = run.point[run.points - 1].x;
         StringViewUtf8Parameters<8> range;
-        _("%d to %d°").formatted(range, int(std::lround(x_first)), int(std::lround(x_last))).copyToRAM(model.range);
+        ui::copy_tr(model.range, N_("%d to %d°"), int(std::lround(x_first)), int(std::lround(x_last)));
     }
     graph.set_visible(has);
     graph.Invalidate();
@@ -338,11 +334,11 @@ void ScreenSpoolCalib::measure() {
         return;
     }
     if (!loaded(slot)) {
-        MsgBoxWarning(_("Load this spool into the nozzle to measure it."), Responses_Ok);
+        warn_box(N_("Load this spool into the nozzle to measure it."));
         return;
     }
     const string_view_utf8 question = _("Start the measurement?\nThe sheet must be clean and the front of the bed free. The bed heats up, its front is measured, then lines are printed while the nozzle cools down step by step (8 to 12 min).");
-    if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now")))) {
+    if (!confirm_composed(question, style::Tone::neutral, N_("Start"), N_("Not now"))) {
         return;
     }
     if (measure_running()) {
@@ -381,7 +377,7 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
             break;
         case Tag::tag_second:
             // L'effacement se confirme
-            if (confirm(_("Forget the min. temperature?\nThe one measured for this spool will be lost."), style::Tone::danger, ui::tr(N_("Forget")), ui::tr(N_("Keep")))) {
+            if (confirm(N_("Forget the min. temperature?\nThe one measured for this spool will be lost."), style::Tone::danger, N_("Forget"), N_("Keep"))) {
                 calib::clear(slot);
                 show_values();
             }

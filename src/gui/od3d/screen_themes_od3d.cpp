@@ -327,7 +327,7 @@ namespace {
     ui::Text category_line(ThemeTileInfo &info) {
         if (info.current) {
             const ui::Text now = info.kind == Kind::builtin ? theme_title(info_of(current_builtin())) : ui::raw(theme::now().name);
-            if (strcmp(now.chars, category_title(info).chars) != 0) { // « Classique » s'écrivait deux fois
+            if (strcmp(now.chars(), category_title(info).chars()) != 0) { // « Classique » s'écrivait deux fois
                 return now;
             }
         }
@@ -342,12 +342,12 @@ namespace {
     }
 
     /// La place d'un nom tel qu'il est montré (traduit)
-    int16_t shown_word_w(const ui::Text &t, bool whole) {
-        if (t.kind != ui::Text::Kind::msgid) {
-            return themes_word_w(t.chars ? t.chars : "", whole);
+    int16_t shown_word_w(ui::Text t, bool whole) {
+        if (t.kind() != ui::Text::Kind::msgid) {
+            return themes_word_w(t.chars() ? t.chars() : "", whole);
         }
         std::array<char, 64> text;
-        _(t.chars).copyToRAM(text.data(), text.size());
+        ui::copy_tr(text, t.chars());
         return themes_word_w(text.data(), whole);
     }
 
@@ -389,7 +389,7 @@ namespace {
 
     /// L'importation se fait dans la tâche de l'interface : l'écran le dit avant de se figer (audit du 22/12, n° 151)
     bool import_wanted() {
-        return confirm(_("Import from the USB drive?\nThis can take a minute: the screen does not move meanwhile."), style::Tone::neutral, ui::tr(N_("Import")), ui::tr(N_("Not now")));
+        return confirm(N_("Import from the USB drive?\nThis can take a minute: the screen does not move meanwhile."), style::Tone::neutral, N_("Import"), N_("Not now"));
     }
 
     /// Copie le fichier de la clé dans la flash externe, puis le range ; rend l'erreur
@@ -434,10 +434,10 @@ namespace {
     /// Un échec a son son et sa boîte d'avertissement, comme l'image de démarrage (audit du 22/12, n° 157)
     void show_result(tp::Error e) {
         if (e == tp::Error::ok) {
-            MsgBoxInfo(_(tp::message(e)), Responses_Ok);
+            info_box(tp::message(e));
         } else {
             ui_sounds::play(ui_sounds::Cue::error);
-            MsgBoxWarning(_(tp::message(e)), Responses_Ok);
+            warn_box(tp::message(e));
         }
     }
 
@@ -638,34 +638,29 @@ namespace {
 } // namespace
 
 ScreenThemeCategories::ScreenThemeCategories()
-    : ScreenThemeCategories(std::make_index_sequence<max_tiles>()) {}
-
-template <size_t... I>
-ScreenThemeCategories::ScreenThemeCategories(std::index_sequence<I...>)
     : ui::PageScreen(true, draw_theme_page, &view, &model.chrome, style::page_area)
     , changes(tp::changes)
     , plan(plan_categories())
     , model(model_of(plan, false))
     , view(plan, model, false)
-    , header(this, _("Theme"), true)
-    , zones { ui::Zone(this, themes_tile(I, model.count), I)... }
+    , header(this, ui::tr(N_("Theme")), true)
+    , zones(this, [this](uint8_t i) { return themes_tile(i, model.count); })
     , tabs(this, section_tab()) {
     show_tiles(model, zones);
     lock_import(model, plan, zones);
 }
 
 ScreenThemeList::ScreenThemeList()
-    : ScreenThemeList(std::make_index_sequence<max_tiles>()) {}
-
-template <size_t... I>
-ScreenThemeList::ScreenThemeList(std::index_sequence<I...>)
     : ui::PageScreen(true, draw_theme_page, &view, &model.chrome, style::page_area)
     , changes(tp::changes)
     , plan(plan_list())
     , model(model_of(plan, true))
     , view(plan, model, true)
-    , header(this, chosen.kind == Kind::import ? _("Import from USB") : chosen.kind == Kind::builtin ? _(categories[size_t(chosen.category)].name) : chosen.name[0] ? string_view_utf8::MakeRAM(chosen.name.data()) : _("My themes"), true)
-    , zones { ui::Zone(this, themes_tile(I, model.count), I)... }
+    , header(this, chosen.kind == Kind::import ? _("Import from USB") : chosen.kind == Kind::builtin ? _(categories[size_t(chosen.category)].name)
+              : chosen.name[0]                                                                       ? string_view_utf8::MakeRAM(chosen.name.data())
+                                                                                                     : _("My themes"),
+          true)
+    , zones(this, [this](uint8_t i) { return themes_tile(i, model.count); })
     , tabs(this, section_tab()) {
     show_tiles(model, zones);
     lock_import(model, plan, zones);
@@ -715,7 +710,7 @@ void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, voi
         ThemeTilePlan files;
         plan_files(files);
         if (!files.n) { // pas de dossier, ou aucun .od3t dedans (audit du 22/12, n° 150)
-            MsgBoxInfo(_("Put .od3t theme files in the OD3D_THEMES folder of the USB drive."), Responses_Ok);
+            info_box(N_("Put .od3t theme files in the OD3D_THEMES folder of the USB drive."));
             return;
         }
     }
@@ -753,8 +748,8 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
         } else if (info.slot == kept_slot()) {
             // Comme le réseau : pas le thème en place pendant une impression ; la raison, pas « un autre thème
             // s'enregistre » (audit du 22/12, n° 63). L'importation, elle, est éteinte (n° 61)
-            MsgBoxInfo(_("Not while printing."), Responses_Ok);
-        } else if (confirm(_("Delete this theme from the printer?"), style::Tone::danger, ui::tr(N_("Delete the theme")), ui::tr(N_("Keep the theme")))) {
+            info_box(N_("Not while printing."));
+        } else if (confirm(N_("Delete this theme from the printer?"), style::Tone::danger, N_("Delete the theme"), N_("Keep the theme"))) {
             // Classique d'abord : le fichier n'est plus lu quand il est retiré. Puis retour aux catégories, reconstruites
             // (dans le nouveau thème) : pas de recreate_current() puis close_screen()
             od3d_store().od3d_theme.set(uint8_t(theme::Id::classic));
@@ -824,7 +819,7 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
 // ---- Élément de menu ----
 
 MI_THEME::MI_THEME()
-    : IWindowMenuItem(_("Theme"), nullptr, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Theme"), nullptr) {}
 
 void MI_THEME::click(IWindowMenu &) {
     open_screen<ScreenThemeCategories>();

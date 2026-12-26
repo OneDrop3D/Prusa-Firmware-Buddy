@@ -177,7 +177,7 @@ void ExpansionChart::unconditionalDraw() {
 
 ScreenNozzleExpansion::ScreenNozzleExpansion()
     : ui::PageScreen(true, ui::paint<ExpansionModel, draw_expansion>, &model, &model.chrome, style::page_area)
-    , header(this, _("Nozzle expansion"), true)
+    , header(this, ui::tr(N_("Nozzle expansion")), true)
     , action(this, foot_button(0, 0b101), tag_foot)
     , prusa_button(this, foot_button(2, 0b101), tag_foot + 2)
     , chart(this, expansion_chart())
@@ -203,7 +203,7 @@ void ScreenNozzleExpansion::show_values() {
     const bool measured = p.line.valid;
     const float slope = measured ? p.line.slope : comp::slope_mm_per_c();
     const bool prusa_in_use = !measured && slope == comp::prusa_slope_mm_per_c;
-    (measured ? _("Measured") : (prusa_in_use ? _("Prusa value") : _("Saved"))).copyToRAM(title_buf.data(), title_buf.size());
+    ui::copy_tr(title_buf, measured ? N_("Measured") : (prusa_in_use ? N_("Prusa value") : N_("Saved")));
     snprintf(slope_buf.data(), slope_buf.size(), "%.3f \xC2\xB5m/\xC2\xB0""C", static_cast<double>(slope * 1000.f));
     model.slope.tone = rejected(s) && m.done == ne::stages ? style::Tone::warning : style::Tone::neutral;
     // La valeur de Prusa seule en service : ni elle une 2e fois, ni son écart avec elle-même
@@ -212,7 +212,8 @@ void ScreenNozzleExpansion::show_values() {
     if (!prusa_in_use) {
         snprintf(prusa_buf.data(), prusa_buf.size(), "Prusa %.3f \xC2\xB5m/\xC2\xB0""C", static_cast<double>(comp::prusa_slope_mm_per_c * 1000.f));
         // CALIB-22 : 17 caractères dans le panneau
-        _("250\xC2\xB0""C: %+.1f \xC2\xB5m").copyToRAM(format, sizeof(format));
+        ui::copy_tr(format, N_("250\xC2\xB0"
+                               "C: %+.1f \xC2\xB5m"));
         snprintf(at_250_buf.data(), at_250_buf.size(), format, static_cast<double>(delta_um(slope)));
     }
 
@@ -220,7 +221,7 @@ void ScreenNozzleExpansion::show_values() {
     if (p.n == ne::stages && std::isfinite(m.outcome.hysteresis_mm)) {
         // Refusée pour la dispersion : celle-ci ; sinon l'écart entre l'aller et le retour
         const bool spread = s == ne::Status::spread;
-        (spread ? _("Spread %.1f \xC2\xB5m") : _("Up/back %.1f \xC2\xB5m")).copyToRAM(format, sizeof(format)); // CALIB-22 : 17 caractères
+        ui::copy_tr(format, spread ? N_("Spread %.1f \xC2\xB5m") : N_("Up/back %.1f \xC2\xB5m")); // CALIB-22 : 17 caractères
         snprintf(spread_buf.data(), spread_buf.size(), format, static_cast<double>((spread ? m.outcome.spread_mm : m.outcome.hysteresis_mm) * 1000.f));
     }
     mark(expansion_panel());
@@ -337,9 +338,9 @@ void ScreenNozzleExpansion::start() {
     if (!may_start_measure()) {
         return;
     }
-    if (!confirm(comp::is_enabled() ? _("Start the measurement?\nUnload the filament and clear the bed first. The nozzle touches the bed center, up to 260°C (about 10 min).")
-                                    : _("Start the measurement?\n\"Nozzle expansion\" is off: Z will not follow the result. Unload the filament and clear the bed first. Up to 260°C, about 10 min."),
-            style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now")))) {
+    if (!confirm(comp::is_enabled() ? N_("Start the measurement?\nUnload the filament and clear the bed first. The nozzle touches the bed center, up to 260°C (about 10 min).")
+                                    : N_("Start the measurement?\n\"Nozzle expansion\" is off: Z will not follow the result. Unload the filament and clear the bed first. Up to 260°C, about 10 min."),
+            style::Tone::neutral, N_("Start"), N_("Not now"))) {
         return;
     }
     const uint16_t before = ne::run_count();
@@ -368,7 +369,7 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
             }
         } else if (tag == tag_foot + 2) {
             // CALIB-25 : la mesure (~10 min) et le maillage gardé sont perdus : la question d'abord, « Non » d'office
-            if (confirm(_("Go back to Prusa's value?\nThe measured expansion and the saved bed measurement will be lost."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement")))) {
+            if (confirm(N_("Go back to Prusa's value?\nThe measured expansion and the saved bed measurement will be lost."), style::Tone::danger, N_("Prusa value"), N_("Keep the measurement"))) {
                 gui_try_gcode_with_msg("M2003 R");
             }
         }
@@ -385,7 +386,7 @@ void ScreenNozzleExpansion::windowEvent(window_t *sender, GUI_event_t event, voi
 // ---- Réglages › Fonctions OneDrop3D › Température de la buse ----
 
 MI_NOZZLE_EXPANSION::MI_NOZZLE_EXPANSION()
-    : IWindowMenuItem(_("Measure the expansion\nProbes the bed from 170 to 260°C"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    : MenuLink(N_("Measure the expansion\nProbes the bed from 170 to 260°C"), &img::wizard_16x16) {
     reread_slope(); // cette ligne est construite à l'ouverture de la page « Température de la buse »
 }
 

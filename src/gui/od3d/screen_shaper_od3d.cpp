@@ -35,7 +35,7 @@ namespace {
 
 ScreenShaper::ScreenShaper()
     : ui::PageScreen(true, ui::paint<DampingModel, draw_damping>, &model, &model.chrome, style::page_area)
-    , header(this, _("Input Shaper"), true)
+    , header(this, ui::tr(N_("Input Shaper")), true)
     , action(this, foot_button(0, 0b101), tag_foot)
     , close(this, foot_button(2, 0b101), tag_foot + 2)
     , curves(this, damping_curves(), curve_of)
@@ -83,7 +83,7 @@ void ScreenShaper::update() {
         sub_buf[a][0] = '\0';
         if (!running && before[2 * a + 1] != no_value) {
             char word[12];
-            _("before").copyToRAM(word, sizeof(word));
+            ui::copy_tr(word, N_("before"));
             snprintf(sub_buf[a].data(), sub_buf[a].size(), "%s %s %.1f Hz", word, input_shaper::to_string(input_shaper::Type(before[2 * a])), before[2 * a + 1] / 10.0);
         }
         model.measured[a] = shaper_curve::axes[a].count > 0;

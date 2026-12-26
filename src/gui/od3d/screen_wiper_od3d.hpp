@@ -14,7 +14,7 @@
 
 namespace od3d {
 
-class MI_WIPER final : public IWindowMenuItem {
+class MI_WIPER final : public MenuLink {
 public:
     MI_WIPER();
     void click(IWindowMenu &) override;
@@ -47,14 +47,14 @@ protected:
     bool on_item_selected(const OnItemSelectedArgs &args) override;
 };
 
-class MI_WIPER_MOVE final : public IWindowMenuItem {
+class MI_WIPER_MOVE final : public MenuLink {
 public:
     MI_WIPER_MOVE();
     void click(IWindowMenu &) override;
 };
 
 /// Moteurs X et Y coupés, la tête poussée à la main, puis sa place mesurée
-class MI_WIPER_HAND final : public IWindowMenuItem {
+class MI_WIPER_HAND final : public MenuLink {
 public:
     MI_WIPER_HAND();
     void click(IWindowMenu &) override;
@@ -81,7 +81,7 @@ public:
         : MI_WIPER_VALUE(which_) {}
 };
 
-class MI_WIPER_ROWS_CLEAR final : public IWindowMenuItem {
+class MI_WIPER_ROWS_CLEAR final : public MenuLink {
 public:
     MI_WIPER_ROWS_CLEAR();
     void click(IWindowMenu &) override;
@@ -99,7 +99,7 @@ public:
     void OnClick() override;
 };
 
-class MI_WIPER_TEST final : public IWindowMenuItem {
+class MI_WIPER_TEST final : public MenuLink {
 public:
     MI_WIPER_TEST();
     void click(IWindowMenu &) override;

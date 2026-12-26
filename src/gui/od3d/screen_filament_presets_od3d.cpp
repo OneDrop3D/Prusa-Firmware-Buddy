@@ -77,7 +77,7 @@ namespace {
     /// « 20 °C », ou « Aucun » (chambre sans valeur)
     void format_value(std::span<char> buf, int16_t v) {
         if (v == fp::none) {
-            _("None").copyToRAM(buf.data(), buf.size());
+            ui::copy_tr(buf, N_("None"));
         } else {
             snprintf(buf.data(), buf.size(), "%d °C", v);
         }
@@ -144,7 +144,7 @@ namespace {
 // ---- Filaments ----
 
 MI_FILAMENT_PRESETS::MI_FILAMENT_PRESETS()
-    : IWindowMenuItem(_("Filaments\nTemperatures of PLA, PETG... editable"), &img::spool_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Filaments\nTemperatures of PLA, PETG... editable"), &img::spool_16x16) {}
 
 void MI_FILAMENT_PRESETS::click(IWindowMenu &) {
     open_screen<ScreenFilamentPresets>();
@@ -163,31 +163,29 @@ MI_PRESET::MI_PRESET(uint8_t list_index)
     char changed[24] = "";
     if (override_of(t).any() || any_priority(t)) {
         strcpy(changed, " \xC2\xB7 ");
-        _("modified").copyToRAM(changed + strlen(changed), sizeof(changed) - strlen(changed));
+        ui::copy_tr({ changed + strlen(changed), sizeof(changed) - strlen(changed) }, N_("modified"));
     }
     char chamber[32] = "";
     if (p.chamber_target_temperature.has_value()) {
-        StringViewUtf8Parameters<8> params;
         strcpy(chamber, " \xC2\xB7 ");
-        _("chamber %d°").formatted(params, int(*p.chamber_target_temperature)).copyToRAM(chamber + strlen(chamber), sizeof(chamber) - strlen(chamber));
+        ui::copy_tr({ chamber + strlen(chamber), sizeof(chamber) - strlen(chamber) }, N_("chamber %d°"), int(*p.chamber_target_temperature));
     }
     char heat[40];
-    StringViewUtf8Parameters<12> params;
-    _("Nozzle %d° · bed %d°").formatted(params, int(p.nozzle_temperature), int(p.heatbed_temperature)).copyToRAM(heat);
+    ui::copy_tr(heat, N_("Nozzle %d° · bed %d°"), int(p.nozzle_temperature), int(p.heatbed_temperature));
     snprintf(label.data(), label.size(), "%s%s\n%s%s", p.name.data(), changed, heat, chamber);
     SetLabel(string_view_utf8::MakeRAM(label.data()));
 }
 
 void MI_PRESET::click(IWindowMenu &) {
     current = preset_filament_types[list_index];
-    _("Filament").copyToRAM(current_title.data(), current_title.size());
+    ui::copy_tr(current_title, N_("Filament"));
     const size_t len = strlen(current_title.data());
     snprintf(current_title.data() + len, current_title.size() - len, " %s", preset_filament_parameters(current).name.data());
     open_screen<ScreenFilamentPreset>();
 }
 
 MI_USER_FILAMENTS::MI_USER_FILAMENTS()
-    : IWindowMenuItem(_("My filaments\nYour own, order and visibility (Prusa)"), &img::user_filament_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("My filaments\nYour own, order and visibility (Prusa)"), &img::user_filament_16x16) {}
 
 void MI_USER_FILAMENTS::click(IWindowMenu &) {
     open_screen<ScreenFilamentManagement>();
@@ -229,11 +227,11 @@ void MI_PRESET_FIELD::update_label() {
     noted = differs();
     if (noted) {
         char changed[16], prusa[12];
-        _("modified").copyToRAM(changed, sizeof(changed));
+        ui::copy_tr(changed, N_("modified"));
         format_value(prusa, prusa_values()[field]);
         snprintf(note, sizeof(note), "%s \xC2\xB7 Prusa %s", changed, prusa);
     } else {
-        _("Prusa value").copyToRAM(note, sizeof(note));
+        ui::copy_tr(note, N_("Prusa value"));
     }
     snprintf(label.data(), label.size(), "%s\n%s", name, note);
     SetLabel(string_view_utf8::MakeRAM(label.data()));
@@ -283,7 +281,7 @@ void MI_PRESET_PRIORITY::Loop() {
 }
 
 MI_PRESET_RESTORE::MI_PRESET_RESTORE()
-    : IWindowMenuItem(_("Restore Prusa value\nOne value or the whole preset"), &img::arrow_left_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    : MenuLink(N_("Restore Prusa value\nOne value or the whole preset"), &img::arrow_left_16x16) {
     set_enabled(modified());
 }
 
@@ -333,7 +331,7 @@ void MI_PRESET_RESET::Loop() {
 }
 
 void MI_PRESET_RESET::click(IWindowMenu &) {
-    if (field == fp::field_count && !confirm(_("Reset the whole preset to the Prusa values? Your values are lost."), style::Tone::danger, ui::tr(N_("Reset all")), ui::tr(N_("Keep mine")))) {
+    if (field == fp::field_count && !confirm(N_("Reset the whole preset to the Prusa values? Your values are lost."), style::Tone::danger, N_("Reset all"), N_("Keep mine"))) {
         return;
     }
     set_override(current, field == fp::field_count ? fp::Override {} : fp::without(override_of(current), fp::Field(field)));

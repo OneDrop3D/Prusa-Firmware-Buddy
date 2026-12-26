@@ -66,7 +66,7 @@ namespace {
 } // namespace
 
 MI_COLLISION::MI_COLLISION()
-    : IWindowMenuItem(_("Collision guard\nRepeated hits at the same spot"), &img::nozzle_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Collision guard\nRepeated hits at the same spot"), &img::nozzle_16x16) {}
 
 void MI_COLLISION::click(IWindowMenu &) {
     open_screen<ScreenCollision>();
@@ -114,7 +114,7 @@ MI_COLLISION_LAST::MI_COLLISION_LAST()
 }
 
 MI_COLLISION_TEST::MI_COLLISION_TEST()
-    : IWindowMenuItem(_("Hit test, cold nozzle\nTap under the nozzle a few times"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("Hit test, cold nozzle\nTap under the nozzle a few times"), &img::selftest_16x16, expands_t::no) {}
 
 bool start_collision_test() {
     if (!may_start_measure(max_test_nozzle_c)) {
@@ -138,7 +138,7 @@ ScreenCollision::ScreenCollision()
 
 ScreenCollisionTest::ScreenCollisionTest()
     : ui::PageScreen(true, ui::paint<HitModel, draw_hit>, &model, &model.chrome, style::page_area)
-    , header(this, _("Hit test"), true)
+    , header(this, ui::tr(N_("Hit test")), true)
     , again(this, foot_button(0, 0b001), tag_foot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant l'essai
@@ -154,8 +154,7 @@ ScreenCollisionTest::ScreenCollisionTest()
         { .label = ui::tr(N_("Time left")), .value = ui::raw(time_text.data()), .big = true },
     } };
     // Le seuil d'un choc, sous la force : ce qu'il faut dépasser (sensibilité choisie)
-    StringViewUtf8Parameters<8> params;
-    _("needs %d g").formatted(params, int(co::test_status().threshold_g)).copyToRAM(threshold_text.data(), threshold_text.size());
+    ui::copy_tr(threshold_text, N_("needs %d g"), int(co::test_status().threshold_g));
     update();
     if (again.IsEnabled()) {
         again.SetFocus(); // essai déjà fini (rouvert par la pastille) : « Démarrer » sous la molette

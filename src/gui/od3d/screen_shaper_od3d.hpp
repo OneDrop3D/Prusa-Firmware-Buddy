@@ -22,7 +22,7 @@ private:
 
     // Ordre de construction = ordre de la molette
     Header header;
-    DampingModel model;
+    DampingModel model {};
     ui::Zone action; ///< « Annuler » pendant la mesure de la série (CAL-10)
     ui::Zone close;
     DampingCurves curves;

@@ -279,7 +279,7 @@ void ScreenPa::show_values() {
     if (rec.has_k()) {
         format_k(k_text.data(), k_text.size(), rec.k_e4);
     } else {
-        (to_measure ? _("To measure") : _("Not measured")).copyToRAM(k_text.data(), k_text.size());
+        ui::copy_tr(k_text, to_measure ? N_("To measure") : N_("Not measured"));
     }
     model.value.tone = to_measure ? style::Tone::warning : style::Tone::neutral;
     model.lit = rec.has_k() || to_measure;
@@ -291,7 +291,7 @@ void ScreenPa::show_values() {
     atelier::spool_name(spool_text, FilamentType::for_tool(VirtualToolIndex::from_raw(slot)));
     alert_text[0] = '\0';
     if (rec.has_k() && !rec.applies()) {
-        _("Slicer PA used").copyToRAM(alert_text.data(), alert_text.size()); // M-10 : un K trop peu sûr compte comme mesuré, mais celui du trancheur sert
+        ui::copy_tr(alert_text, N_("Slicer PA used")); // M-10 : un K trop peu sûr compte comme mesuré, mais celui du trancheur sert
     }
 
     // La courbe de force et les trois K, dans l'ordre de lecture : bas, meilleur, haut
@@ -307,7 +307,7 @@ void ScreenPa::show_values() {
     }
     const size_t n = strlen(legend_text[1].data());
     legend_text[1][n] = ' ';
-    _("best value").copyToRAM(legend_text[1].data() + n + 1, legend_text[1].size() - n - 1);
+    ui::copy_tr({ legend_text[1].data() + n + 1, legend_text[1].size() - n - 1 }, N_("best value"));
     graph.set_visible(model.curve);
     graph.Invalidate();
     mark(pa_panel());
@@ -351,9 +351,8 @@ void ScreenPa::show_note() {
         // Mesuré n'est pas utilisé (M-10) : l'un des trois, puis le K
         const bool sure = pa::record(slot).applies();
         std::array<char, 64> verdict;
-        (!sure ? _("Unsure: not used. Pick a line.") : !pa::printer_wins() ? _("Good, but not used: Printer PA is off.")
-                                                                           : _("Good: used for the next prints."))
-            .copyToRAM(verdict.data(), verdict.size());
+        ui::copy_tr(verdict, !sure ? N_("Unsure: not used. Pick a line.") : !pa::printer_wins() ? N_("Good, but not used: Printer PA is off.")
+                                                                                                : N_("Good: used for the next prints."));
         tone = sure && pa::printer_wins() ? style::Tone::ok : style::Tone::warning;
         text = (shown.csv ? _("%s\nK = %s. Curves on the USB drive.") : string_view_utf8::MakeCPUFLASH("%s\nK = %s")).formatted(params, verdict.data(), k);
     } else if (mine && shown.phase == pa::Phase::failed && shown.error != pa::Error::not_loaded) {
@@ -432,7 +431,7 @@ void ScreenPa::measure() {
         return;
     }
     if (!reachable(slot)) {
-        MsgBoxWarning(_("Load this spool into the nozzle to measure it."), Responses_Ok);
+        warn_box(N_("Load this spool into the nozzle to measure it."));
         return;
     }
     const bool large = pa::large_pattern();
@@ -441,7 +440,7 @@ void ScreenPa::measure() {
                  : _("Start the measurement?\nThe sheet must be clean and the front of the bed free. The bed heats up, its front is measured, then 4 to 8 test lines are printed there (4 to 6 min)."))
         : (large ? _("Start the measurement?\nThe sheet must be clean and the front of the bed free. The spool is loaded, the bed heats up, its front is measured, then one test line per K is printed there (8 to 12 min).")
                  : _("Start the measurement?\nThe sheet must be clean and the front of the bed free. The spool is loaded, the bed heats up, its front is measured, then 4 to 8 test lines are printed there (6 to 8 min)."));
-    if (!confirm(question, style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now")))) {
+    if (!confirm_composed(question, style::Tone::neutral, N_("Start"), N_("Not now"))) {
         return;
     }
     char gcode[24];
@@ -497,7 +496,7 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             break;
         case tag_foot + 2:
             // L'effacement se confirme (retour du 23/11 : un K mesuré perdu)
-            if (confirm(_("Forget the measured PA of this spool?"), style::Tone::danger, ui::tr(N_("Forget")), ui::tr(N_("Keep")))) {
+            if (confirm(N_("Forget the measured PA of this spool?"), style::Tone::danger, N_("Forget"), N_("Keep"))) {
                 pa::clear(slot);
                 show_values();
                 show_toggles();
@@ -521,14 +520,10 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
 // ---- Meilleure ligne ----
 
 ScreenPaLines::ScreenPaLines(uint8_t slot)
-    : ScreenPaLines(slot, std::make_index_sequence<PaLinesModel::max_lines>()) {}
-
-template <size_t... I>
-ScreenPaLines::ScreenPaLines(uint8_t slot, std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<PaLinesModel, draw_pa_lines>, &model, &model.chrome, style::page_area)
     , slot(slot)
     , header(this, _("Slot %d · Best line").formatted(title_params, slot + 1), true)
-    , zones { ui::Zone(this, pa_line(I), uint8_t(tag_body + I))... }
+    , zones(this, pa_line, [](uint8_t i) { return tag_body + i; })
     , tabs(this, section_tab()) {
     static_assert(pa::max_lines <= PaLinesModel::max_lines, "une cible par ligne");
     (pa::last_run().compact ? _("Line 1 is at the front; lines follow the test order, not K (see each button). Pick the line with the most even width.")
@@ -570,7 +565,7 @@ void ScreenPaLines::choose(uint8_t index) {
     char k[12];
     format_k(k, sizeof(k), pa::k_to_e4(run.k[index]));
     StringViewUtf8Parameters<16> params;
-    if (!confirm(_("Save line %d?\nK = %s for this spool.").formatted(params, int(index + 1), k), style::Tone::neutral, ui::tr(N_("Save")), ui::tr(N_("Cancel")))) {
+    if (!confirm_composed(_("Save line %d?\nK = %s for this spool.").formatted(params, int(index + 1), k), style::Tone::neutral, N_("Save"), N_("Cancel"))) {
         return;
     }
     if (pa::choose_line(slot, index)) {

@@ -98,7 +98,7 @@ string_view_utf8 MI_SPEED_LIMITS::build_item_text(int index, StringViewUtf8Param
 
 bool MI_SPEED_LIMITS::on_item_selected(const OnItemSelectedArgs &args) {
     const auto level = speed_limits::level_of(uint8_t(args.new_index));
-    if (level == speed_limits::Level::full && !confirm(_("Unlock the speed?\nUp to 600 mm/s and 25000 mm/s\xC2\xB2: the motors may slip and shift the print. Stay close."), style::Tone::warning, ui::tr(N_("Unlock speed")), ui::tr(N_("Keep the limit")))) {
+    if (level == speed_limits::Level::full && !confirm(N_("Unlock the speed?\nUp to 600 mm/s and 25000 mm/s\xC2\xB2: the motors may slip and shift the print. Stay close."), style::Tone::warning, N_("Unlock speed"), N_("Keep the limit"))) {
         return false;
     }
     speed_limits::set_level(level);
@@ -189,7 +189,7 @@ void ScreenSetSound::windowEvent(window_t *sender, GUI_event_t event, void *para
 }
 
 MI_DIAGNOSTICS::MI_DIAGNOSTICS()
-    : IWindowMenuItem(_("Diagnostics\nLogs, crash dump, metrics (support)"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Diagnostics\nLogs, crash dump, metrics (support)"), &img::selftest_16x16) {}
 
 void MI_DIAGNOSTICS::click(IWindowMenu &) {
     open_screen<ScreenDiagnostics>();
@@ -301,8 +301,7 @@ namespace {
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
             const uint32_t mask = calib_registry::proposed(calib_assistant::context(), calib_assistant::records()) & calib_registry::essential_mask();
             if (const int n = std::popcount(mask)) {
-                StringViewUtf8Parameters<4> params;
-                _("%d to do").formatted(params, n).copyToRAM(buffer.data(), buffer.size());
+                ui::copy_tr(buffer, N_("%d to do"), n);
                 text::ellipsize(buffer, state_w);
                 return style::Tone::warning;
             }
@@ -347,7 +346,7 @@ namespace {
             return style::Tone::neutral;
         case State::update: {
             if (to_install(update::status().state)) {
-                _("To install").copyToRAM(buffer.data(), buffer.size());
+                ui::copy_tr(buffer, N_("To install"));
                 text::ellipsize(buffer, state_w);
                 return style::Tone::warning;
             }
@@ -367,13 +366,9 @@ size_t ScreenSettings::block_count() {
 }
 
 ScreenSettings::ScreenSettings()
-    : ScreenSettings(std::make_index_sequence<SettingsModel::max_blocks>()) {}
-
-template <size_t... I>
-ScreenSettings::ScreenSettings(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<SettingsModel, draw_settings>, &model, &model.chrome, style::page_area)
-    , header(this, _("Settings"), true)
-    , zones { ui::Zone(this, settings_block(I), I)... }
+    , header(this, ui::tr(N_("Settings")), true)
+    , zones(this, settings_block)
     , tabs(this, TabBar::Tab::settings) {
     model.count = uint8_t(block_count());
     for (size_t i = 0; i < SettingsModel::max_blocks; ++i) {

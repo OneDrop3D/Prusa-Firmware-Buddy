@@ -66,7 +66,7 @@ private:
     uint8_t slot;
     StringViewUtf8Parameters<4> title_params; ///< avant l'en-tête, qui garde le titre formaté
     Header header;
-    PaModel model;
+    PaModel model {};
     ui::Zone wins; ///< « PA de l'imprimante » : le réglage général
     ui::Zone pattern; ///< « Essai court » / « Essai long » : motif de la mesure en un clic
     ui::Zone lines; ///< « Choisir la ligne » : choix à l'œil sur le dernier motif imprimé
@@ -101,16 +101,13 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    ScreenPaLines(uint8_t slot, std::index_sequence<I...>);
-
     void choose(uint8_t index);
 
     uint8_t slot;
     StringViewUtf8Parameters<4> title_params;
     Header header;
-    PaLinesModel model;
-    ui::Zone zones[PaLinesModel::max_lines];
+    PaLinesModel model {};
+    ui::Zones<PaLinesModel::max_lines> zones;
     TabBar tabs;
     std::array<char, 176> help_text {};
     std::array<std::array<char, 20>, PaLinesModel::max_lines> line_text {};

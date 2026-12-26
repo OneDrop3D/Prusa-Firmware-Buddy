@@ -38,7 +38,7 @@ struct ObjectsModel {
     /// Les cibles, dans l'ordre de la molette
     enum Tag : uint8_t { tag_previous, tag_next, tag_cancel, tags };
 
-    ui::Chrome chrome {}; ///< chrome.focus : la cible qui a le focus (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la cible qui a le focus (Tag)
     float bed_x = 0, bed_y = 0; ///< plateau [mm] : la taille du plan
     bool chosen = false; ///< un objet est choisi (il y en a)
     ui::Text label {}; ///< « 3 · Nom »

@@ -9,6 +9,7 @@
 /// puis son bouton reset quand l'écran le demande (mode de secours).
 #pragma once
 
+#include "menu_items_od3d.hpp"
 #include "atelier_od3d.hpp"
 #include "page_mmu_usb_od3d.hpp"
 #include "page_screen_od3d.hpp"
@@ -25,14 +26,14 @@ namespace od3d {
 bool fsensor_calibration_allowed();
 
 /// « Préparer la mise à jour USB du MMU » : refusé pendant une impression ou MMU désactivé
-class MI_MMU_USB final : public IWindowMenuItem {
+class MI_MMU_USB final : public MenuLink {
 public:
     MI_MMU_USB();
     void click(IWindowMenu &) override;
 };
 
 /// « Mettre à jour le MMU par le port USB avant » : le même mode, l'écran guide le branchement sur le port avant
-class MI_MMU_USB_FRONT final : public IWindowMenuItem {
+class MI_MMU_USB_FRONT final : public MenuLink {
 public:
     MI_MMU_USB_FRONT();
     void click(IWindowMenu &) override;
@@ -50,9 +51,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenMmuUsb(std::index_sequence<I...>);
-
     void update();
     /// Le texte d'état du port avant : branchement, écriture, résultat
     ui::Zone &first_zone(); ///< l'action principale : « Installer » si elle est possible, sinon « Terminer »
@@ -63,8 +61,8 @@ private:
 
     const bool front;
     Header header;
-    MmuUsbModel model;
-    ui::Zone zones[MmuUsbModel::tag_count]; ///< « Installer » (port avant), « Terminer » / « Fermer »
+    MmuUsbModel model {};
+    ui::Zones<MmuUsbModel::tag_count> zones; ///< « Installer » (port avant), « Terminer » / « Fermer »
     TabBar tabs;
 
     /// G-code envoyé, pas encore exécuté par Marlin : l'état affiché l'attend (3 s au plus)

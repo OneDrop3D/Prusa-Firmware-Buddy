@@ -76,7 +76,7 @@ void ScreenEJump::show_values() {
     if (has) {
         snprintf(value_buf[0].data(), value_buf[0].size(), "%s%.1f mm/s", (rec.flags & e_jump::Record::lower_bound) ? ">=" : "", double(rec.jump()));
     } else {
-        _("Not measured").copyToRAM(value_buf[0].data(), value_buf[0].size());
+        ui::copy_tr(value_buf[0], N_("Not measured"));
     }
     // F avec le K de l'emplacement ; sans mesure, celle de Prusa ; K seulement dans le fichier : pas de chiffre
     const float f = e_jump::filament_accel_for(slot);
@@ -84,7 +84,7 @@ void ScreenEJump::show_values() {
         snprintf(value_buf[1].data(), value_buf[1].size(), "%ld mm/s\xC2\xB2", std::lround(f));
         snprintf(value_buf[2].data(), value_buf[2].size(), "%ld mm/s\xC2\xB2", std::lround(e_jump::line_accel(f)));
     } else {
-        _("set by the file").copyToRAM(value_buf[1].data(), value_buf[1].size()); // audit du 22/12, n° 39
+        ui::copy_tr(value_buf[1], N_("set by the file")); // audit du 22/12, n° 39
         strlcpy(value_buf[2].data(), "--", value_buf[2].size());
     }
     model.measured = has;
@@ -230,11 +230,11 @@ void ScreenEJump::start() {
         return;
     }
     if (!loaded(slot)) {
-        MsgBoxWarning(_("Load this spool into the nozzle to measure it."), Responses_Ok);
+        warn_box(N_("Load this spool into the nozzle to measure it."));
         return;
     }
     // Audit du 22/12, n° 112 : comme les autres mesures, la question avant de chauffer ; une autre a pu démarrer entre-temps
-    if (!confirm(_("Start the measurement?\nThe bed must be clear. The nozzle heats up, the printer homes if needed, then purges about 60 mm of filament (1 min)."), style::Tone::neutral, ui::tr(N_("Start")), ui::tr(N_("Not now"))) || measure_running()) {
+    if (!confirm(N_("Start the measurement?\nThe bed must be clear. The nozzle heats up, the printer homes if needed, then purges about 60 mm of filament (1 min)."), style::Tone::neutral, N_("Start"), N_("Not now")) || measure_running()) {
         return;
     }
     char gcode[16];
@@ -266,7 +266,7 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
             break;
         case tag_foot + 2:
             // NAV-21 : l'effacement se confirme, « Non » d'office, comme le PA et la température minimale
-            if (confirm(_("Go back to Prusa's value?\nThe acceleration measured for this spool will be lost."), style::Tone::danger, ui::tr(N_("Prusa value")), ui::tr(N_("Keep the measurement")))) { // n° 42
+            if (confirm(N_("Go back to Prusa's value?\nThe acceleration measured for this spool will be lost."), style::Tone::danger, N_("Prusa value"), N_("Keep the measurement"))) { // n° 42
                 e_jump::clear(slot); // F de Prusa au prochain changement d'outil ou de K
                 show_values();
             }
@@ -285,7 +285,7 @@ void ScreenEJump::windowEvent(window_t *sender, GUI_event_t event, void *param) 
 // ---- Réglages › Fonctions OneDrop3D ----
 
 MI_E_JUMP::MI_E_JUMP()
-    : IWindowMenuItem(_("Filament accel.\nExtruder jump, loaded spool"), &img::wizard_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Filament accel.\nExtruder jump, loaded spool"), &img::wizard_16x16) {}
 
 uint8_t e_jump_slot(uint8_t fallback) {
     for (uint8_t i = 0; i < VirtualToolIndex::count; ++i) {

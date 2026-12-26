@@ -5,6 +5,7 @@
 /// dans Contrôle (carte de l'accueil).
 #pragma once
 
+#include "menu_items_od3d.hpp"
 #include "screen_mpc_od3d.hpp" // MI_OD3D_NUMBER
 
 #include <feature/od3d/sleep_math_od3d.hpp>
@@ -16,14 +17,14 @@
 namespace od3d {
 
 /// Réglages › « Mode veille »
-class MI_SLEEP final : public IWindowMenuItem {
+class MI_SLEEP final : public MenuLink {
 public:
     MI_SLEEP();
     void click(IWindowMenu &) override;
 };
 
 /// « Mettre en veille maintenant » (Mode veille et Contrôle) : refusé pendant une impression ou une opération
-class MI_SLEEP_NOW final : public IWindowMenuItem {
+class MI_SLEEP_NOW final : public MenuLink {
 public:
     MI_SLEEP_NOW();
     void click(IWindowMenu &) override;

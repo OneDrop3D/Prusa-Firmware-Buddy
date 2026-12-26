@@ -54,7 +54,7 @@ namespace {
 // ---- Élément de « Fonctions OneDrop3D » ----
 
 MI_SKEW_XY::MI_SKEW_XY()
-    : IWindowMenuItem(_("XY skew\nFixes a frame that is not square"), &img::move_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("XY skew\nFixes a frame that is not square"), &img::move_16x16) {}
 
 void MI_SKEW_XY::click(IWindowMenu &) {
     open_screen<ScreenSkew>();
@@ -63,20 +63,19 @@ void MI_SKEW_XY::click(IWindowMenu &) {
 // ---- Écran « Équerrage XY » ----
 
 MI_SKEW_HOWTO::MI_SKEW_HOWTO()
-    : IWindowMenuItem(_("Test piece\nPrint a 100 mm square, then measure it"), &img::print_16x16, is_enabled_t::yes, is_hidden_t::no) {}
+    : MenuLink(N_("Test piece\nPrint a 100 mm square, then measure it"), &img::print_16x16, expands_t::no) {}
 
 void MI_SKEW_HOWTO::click(IWindowMenu &) {
-    MsgBoxInfo(_("Print a solid 100 x 100 x 3 mm square in the middle of the bed. "
-                 "Seen from the front: A front left, B back left, C back right, D front right. "
-                 "Measure AC, BD (diagonals) and AD (side) with a caliper."),
-        Responses_Ok);
+    info_box(N_("Print a solid 100 x 100 x 3 mm square in the middle of the bed. "
+                "Seen from the front: A front left, B back left, C back right, D front right. "
+                "Measure AC, BD (diagonals) and AD (side) with a caliper."));
 }
 
 MI_SKEW_LENGTH::MI_SKEW_LENGTH(uint8_t which)
     : WI_LAMBDA_LABEL_t(_(length_labels[which]), [which](const std::span<char> &buffer) {
         // Pas encore saisie : le carré de départ passait pour une mesure
         if (!(entered & (1u << which))) {
-            _("to be measured").copyToRAM(buffer.data(), buffer.size());
+            ui::copy_tr(buffer, N_("to be measured"));
             return;
         }
         snprintf(buffer.data(), buffer.size(), which == 2 ? "%.1f mm" : "%.2f mm", static_cast<double>(measures[which]));
@@ -122,7 +121,7 @@ MI_SKEW_APPLY::MI_SKEW_APPLY()
 void MI_SKEW_APPLY::click(IWindowMenu &) {
     // ECR-10 : sans saisie, le carré d'équerre de départ enregistrait +0,000° et l'assistant croyait la mesure faite
     if (entered != 0b111) {
-        MsgBoxWarning(_("Enter AC, BD and AD measured on the test piece first."), Responses_Ok);
+        warn_box(N_("Enter AC, BD and AD measured on the test piece first."));
         return;
     }
     const skew::Result result = measured();
@@ -130,11 +129,11 @@ void MI_SKEW_APPLY::click(IWindowMenu &) {
     // (deux cisaillements s'additionnent). Pour repartir de zéro : « Remettre à zéro », puis réimprimer.
     const float total = od3d_store().od3d_skew_xy.get() + result.factor;
     if (result.status == skew::Status::inconsistent) {
-        MsgBoxWarning(_("Inconsistent measurements: check AC, BD and AD."), Responses_Ok);
+        warn_box(N_("Inconsistent measurements: check AC, BD and AD."));
         return;
     }
     if (result.status == skew::Status::too_large || !skew::is_valid_factor(total)) {
-        MsgBoxWarning(_("Skew over 0.57\xC2\xB0: adjust the frame and belts rather than correcting it."), Responses_Ok);
+        warn_box(N_("Skew over 0.57\xC2\xB0: adjust the frame and belts rather than correcting it."));
         return;
     }
     // M852 enregistre le facteur (config_store) et l'applique dans le fil de Marlin
@@ -171,7 +170,7 @@ MI_SKEW_RESET::MI_SKEW_RESET()
 
 void MI_SKEW_RESET::click(IWindowMenu &) {
     // CAL-5 : la pièce est à réimprimer et à mesurer : la question d'abord, « Non » d'office
-    if (confirm(_("Reset the XY correction?\nThe test piece must be printed and measured again."), style::Tone::danger, ui::tr(N_("Reset to zero")), ui::tr(N_("Keep")))) {
+    if (confirm(N_("Reset the XY correction?\nThe test piece must be printed and measured again."), style::Tone::danger, N_("Reset to zero"), N_("Keep"))) {
         try_gcode("M852 I0");
     }
 }

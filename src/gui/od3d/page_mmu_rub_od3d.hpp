@@ -30,7 +30,7 @@ struct MmuRubModel {
         bool irregular = false; ///< repère d'avertissement
     };
 
-    ui::Chrome chrome {}; ///< chrome.focus : la cible (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : la cible (Tag)
     View view = View::before;
     // Pendant
     std::array<char, 24> cycle {}; ///< « Cycle 7 / 25 »

@@ -16,6 +16,7 @@
 /// changement de page fait une seule ligne de OD3D_UI.CSV (draw_us, windows, dma_wait_us, bytes). B7 la retire.
 #pragma once
 
+#include "menu_items_od3d.hpp"
 #include "page_demo_od3d.hpp"
 #include "page_screen_od3d.hpp"
 
@@ -70,7 +71,7 @@ private:
 };
 
 /// Réglages › Système › Diagnostic › [Écran] « Essai de l'affichage »
-class MI_ENGINE_DEMO final : public IWindowMenuItem {
+class MI_ENGINE_DEMO final : public MenuLink {
 public:
     MI_ENGINE_DEMO();
     void click(IWindowMenu &) override;

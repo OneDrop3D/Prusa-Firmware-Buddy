@@ -52,11 +52,11 @@ constexpr int minutes_to_go(uint8_t total, uint8_t percent) {
 ui::ButtonSpec action_button(bool busy, const char *msgid, const img::Resource *icon);
 
 /// Un puits : corps, titre, plage calée à droite, puis les légendes dessous (sur la première ligne s'il n'y a qu'elles)
-void well(ui::Canvas &c, Rect16 r, const ui::Text &title, const ui::Text &range, std::span<const ui::Legend> legend = {});
+void well(ui::Canvas &c, Rect16 r, ui::Text title, ui::Text range, std::span<const ui::Legend> legend = {});
 
 /// t coupé à la largeur de r, en font_body, ses lignes (ce que r en tient au plus) au milieu de la hauteur de r ; soft : la couleur
 /// après le premier '\n'
-void centred_text(ui::Canvas &c, Rect16 r, const ui::Text &t, Color fg, Align_t align = Align_t::LeftCenter(), std::optional<Color> soft = std::nullopt);
+void centred_text(ui::Canvas &c, Rect16 r, ui::Text t, Color fg, Align_t align = Align_t::LeftCenter(), std::optional<Color> soft = std::nullopt);
 
 /// La note et le pied
 void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome);
@@ -120,7 +120,7 @@ struct BarSpec {
 // ---- Réponse du ventilateur ----
 
 struct FanModel {
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     ui::Text rise {}, lead {}, rpm {}, range {};
     bool curve = false; ///< une courbe : sinon le puits dit à quoi sert la mesure (de même plus bas)
     MeasureFoot foot {};
@@ -141,7 +141,7 @@ void draw_fan(ui::Canvas &c, const FanModel &m);
 // ---- Amortissement ----
 
 struct DampingModel {
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     std::array<ui::ValueSpec, 2> axes {}; ///< X, Y (le carré de légende : la couleur de la courbe)
     std::array<bool, 2> measured {}; ///< faux : rien de mesuré sur cet axe (éteint)
     ui::Text range {};
@@ -163,7 +163,7 @@ void draw_damping(ui::Canvas &c, const DampingModel &m);
 // ---- Dilatation de la buse ----
 
 struct ExpansionModel {
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     ui::ValueSpec slope {}; ///< titre (mesurée, modèle de Prusa, gardée), pente, celle de Prusa dessous
     ui::Text at_250 {}, spread {}; ///< écart à 250 °C ; hystérésis ou dispersion ; tampons vides : la pente seule
     bool curve = false;
@@ -188,7 +188,7 @@ void draw_expansion(ui::Canvas &c, const ExpansionModel &m);
 
 struct EJumpModel {
     static constexpr size_t max_bars = 16;
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     std::array<ui::ValueSpec, 3> values {}; ///< saut sûr, accélération du filament, accélération de ligne
     bool measured = false; ///< faux : les accélérations sont celles de Prusa (éteintes)
     ui::Text range {};
@@ -211,7 +211,7 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m);
 
 struct SpeedModel {
     static constexpr size_t max_bars = 16;
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     struct Axis {
         ui::Text title {}, note {};
         style::Tone note_tone = style::Tone::neutral;
@@ -231,7 +231,7 @@ void draw_speed(ui::Canvas &c, const SpeedModel &m);
 // ---- Modèle thermique (MPC) ----
 
 struct MpcModel {
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     ui::Text temp {};
     std::array<ui::StepSpec, 4> steps {};
     MeasureFoot foot {};
@@ -245,7 +245,7 @@ void draw_mpc(ui::Canvas &c, const MpcModel &m);
 // ---- Essai de la sécurité collision ----
 
 struct HitModel {
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     ui::Text info {}; ///< la consigne, en haut (3 lignes)
     std::array<ui::ValueSpec, 3> values {}; ///< force (et seuil), chocs, temps restant
     MeasureFoot foot {}; ///< la note : le bilan
@@ -261,7 +261,7 @@ void draw_hit(ui::Canvas &c, const HitModel &m);
 
 struct PaModel {
     enum : uint8_t { tag_wins = tag_body, tag_pattern, tag_lines };
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     ui::ValueSpec value {}; ///< la bobine, son K (ou « À mesurer ») et la confiance
     bool lit = false; ///< faux : « Non mesuré », éteint
     ui::Text alert {}; ///< dessous, « Avance trancheur » ; un tampon vide : rien
@@ -299,7 +299,7 @@ void draw_pa(ui::Canvas &c, const PaModel &m);
 
 struct PaLinesModel {
     static constexpr uint8_t max_lines = 15;
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     ui::Text help {};
     std::array<ui::Text, max_lines> lines {}; ///< « 3\nK 0.0350 » (ui::raw)
     uint8_t count = 0;
@@ -326,7 +326,7 @@ struct AssistantModel {
         bool checked = false; ///< proposition : sera fait (aspect selected, DESIGN-1)
         bool operator==(const Tile &) const = default;
     };
-    ui::Chrome chrome {};
+    ui::Chrome chrome = ui::no_chrome;
     ui::Text title {}; ///< consigne : le geste, en gras
     ui::Text info {}; ///< les lignes au-dessus des tuiles (assistant_info_lines), ou le reste de la consigne
     style::Tone tone = style::Tone::neutral; ///< consigne : warning si quelque chose n'a pas marché

@@ -6,6 +6,7 @@
 /// ramène.
 #pragma once
 
+#include "menu_items_od3d.hpp"
 #include "atelier_od3d.hpp"
 #include "page_mmu_rub_od3d.hpp"
 #include "page_screen_od3d.hpp"
@@ -25,9 +26,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenMmuRub(std::index_sequence<I...>);
-
     void update();
     void show(); ///< le modèle d'après le dernier état du test
     void show_cycles();
@@ -36,8 +34,8 @@ private:
 
     // Ordre de construction = ordre de la molette
     Header header;
-    MmuRubModel model;
-    ui::Zone zones[MmuRubModel::tag_count]; ///< J'entends frotter, Démarrer / Annuler, cycles, vitesse
+    MmuRubModel model {};
+    ui::Zones<MmuRubModel::tag_count> zones; ///< J'entends frotter, Démarrer / Annuler, cycles, vitesse
     TabBar tabs;
 
     uint16_t shown_revision = 0xffff;
@@ -47,7 +45,7 @@ private:
 };
 
 /// Atelier › Réglages du MMU : ouvre l'écran
-class MI_MMU_RUB final : public IWindowMenuItem {
+class MI_MMU_RUB final : public MenuLink {
 public:
     MI_MMU_RUB();
     void click(IWindowMenu &) override;

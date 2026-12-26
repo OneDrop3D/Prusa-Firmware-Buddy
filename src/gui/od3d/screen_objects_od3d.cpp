@@ -73,7 +73,7 @@ namespace {
             marlin_vars().cancel_object_names[object].copy_to(name, sizeof(name));
         }
         if (!name[0]) {
-            _("Object").copyToRAM(name, sizeof(name));
+            ui::copy_tr(name, N_("Object"));
         }
         snprintf(out.data(), out.size(), "%d · %s", object + 1, name);
     }
@@ -98,10 +98,10 @@ namespace {
         std::array<char, 40> label;
         write_label(selected, label);
         char fmt[128];
-        _("Cancel object %s? It will not be printed any more. This cannot be undone.").copyToRAM(fmt, sizeof(fmt));
+        ui::copy_tr(fmt, N_("Cancel object %s? It will not be printed any more. This cannot be undone."));
         const std::span<char> text = message_text(); // la boîte le lit tant qu'elle est ouverte
         snprintf(text.data(), text.size(), fmt, label.data());
-        if (confirm(string_view_utf8::MakeRAM(text.data()), style::Tone::danger, ui::tr(N_("Cancel this object")), ui::tr(N_("Keep it")))) {
+        if (confirm_composed(string_view_utf8::MakeRAM(text.data()), style::Tone::danger, N_("Cancel this object"), N_("Keep it"))) {
             marlin_client::set_object_cancelled(selected, true);
         }
         refresh = true;
@@ -198,14 +198,10 @@ void ObjectMap::unconditionalDraw() {
 // ---- Écran ----
 
 ScreenObjects::ScreenObjects()
-    : ScreenObjects(std::make_index_sequence<ObjectsModel::tags>()) {}
-
-template <size_t... I>
-ScreenObjects::ScreenObjects(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ObjectsModel, draw_objects>, &model, &model.chrome, style::page_area)
-    , header(this, _("Cancel objects"), true)
+    , header(this, ui::tr(N_("Cancel objects")), true)
     , map(this)
-    , zones { ui::Zone(this, objects::target(map_rect, I), I)... }
+    , zones(this, [](uint8_t i) { return objects::target(map_rect, i); })
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // comme la liste de Prusa : l'écran reste ouvert pendant l'impression
     model.bed_x = bed_x;

@@ -126,7 +126,7 @@ namespace {
         if (known(axes)) {
             return true;
         }
-        if (!marlin_vars().is_processing.get() && confirm(_("The printer does not know where the head and the bed are.\nHome now? They will move."), style::Tone::neutral, ui::tr(N_("Home the axes")), ui::tr(N_("Not now")))) {
+        if (!marlin_vars().is_processing.get() && confirm(N_("The printer does not know where the head and the bed are.\nHome now? They will move."), style::Tone::neutral, N_("Home the axes"), N_("Not now"))) {
             (axes & _BV(Z_AXIS)) ? home_all() : home_xy(); // Z se prend au milieu du plateau : il faut X et Y
         }
         return false;
@@ -141,7 +141,7 @@ namespace {
         if (axis == E_AXIS) {
             if (!hot_enough()) {
                 // Le préchauffage de Prusa (liste des filaments), avec les gardes de « Préchauffer » de l'écran Températures
-                if (confirm(_("The nozzle is too cold to push filament.\nPreheat it?"), style::Tone::neutral, ui::tr(N_("Preheat")), ui::tr(N_("Not now")))
+                if (confirm(N_("The nozzle is too cold to push filament.\nPreheat it?"), style::Tone::neutral, N_("Preheat"), N_("Not now"))
                     && not_printing() && accelerometer_off_nozzle()) {
                     try_gcode("M1700 T-1");
                 }
@@ -235,13 +235,9 @@ namespace {
 // ---- Écran ----
 
 ScreenMove::ScreenMove()
-    : ScreenMove(std::make_index_sequence<MoveModel::tag_count>()) {}
-
-template <size_t... I>
-ScreenMove::ScreenMove(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<MoveModel, draw_move>, &model, &model.chrome, style::page_area)
-    , header(this, _("Move axes"), true)
-    , zones { ui::Zone(this, move::key(I), I)... }
+    , header(this, ui::tr(N_("Move axes")), true)
+    , zones(this, move::key)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // comme la liste de Prusa : l'écran reste ouvert pendant les déplacements
     e_moved = 0;
@@ -293,7 +289,7 @@ void ScreenMove::update() {
 
     const bool cold = !hot_enough();
     if (cold) {
-        _("too cold").copyToRAM(text, sizeof(text));
+        ui::copy_tr(text, N_("too cold"));
     } else {
         snprintf(text, sizeof(text), "E %.1f", static_cast<double>(e_moved)); // au-dessus d'« Extruder » : le filament poussé ; « E -100.0 » à côté de « Z 270.0 »
     }

@@ -24,9 +24,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenTemperatures(std::index_sequence<I...>);
-
     /// Relit les mesures ; ce qui change est repeint. first : tout remplir, sans rien marquer
     void update(bool first = false);
     void enable(uint8_t tag, bool on, const char *reason); ///< la cible tag et son élément ; reason : pourquoi il est éteint (Zone::enable)
@@ -40,8 +37,8 @@ private:
     };
 
     Header header;
-    TemperaturesModel model;
-    ui::Zone zones[TemperaturesModel::tag_count];
+    TemperaturesModel model {};
+    ui::Zones<TemperaturesModel::tag_count> zones;
     TabBar tabs;
 
     std::array<Reading, 3> readings {};

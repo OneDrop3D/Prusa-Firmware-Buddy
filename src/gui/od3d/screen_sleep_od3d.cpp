@@ -51,14 +51,14 @@ namespace {
 } // namespace
 
 MI_SLEEP::MI_SLEEP()
-    : IWindowMenuItem(_("Sleep mode\nScreen, lights, heaters, motors"), &img::moon_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Sleep mode\nScreen, lights, heaters, motors"), &img::moon_16x16) {}
 
 void MI_SLEEP::click(IWindowMenu &) {
     open_screen<ScreenSleep>();
 }
 
 MI_SLEEP_NOW::MI_SLEEP_NOW()
-    : IWindowMenuItem(_("Sleep now"), &img::moon_16x16, is_enabled_t::yes, is_hidden_t::no) {
+    : MenuLink(N_("Sleep now"), &img::moon_16x16, expands_t::no) {
     lock_while_printing(*this);
 }
 
@@ -68,7 +68,7 @@ void MI_SLEEP_NOW::Loop() {
 
 void MI_SLEEP_NOW::click(IWindowMenu &) {
     if (!sl::sleep_now()) {
-        MsgBoxWarning(_("Not while printing or during an operation."), Responses_Ok);
+        warn_box(N_("Not while printing or during an operation."));
     }
 }
 

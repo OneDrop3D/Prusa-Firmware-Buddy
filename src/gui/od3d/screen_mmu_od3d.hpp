@@ -33,20 +33,17 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenMMU(std::index_sequence<I...>);
-
     void update();
     void enable_shortcut(uint8_t i, bool on, const char *reason); ///< reason : pourquoi il est éteint (ui::Zone::enable)
     uint8_t loaded_card() const; ///< la bobine de la buse, celle que l'anneau montre ; model.tools : aucune (ou pas sûre)
 
     Header header;
-    ShelfModel model;
+    ShelfModel model {};
 #if HAS_MMU2()
     std::array<char, 24> unload_text {}; ///< sous « Décharger » : « Bobine 2 », la matière d'une seule bobine, « Buse vide »
     uint8_t named = UINT8_MAX; ///< la bobine que ce texte nomme (loaded_card) ; UINT8_MAX : pas encore écrit
 #endif
-    ui::Zone zones[ShelfModel::max_cards + ShelfModel::max_shortcuts]; ///< cartes, puis raccourcis
+    ui::Zones<ShelfModel::max_cards + ShelfModel::max_shortcuts> zones; ///< cartes, puis raccourcis
     uint32_t bare_ms; ///< depuis quand l'atelier est seul à l'écran : ouvert, ou découvert par une feuille
     TabBar tabs;
 };
@@ -68,12 +65,9 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenSlotPick(std::index_sequence<I...>);
-
     Header header;
-    ShelfModel model;
-    ui::Zone zones[ShelfModel::max_cards];
+    ShelfModel model {};
+    ui::Zones<ShelfModel::max_cards> zones;
     TabBar tabs;
 };
 
@@ -87,16 +81,13 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenSpoolMap(std::index_sequence<I...>);
-
     void update();
 
     Header header;
-    SpoolMapModel model;
+    SpoolMapModel model {};
     std::array<uint8_t, SpoolMapModel::max> tools; ///< outils du fichier, un par ligne
     uint8_t count;
-    ui::Zone zones[SpoolMapModel::max];
+    ui::Zones<SpoolMapModel::max> zones;
     TabBar tabs;
 };
 
@@ -114,9 +105,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenMMUMotors(std::index_sequence<I...>);
-
     void update();
     void show();
     /// Emplacement des pas de 10 mm : celui du galet serré, sinon celui du sélecteur ; -1 sans emplacement
@@ -127,9 +115,9 @@ private:
     void set_note(uint8_t panel, const string_view_utf8 &text); ///< note du panneau, repeinte si elle change
 
     Header header;
-    PanelsModel model;
+    PanelsModel model {};
     std::array<std::array<char, 48>, PanelsModel::count> notes {};
-    ui::Zone zones[cells];
+    ui::Zones<cells> zones;
     TabBar tabs;
 
     int8_t selector_at = -1; ///< position lue dans le MMU (0 à 4, 5 = parking), -1 inconnue

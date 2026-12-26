@@ -26,7 +26,7 @@ protected:
 private:
     void update(); ///< le message de Prusa et l'anneau
 
-    StatusSheetModel model;
+    StatusSheetModel model {};
     ui::Zone background; ///< « Continuer en arrière-plan »
 };
 

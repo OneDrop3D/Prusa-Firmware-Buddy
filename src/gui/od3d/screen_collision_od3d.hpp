@@ -5,6 +5,7 @@
 /// molette ; aucun windowEvent redéfini. L'essai a son écran (ScreenCollisionTest), où la pastille ramène.
 #pragma once
 
+#include "menu_items_od3d.hpp"
 #include "accelerometer_guide_od3d.hpp"
 #include "atelier_od3d.hpp"
 #include "widgets_od3d.hpp"
@@ -18,7 +19,7 @@
 namespace od3d {
 
 /// Fonctions OneDrop3D › « Sécurité collision »
-class MI_COLLISION final : public IWindowMenuItem {
+class MI_COLLISION final : public MenuLink {
 public:
     MI_COLLISION();
     void click(IWindowMenu &) override;
@@ -54,7 +55,7 @@ public:
 };
 
 /// Essai à la buse froide : 60 s armé hors impression, sur son écran
-class MI_COLLISION_TEST final : public IWindowMenuItem {
+class MI_COLLISION_TEST final : public MenuLink {
 public:
     MI_COLLISION_TEST();
     void click(IWindowMenu &) override;
@@ -81,7 +82,7 @@ private:
 
     StringViewUtf8Parameters<4> info_params;
     Header header;
-    HitModel model;
+    HitModel model {};
     ui::Zone again;
     TabBar tabs;
     std::array<char, 176> info_text {};

@@ -43,7 +43,7 @@ private:
 
     // Ordre de construction = ordre de la molette
     Header header;
-    ExpansionModel model;
+    ExpansionModel model {};
     ui::Zone action;
     ui::Zone prusa_button;
     ExpansionChart chart;

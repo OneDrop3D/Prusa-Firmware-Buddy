@@ -72,8 +72,7 @@ namespace {
 
     class SpoolSheet : public ui::Sheet {
     public:
-        SpoolSheet(uint8_t index, ui::Paint under, const void *under_model)
-            : SpoolSheet(index, under, under_model, std::make_index_sequence<SpoolSheetModel::tag_count>()) {}
+        SpoolSheet(uint8_t index, ui::Paint under, const void *under_model);
 
         Choice choice = Choice::none;
 
@@ -82,9 +81,6 @@ namespace {
         void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
     private:
-        template <size_t... I>
-        SpoolSheet(uint8_t index, ui::Paint under, const void *under_model, std::index_sequence<I...>);
-
         void fill_head();
         bool in_nozzle() const;
         void enable_actions();
@@ -115,23 +111,22 @@ namespace {
         int16_t wiped = top; ///< bas de ce que le bord a effacé dans la fiche
         uint32_t painted_ms = 0;
 #endif
-        SpoolSheetModel model;
+        SpoolSheetModel model {};
         std::array<char, 32> pa_text {}; ///< « Avance PA 0.0350 » (F4), le libellé du bouton du PA
         std::array<char, 56> locked_text {}; ///< « Décharger · après l'impression »
         const char *main_label = nullptr; ///< l'action principale quand rien ne s'imprime (msgid), et son icône
         const img::Resource *main_icon = nullptr;
-        ui::Zone zones[SpoolSheetModel::tag_count];
+        ui::Zones<SpoolSheetModel::tag_count> zones;
         Choice main_choice = Choice::load;
         Choice pa_choice = Choice::calibrate;
     };
 
-    template <size_t... I>
-    SpoolSheet::SpoolSheet(uint8_t index, ui::Paint under, const void *under_model, std::index_sequence<I...>)
+    SpoolSheet::SpoolSheet(uint8_t index, ui::Paint under, const void *under_model)
         : ui::Sheet(spool_sheet::size, ui::paint<SpoolSheetModel, draw_spool_sheet>, &model, under, under_model)
         , index(index)
         , type(FilamentType::for_tool(VirtualToolIndex::from_raw(index)))
         , loaded(in_nozzle())
-        , zones { ui::Zone(this, spool_sheet::action(I), I)... } {
+        , zones(this, spool_sheet::action) {
         fill_head();
         auto &a = model.actions;
         a[Tag::tag_calibrate] = { .label = ui::tr(N_("Calibrate PA")) };
@@ -163,7 +158,7 @@ namespace {
         const pa::Record rec = pa::record(index);
         a[Tag::tag_calibrate].look = pa::needs_measure(index) ? ui::Look::warning : ui::Look::raised;
         if (rec.has_k()) {
-            _("Press. adv.").copyToRAM(pa_text);
+            ui::copy_tr(pa_text, N_("Press. adv."));
             const size_t len = strlen(pa_text.data());
             snprintf(pa_text.data() + len, pa_text.size() - len, " %.4f", double(pa::k_from_e4(rec.k_e4))); // DESIGN-36 : la précision de l'écran du PA
             pa_choice = Choice::pa;
@@ -183,13 +178,12 @@ namespace {
         }
 #endif
 
-        main_label = main.label.chars;
+        main_label = main.label.chars();
         main_icon = main.icon;
         {
-            StringViewUtf8Parameters<40> params;
             std::array<char, 40> action;
-            _(main_label).copyToRAM(action);
-            _("%s · after the print").formatted(params, action.data()).copyToRAM(locked_text);
+            ui::copy_tr(action, main_label);
+            ui::copy_tr(locked_text, N_("%s · after the print"), action.data());
         }
 
         // INDX : ni PA mesuré ni MMU (changement de bobine, utilisation, préchargement...) : chargement et déchargement
@@ -270,7 +264,7 @@ namespace {
         StringViewUtf8Parameters<32> params;
         // INDX (IF-05) : des têtes, pas des emplacements du MMU
         if (!type && !HAS_TOOLCHANGER()) {
-            _("Slot %i").formatted(params, index + 1).copyToRAM(model.name); // « Emplacement 1 », et « Vide » dessous ; « Slot %d » : « Bobine 1 »
+            ui::copy_tr(model.name, N_("Slot %i"), index + 1); // « Emplacement 1 », et « Vide » dessous ; « Slot %d » : « Bobine 1 »
         } else {
             (HAS_TOOLCHANGER() ? _("Head %d · %s") : _("Slot %d · %s")).formatted(params, index + 1, name).copyToRAM(model.name);
         }
@@ -280,7 +274,7 @@ namespace {
         std::array<char, 72> &status = model.status;
         // MMU-14 : rien d'enregistré ne dit si une bobine pas chargée est encore dans le MMU (éjectée, tirée à la main)
         const char *state = slot.loaded ? N_("In the nozzle") : (type ? N_("Not loaded") : N_("Empty"));
-        _(state).copyToRAM(status);
+        ui::copy_tr(status, state);
 #if HAS_MMU2()
         const bool tip_drift = index < tip::slots && tip::drifting(tip::stats(index));
 #else
@@ -293,7 +287,7 @@ namespace {
         };
         bool low = false;
         if (tip_drift) { // une alerte prend la place des températures, celle de la pointe aussi celle du reste (33 caractères)
-            _("tip drift").copyToRAM(after(" · "));
+            ui::copy_tr(after(" · "), N_("tip drift"));
         } else if (type) {
 #if HAS_MMU2()
             if (const auto usage = spool_usage::report(index)) {
@@ -302,7 +296,7 @@ namespace {
             }
 #endif
             if (low) {
-                _("running low").copyToRAM(after(", "));
+                ui::copy_tr(after(", "), N_("running low"));
             } else {
                 const FilamentTypeParameters p = type.parameters();
                 const std::span<char> out = after(" · ");

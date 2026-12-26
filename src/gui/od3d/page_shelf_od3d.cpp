@@ -22,8 +22,7 @@ namespace {
             return;
         }
         static constexpr const char *numbers[] = { "1", "2", "3", "4", "5", "6", "7", "8" };
-        const ui::Skin s = ui::skin(ui::Look::card, st, c.ground());
-        ui::body(c, r, s);
+        const ui::Skin s = ui::body(c, r, ui::Look::card, st);
         const bool on = !st.disabled, empty = !k.look.filament;
         const Color strong = on ? style::text_strong : style::text_faint, state = on ? state_color(k) : style::text_faint;
         const std::optional<Color> ring = k.loaded ? std::optional<Color>(style::accent) : std::nullopt;
@@ -39,9 +38,9 @@ namespace {
             c.spool(disc.TopLeft(), k.look, d, ring);
             const Rect16 text = layout::before(layout::after(r, style::pad_s + style::spool_l, style::pad_s), style::pad_s, 0);
             const int16_t y = style::middle(r, body_h + title_h + body_h, style::font_body, style::font_body);
-            ui::label(c, Rect16(text.Left(), y, text.Width(), body_h), number, style::font_body, on ? style::text_muted : style::text_faint);
+            ui::label(c, Rect16(text.Left(), y, text.Width(), body_h), number, on ? style::text_muted : style::text_faint);
             ui::label(c, Rect16(text.Left(), int16_t(y + body_h), text.Width(), title_h), material, ui::fit(c, material, text.Width()), strong);
-            ui::label(c, Rect16(text.Left(), int16_t(y + body_h + title_h), text.Width(), body_h), left, style::font_body, state);
+            ui::label(c, Rect16(text.Left(), int16_t(y + body_h + title_h), text.Width(), body_h), left, state);
         } else {
             // La bobine, son numéro dans le moyeu ; dessous, la matière et le reste. Remonté de ring : la barre respire
             constexpr uint8_t d = style::spool_xxl, hub_d = spool::hub_d(d);
@@ -74,8 +73,8 @@ namespace {
 
     void pair_titles(ui::Canvas &c, Rect16 r) {
         constexpr int16_t to_text = style::pad + style::spool_m; // à l'aplomb des noms, dessous
-        ui::label(c, layout::after(half(r, 0), to_text), ui::tr(N_("In the file")), style::font_body, style::text_soft);
-        ui::label(c, layout::after(half(r, 1), to_text), ui::tr(N_("Spool")), style::font_body, style::text_soft);
+        ui::label(c, layout::after(half(r, 0), to_text), ui::tr(N_("In the file")), style::text_soft);
+        ui::label(c, layout::after(half(r, 1), to_text), ui::tr(N_("Spool")), style::text_soft);
     }
 
     void pair(ui::Canvas &c, Rect16 r, const SpoolPair &p, ui::State st, ui::Edge edge, bool chevron) {
@@ -93,8 +92,8 @@ namespace {
                 c.spool({ mark.Left(), mark.Top() }, p.look, style::spool_m);
             }
             const Rect16 lines = layout::lines(layout::after(in, style::spool_m, style::pad_s), 2);
-            ui::label(c, layout::row(lines, 2, 0, 0), ui::raw(i == 0 ? p.tool.data() : p.slot.data()), style::font_body, style::text_strong);
-            ui::label(c, layout::row(lines, 2, 1, 0), ui::raw(i == 0 ? p.asked.data() : p.name.data()), style::font_body,
+            ui::label(c, layout::row(lines, 2, 0, 0), ui::raw(i == 0 ? p.tool.data() : p.slot.data()), style::text_strong);
+            ui::label(c, layout::row(lines, 2, 1, 0), ui::raw(i == 0 ? p.asked.data() : p.name.data()),
                 i == 1 && p.warn ? style::tone_text(style::Tone::warning) : style::text_soft);
         }
         int16_t right = r.Left() + r.Width() - style::pad;

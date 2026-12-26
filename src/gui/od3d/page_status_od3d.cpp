@@ -22,7 +22,7 @@ void draw_status_sheet(ui::Canvas &c, const StatusSheetModel &m) {
         ui::percent(c, ui::sheet_title(s), m.percent);
     }
     for (uint8_t i = 0; i < m.count && i < m.buttons.size(); ++i) {
-        ui::button(c, status_sheet_button(i, m.count), { .label = m.buttons[i], .look = m.looks[i] }, ui::state(m.focus, i, m.enabled[i]));
+        ui::button(c, status_sheet_button(i, m.count), m.buttons[i], m.looks[i], ui::state(m.focus, i, m.enabled[i]));
     }
 }
 
@@ -55,7 +55,7 @@ void draw_confirm(ui::Canvas &c, const ConfirmModel &m) {
     const ui::Look first = m.count == 1 || m.tone == style::Tone::neutral ? ui::Look::primary : m.tone == style::Tone::danger && !m.message ? ui::Look::danger
                                                                                                                                              : ui::Look::raised;
     for (uint8_t i = 0; i < m.count; ++i) {
-        ui::button(c, status_sheet_button(i, m.count), { .label = m.buttons[i], .look = i == m.primary ? first : ui::Look::outline }, ui::state(m.focus, i));
+        ui::button(c, status_sheet_button(i, m.count), m.buttons[i], i == m.primary ? first : ui::Look::outline, ui::state(m.focus, i));
     }
 }
 
@@ -63,7 +63,7 @@ void draw_load_error(ui::Canvas &c, const LoadErrorModel &m) {
     c.background(ui::Ground::page);
     // Le panneau, de sous l'en-tête jusqu'aux boutons (l'écran n'a pas d'onglets : une erreur garde tout l'écran)
     constexpr Rect16 box = layout::above(load_error_page, style::h_button);
-    ui::body(c, box, ui::skin(ui::Look::card, {}, c.ground()));
+    ui::body(c, box, ui::Look::card);
     const Rect16 in = layout::inset(box, style::pad);
     ui::tone_icon(c, point_i16_t { in.Left(), int16_t(in.Top() + (style::line_h(style::font_title) - style::icon) / 2) }, m.tone);
     // Tout est aligné sur le titre, comme dans une feuille : le texte de Prusa, puis « Pendant : … » et le lien, en bas du panneau
@@ -74,11 +74,11 @@ void draw_load_error(ui::Canvas &c, const LoadErrorModel &m) {
     const Rect16 foot = layout::bottom(inner, int16_t(2 * lh));
     const Rect16 text = Rect16::fromLTRB(inner.Left(), int16_t(inner.Top() + std::max<int>(title_lines, 1) * style::line_h(style::font_title) + style::pad_s), inner.Left() + inner.Width(), foot.Top() - style::pad_s);
     ui::paragraph(c, text, ui::raw(m.text.data()), style::font_body, style::text, uint8_t(text.Height() / lh));
-    ui::label(c, layout::top(foot, int16_t(lh)), ui::raw(m.during.data()), style::font_body, style::text_soft);
-    ui::label(c, layout::bottom(foot, int16_t(lh)), ui::raw(m.link.data()), style::font_body, style::text_muted);
+    ui::label(c, layout::top(foot, int16_t(lh)), ui::raw(m.during.data()), style::text_soft);
+    ui::label(c, layout::bottom(foot, int16_t(lh)), ui::raw(m.link.data()), style::text_muted);
 
     for (uint8_t i = 0; i < m.count && i < m.buttons.size(); ++i) {
-        ui::button(c, load_error_button(i, m.count), { .label = m.buttons[i], .look = m.looks[i] }, ui::state(m.focus, i, !m.answered));
+        ui::button(c, load_error_button(i, m.count), m.buttons[i], m.looks[i], ui::state(m.focus, i, !m.answered));
     }
 }
 

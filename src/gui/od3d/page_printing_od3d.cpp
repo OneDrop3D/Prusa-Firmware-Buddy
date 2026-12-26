@@ -9,7 +9,7 @@ namespace od3d {
 
 namespace {
     /// Un bloc : l'icône dans sa tuile, puis le mot et sa valeur dessous, ou un mot seul (deux lignes s'il est long)
-    void action(ui::Canvas &c, uint8_t tag, const img::Resource *icon, const ui::Text &label, const ui::Text &value, ui::State st, ui::Look look = ui::Look::card, bool pen = false) {
+    void action(ui::Canvas &c, uint8_t tag, const img::Resource *icon, ui::Text label, ui::Text value, ui::State st, ui::Look look = ui::Look::card, bool pen = false) {
         const Rect16 r = printing_button(tag, pen);
         if (!c.touches(r)) {
             return;
@@ -36,7 +36,7 @@ namespace {
         if (m.last_line[0] && !m.pen) {
             const ui::Text next = ui::raw(m.last_line.data());
             ui::label(c, line, next, style::font_body, style::text_strong, Align_t::RightCenter());
-            ui::label(c, layout::before(line, ui::width(c.frame().chars(next)), style::pad), info, style::font_body, style::text_soft);
+            ui::label(c, layout::before(line, ui::width(c.frame().chars(next)), style::pad), info, style::text_soft);
             return;
         }
         static constexpr const img::Resource *icons[] = { &img::nozzle_16x16, &img::heatbed_16x16, &img::enclosure_16x16 };
@@ -51,7 +51,7 @@ namespace {
             const int16_t room = int16_t(line.Width() - ui::width(c.frame().chars(info)) - style::pad + style::pad_min);
             Rect16 at = layout::right(line, int16_t(values + (room >= values + word_w ? word_w : 0) - style::pad_min));
             if (at.Width() > values) {
-                ui::label(c, at, word, style::font_body, style::text_muted);
+                ui::label(c, at, word, style::text_muted);
                 at = layout::after(at, word_w, 0);
             }
             for (uint8_t i = 0; i < m.preset.size() && room >= values; ++i) {
@@ -59,12 +59,12 @@ namespace {
                     const ui::Text v = ui::raw(m.preset[i].data());
                     c.icon(at.TopLeft(), *icons[i]);
                     at = layout::after(at, style::icon, beside);
-                    ui::label(c, at, v, style::font_body, style::text_strong);
+                    ui::label(c, at, v, style::text_strong);
                     at = layout::after(at, ui::width(c.frame().chars(v)), style::pad_min);
                 }
             }
         }
-        ui::label(c, line, info, style::font_body, style::text_soft);
+        ui::label(c, line, info, style::text_soft);
     }
 
     /// Le grand nombre : les chiffres en font_hero, « h », « min », « ~ » plus petits, posés sur la même ligne. Rend la place à
@@ -94,7 +94,7 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
 
     // Le puits de l'image ; sans image, l'icône de l'impression au milieu
     const Rect16 well = printing_well();
-    ui::body(c, well, ui::skin(ui::Look::well, {}, c.ground()));
+    ui::body(c, well, ui::Look::well);
     if (!m.image && m.pen) {
         stylo_page::picto(c, layout::inset(well, style::pad), m.pen_colour); // un fichier stylo sans vignette : un stylo
     } else if (!m.image && c.touches(well)) {
@@ -102,9 +102,9 @@ void draw_printing(ui::Canvas &c, const PrintingModel &m) {
     }
 
     // La colonne : « Reste » et la bobine en cours, le temps en grand et la hauteur, l'heure de fin et « 47 % »
-    ui::body(c, printing_column(), ui::skin(ui::Look::card, {}, c.ground()));
+    ui::body(c, printing_column(), ui::Look::card);
     const Rect16 head = printing_head(), at = printing_spool();
-    ui::label(c, head, m.head, style::font_body, style::text_muted);
+    ui::label(c, head, m.head, style::text_muted);
     const bool disc = m.pen ? m.pen_colour.has_value() : m.has_spool;
     if (disc && m.pen) { // la pastille du stylo à la place de la bobine
         c.round(at, style::pill(at.Height()), *m.pen_colour);

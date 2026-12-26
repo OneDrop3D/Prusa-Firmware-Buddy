@@ -23,6 +23,7 @@
 
 #include <align.hpp>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <guitypes.hpp>
@@ -52,30 +53,49 @@ enum class IconLook : uint8_t {
     dimmed, ///< atténuée (inactif), comme ropfn::shadow
 };
 
-/// Un texte à dessiner, résolu au dernier moment et une seule fois par dessin (Frame::chars)
-struct Text {
+/// Un texte à dessiner, résolu au dernier moment et une seule fois par dessin (Frame::chars). Deux mots, passés en registres :
+/// chaque bouton, chaque ligne et chaque modèle en portent
+class Text {
+public:
     enum class Kind : uint8_t { none, msgid, ram, view };
-    Kind kind = Kind::none;
-    const char *chars = nullptr; ///< msgid anglais à traduire, ou texte déjà en RAM terminé par '\0'
-    string_view_utf8 view; ///< libellé d'un élément de menu de Prusa
-    constexpr bool empty() const { return kind == Kind::none; }
+    constexpr Text() = default;
+    constexpr Text(Kind kind, const char *chars) ///< msgid anglais à traduire, ou texte déjà en RAM terminé par '\0'
+        : tag(kind == Kind::msgid ? tag_msgid : tag_ram)
+        , at(chars) {}
+    /// Libellé d'un élément de menu de Prusa ; MakeNULLSTR() : aucun texte
+    explicit Text(const string_view_utf8 &view)
+        : Text(std::bit_cast<Text>(view)) {}
+
+    constexpr Kind kind() const { return tag == tag_msgid ? Kind::msgid : tag == tag_ram ? Kind::ram
+            : empty()                                                                    ? Kind::none
+                                                                                         : Kind::view; }
+    const char *chars() const { return static_cast<const char *>(at); } ///< d'un msgid ou d'un texte en RAM
+    string_view_utf8 view() const { return std::bit_cast<string_view_utf8>(*this); }
+    constexpr bool empty() const { return !tag && !at; }
     /// Le même texte : même msgid ou même tampon (l'adresse), même libellé de Prusa (is_same_ref)
-    bool operator==(const Text &o) const { return kind == o.kind && chars == o.chars && (kind != Kind::view || view.is_same_ref(o.view)); }
+    bool operator==(const Text &) const = default;
+
+private:
+    // Les deux mots d'un string_view_utf8, où tag n'a jamais ces deux valeurs (0, impair, ou l'adresse d'un FILE)
+    static constexpr uintptr_t tag_msgid = 2, tag_ram = 4;
+    uintptr_t tag = 0;
+    const void *at = nullptr;
 };
+static_assert(sizeof(Text) == sizeof(string_view_utf8));
 
 /// ui::tr(N_("Files")) : traduit au premier emploi du dessin
 constexpr Text tr(const char *msgid) {
-    return Text { .kind = Text::Kind::msgid, .chars = msgid, .view = {} };
+    return { Text::Kind::msgid, msgid };
 }
 
 /// Un tampon du modèle (« 47 % », un nom de fichier), terminé par '\0'
 constexpr Text raw(const char *ram) {
-    return Text { .kind = Text::Kind::ram, .chars = ram, .view = {} };
+    return { Text::Kind::ram, ram };
 }
 
 /// Le libellé d'un élément de Prusa (la clé du cache est string_view_utf8::is_same_ref)
 inline Text of(const string_view_utf8 &view) {
-    return Text { .kind = Text::Kind::view, .chars = nullptr, .view = view };
+    return Text(view);
 }
 
 /// Ce qu'un dessin garde en mémoire : un bloc pris au tas à sa création (en gardant la réserve du tas), rendu à sa
@@ -92,7 +112,7 @@ public:
     /// Les octets UTF-8 du texte (sans '\0'), copiés une fois par dessin dans le bloc, sans limite de longueur. Le bloc
     /// plein ou absent : copiés dans un tampon de scratch_size octets (le texte coupé à scratch_size - 1 octets, à la
     /// fin d'un caractère), valables jusqu'au prochain appel de chars()
-    std::span<const char> chars(const Text &t);
+    std::span<const char> chars(Text t);
 
     /// Une icône décodée une fois par dessin, en RGBA 4444 (2 octets par point : r << 4 | g, b << 4 | a) ; une icône
     /// d'une seule couleur (tint, rgb 4 bits) ne garde que sa couverture, 4 bits par point. px nul : pas gardée
@@ -154,15 +174,18 @@ public:
     /// Tout clip() : le dégradé de la page (Ground::page) ou l'illustration (Ground::illustration)
     void background(Ground ground);
     /// Aplat ; alpha < 255 : mélangé au dessous (point + (c - point) × alpha / 256, comme le verre du thème : 150)
-    void fill(Rect16 r, Color c, uint8_t alpha = 255);
+    void fill(Rect16 r, Color c, uint8_t alpha);
+    void fill(Rect16 r, Color c); ///< sans rien dessous
     /// Rectangle arrondi (rayon coupé à la moitié du plus petit côté), bords lissés sur le dessous ; corners : MIC_…
-    void round(Rect16 r, uint8_t radius, Color c, uint8_t alpha = 255, uint8_t corners = MIC_ALL_CORNERS);
+    void round(Rect16 r, uint8_t radius, Color c, uint8_t alpha, uint8_t corners = MIC_ALL_CORNERS);
+    void round(Rect16 r, uint8_t radius, Color c); ///< sans rien dessous, ses quatre coins
     /// Contour arrondi de width px vers l'intérieur de r, lissé des deux côtés
     void border(Rect16 r, uint8_t radius, Color c, uint8_t width);
     /// Une ligne (jusqu'au premier '\n'), coupée à r au caractère près, posée selon align ; lettres mélangées au dessous
-    void text(Rect16 r, const Text &t, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
+    void text(Rect16 r, Text t, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
     /// La même avec des octets UTF-8 (une partie d'un texte : la 2e ligne de chars())
-    void text(Rect16 r, std::span<const char> utf8, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
+    /// (noipa, comme ui::label : la couleur dans un mot, pas dans trois)
+    [[gnu::noipa]] void text(Rect16 r, std::span<const char> utf8, style::FontRole font, Color fg, Align_t align = Align_t::LeftCenter());
     /// Icône de qoi.data, son coin haut gauche en at, mélangée par son alpha ; l'orange de Prusa y devient l'accent du thème
     void icon(point_i16_t at, const img::Resource &icon, IconLook look = IconLook::plain);
     /// La même, teintée : chaque point prend tint × sa luminance (une icône blanche devient tint), mélangé par son alpha.
@@ -177,7 +200,7 @@ public:
     void ring(Rect16 box, uint8_t width, Color track, Color arc, uint16_t from_deg, uint16_t sweep_deg);
     /// Trait de a à b (centres des points), large de width px, bouts arrondis, bords lissés sur le dessous : chevrons,
     /// courbes (une suite de traits qui se touchent). Calculé sur la boîte du trait seulement
-    void line(point_i16_t a, point_i16_t b, uint8_t width, Color c);
+    [[gnu::noipa]] void line(point_i16_t a, point_i16_t b, uint8_t width, Color c);
     /// Dessin calculé point par point (bloc « dessin propre » d'une page) : under est le point déjà dans la bande
     using PixelFn = Color (*)(const void *ctx, int x, int y, Color under);
     void pixels(Rect16 r, PixelFn fn, const void *ctx);

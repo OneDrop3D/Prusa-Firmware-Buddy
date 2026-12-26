@@ -25,9 +25,6 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenMusic(std::index_sequence<I...>);
-
     void scan(); ///< relit la liste des .mid de la clé et retrouve le fichier choisi
     void select(int index); ///< montre et retient le fichier n° index
     void update(); ///< état de la lecture, boutons actifs
@@ -40,8 +37,8 @@ private:
 
     // Ordre de construction = ordre de la molette
     Header header;
-    PanelsModel model;
-    ui::Zone zones[targets];
+    PanelsModel model {};
+    ui::Zones<targets> zones;
     TabBar tabs;
 
     std::array<char, 40> name {}; ///< nom long affiché

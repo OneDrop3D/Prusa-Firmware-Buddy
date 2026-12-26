@@ -9,7 +9,7 @@ namespace od3d {
 namespace {
 
     /// Rien à montrer : ce qui manque, puis quoi faire ; reading : la clé se lit, l'anneau tourne à la place de l'icône
-    void empty_state(ui::Canvas &c, const img::Resource &icon, const ui::Text &title, const ui::Text &help, bool reading = false, uint8_t spin = 0) {
+    void empty_state(ui::Canvas &c, const img::Resource &icon, ui::Text title, ui::Text help, bool reading = false, uint8_t spin = 0) {
         constexpr Rect16 disc = layout::centered(layout::top(grid_empty(), style::h_tile), style::h_tile, style::h_tile);
         constexpr Rect16 text = layout::below(grid_empty(), style::h_tile), title_at = layout::top(text, style::line_h(style::font_title)), help_at = layout::bottom(text, 2 * style::line_h(style::font_body));
         c.round(disc, style::pill(disc.Height()), style::tile);
@@ -68,13 +68,13 @@ namespace {
 
         // Les deux lignes au milieu ensemble ; le nom jamais en gras : d'une page à l'autre, le même changeait de police
         const Rect16 lines = layout::lines(card_inner(i), 2), head = layout::row(lines, 2, 0, 0), info = layout::row(lines, 2, 1, 0);
-        ui::label(c, layout::left(head, name_width(i, f)), card_name(f), style::font_body, style::text_strong);
+        ui::label(c, layout::left(head, name_width(i, f)), card_name(f), style::text_strong);
         ui::label(c, head, ui::raw(f.layer.data()), style::font_body, s.fg_soft, Align_t::RightCenter());
         const ui::Text line = f.kind == Kind::file ? ui::raw(f.info.data()) : f.kind == Kind::folder ? ui::tr(N_("Folder"))
                                                                                                      : ui::tr(N_("Previous folder"));
         const int n = std::popcount(f.spools);
         const int16_t step = style::spool_xs + style::gap_s;
-        ui::label(c, layout::before(info, n * step, 0), line, style::font_body, s.fg_soft);
+        ui::label(c, layout::before(info, n * step, 0), line, s.fg_soft);
         int16_t x = info.Left() + info.Width() - n * step + style::gap_s;
         for (uint8_t slot = 0; slot < FileGridModel::max_spools; ++slot) {
             if (f.spools >> slot & 1) {

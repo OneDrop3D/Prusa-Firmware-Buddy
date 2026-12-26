@@ -92,15 +92,12 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override; ///< un clic ; un thème reçu par le réseau
 
 private:
-    template <size_t... I>
-    explicit ScreenThemeCategories(std::index_sequence<I...>);
-
     uint32_t changes;
     ThemeTilePlan plan;
-    ThemesModel model;
+    ThemesModel model {};
     ThemesView view;
     Header header;
-    ui::Zone zones[max_tiles];
+    ui::Zones<max_tiles> zones;
     TabBar tabs;
 };
 
@@ -115,15 +112,12 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override; ///< un clic ; un thème reçu par le réseau
 
 private:
-    template <size_t... I>
-    explicit ScreenThemeList(std::index_sequence<I...>);
-
     uint32_t changes;
     ThemeTilePlan plan;
-    ThemesModel model;
+    ThemesModel model {};
     ThemesView view;
     Header header;
-    ui::Zone zones[max_tiles];
+    ui::Zones<max_tiles> zones;
     TabBar tabs;
 };
 

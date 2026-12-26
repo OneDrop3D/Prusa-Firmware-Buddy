@@ -40,7 +40,7 @@ namespace {
     template <class... Args>
     void put(std::span<char> out, const char *msgid, Args... args) {
         char fmt[160];
-        _(msgid).copyToRAM(fmt, sizeof(fmt));
+        ui::copy_tr(fmt, msgid);
         snprintf(out.data(), out.size(), fmt, args...);
     }
 
@@ -127,13 +127,9 @@ namespace {
 } // namespace
 
 ScreenMmuRub::ScreenMmuRub()
-    : ScreenMmuRub(std::make_index_sequence<MmuRubModel::tag_count>()) {}
-
-template <size_t... I>
-ScreenMmuRub::ScreenMmuRub(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<MmuRubModel, draw_mmu_rub>, &model, &model.chrome, style::page_area)
-    , header(this, _("Rub test"), true)
-    , zones { ui::Zone(this, mmu_rub_page::target(I), I)... }
+    , header(this, ui::tr(N_("Rub test")), true)
+    , zones(this, [](uint8_t i) { return mmu_rub_page::target(i); })
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant le test
     model.enabled.fill(true);
@@ -164,7 +160,7 @@ void ScreenMmuRub::show() {
     const bool speed = model.speed;
     model.speed = false;
     const auto note = [&](const char *msgid, style::Tone tone = style::Tone::neutral) {
-        _(msgid).copyToRAM(model.note.data(), model.note.size());
+        ui::copy_tr(model.note, msgid);
         model.note_tone = tone;
     };
     const char *refused = refusal_text(m.result);
@@ -214,7 +210,7 @@ void ScreenMmuRub::show() {
         }
         if (m.marks.kept) {
             char where[48];
-            _(phase_text(r.most_marked)).copyToRAM(where, sizeof(where));
+            ui::copy_tr(where, phase_text(r.most_marked));
             put(model.rubs, N_("Rubbing heard: %d\nMostly: %s"), int(m.marks.presses), where);
         } else {
             put(model.rubs, N_("Rubbing heard: %d"), 0);
@@ -337,9 +333,9 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
                     mr::request_stop(); // entre deux cycles
                 }
             } else if (marlin_client::is_printing()) {
-                MsgBoxWarning(_("Not while printing."), Responses_Ok);
+                warn_box(N_("Not while printing."));
             } else if (marlin_vars().is_processing.get() || calibration_assistant_active()) { // CALIB-9 : derrière un G-code long, le test partirait seul plus tard
-                MsgBoxWarning(_("Printer is busy. Please try repeating the action later."), Responses_Ok);
+                warn_box(N_("Printer is busy. Please try repeating the action later."));
             } else {
                 // Titre court : l'en-tête n'en montre que 16 caractères (heure sur 12 h)
                 open_slot_pick(_("Which spool?"), _("Spool preloaded in the MMU"), chosen_slot, start_with);
@@ -365,7 +361,7 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
 // ---- Atelier › Réglages du MMU ----
 
 MI_MMU_RUB::MI_MMU_RUB()
-    : IWindowMenuItem(_("Rub test\nFinds where the filament rubs"), &img::selftest_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Rub test\nFinds where the filament rubs"), &img::selftest_16x16) {}
 
 void MI_MMU_RUB::click(IWindowMenu &) {
     open_screen<ScreenMmuRub>();

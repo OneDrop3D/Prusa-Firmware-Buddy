@@ -63,16 +63,13 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    template <size_t... I>
-    explicit ScreenObjects(std::index_sequence<I...>);
-
     void update();
 
     Header header;
     ObjectMap map;
-    ui::Zone zones[ObjectsModel::tags]; ///< ‹, ›, « Annuler cet objet » : l'ordre de la molette
+    ui::Zones<ObjectsModel::tags> zones; ///< ‹, ›, « Annuler cet objet » : l'ordre de la molette
     TabBar tabs;
-    ObjectsModel model;
+    ObjectsModel model {};
     std::array<char, 40> label {}; ///< « 3 · Nom » de l'objet choisi
     uint32_t updated_ms = 0;
 };

@@ -4,6 +4,8 @@
 /// (menu_od3d) : doigt et molette ; aucun windowEvent redéfini.
 #pragma once
 
+#include "menu_items_od3d.hpp"
+
 #include <basic_screen_menu.hpp>
 #include <WindowMenuItems.hpp>
 #include <WindowMenuSpin.hpp>
@@ -11,7 +13,7 @@
 namespace od3d {
 
 /// Fonctions OneDrop3D › « Reprise sans cicatrice »
-class MI_CLEAN_RESUME final : public IWindowMenuItem {
+class MI_CLEAN_RESUME final : public MenuLink {
 public:
     MI_CLEAN_RESUME();
     void click(IWindowMenu &) override;

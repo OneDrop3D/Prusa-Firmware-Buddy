@@ -60,13 +60,9 @@ namespace {
 } // namespace
 
 ScreenStylo::ScreenStylo()
-    : ScreenStylo(std::make_index_sequence<StyloModel::tag_count>()) {}
-
-template <size_t... I>
-ScreenStylo::ScreenStylo(std::index_sequence<I...>)
     : ui::PageScreen(false, ui::paint<StyloModel, draw_stylo>, &model, &model.chrome, stylo_page::area)
-    , header(this, _("Pen mode"), false)
-    , zones { ui::Zone(this, stylo_page::target(model, I), I)... } {
+    , header(this, ui::tr(N_("Pen mode")), false)
+    , zones(this, [this](uint8_t i) { return stylo_page::target(model, i); }) {
     ClrMenuTimeoutClose(); // l'écran attend l'utilisateur aussi longtemps qu'il faut
     model.step = pas_index;
     update();
@@ -77,8 +73,7 @@ void ScreenStylo::show_settings() {
     model.sensor = mode == stylo::Mode::capteur; // la pression visée ne sert qu'au capteur
     constexpr const char *labels[] = { N_("Setting: sensor"), N_("Setting: by hand"), N_("Setting: gravity") };
     model.mode = ui::tr(labels[uint8_t(mode)]);
-    StringViewUtf8Parameters<8> params;
-    _("Pressure %d g").formatted(params, int(stylo::pression())).copyToRAM(threshold.data(), threshold.size());
+    ui::copy_tr(threshold, N_("Pressure %d g"), int(stylo::pression()));
     model.threshold = ui::raw(threshold.data());
 }
 
@@ -232,7 +227,7 @@ void ScreenStylo::click(uint8_t tag) {
             // pas vers la poche (retour à « Stylo i sur n »). Le test du doigt n'en a pas besoin : rien ne part sans la poussée
             stylo::demander(e, Demande::second);
         }
-        if (confirm(_("Stop the print?\nIt cannot be resumed."), style::Tone::danger, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing")))) {
+        if (confirm(N_("Stop the print?\nIt cannot be resumed."), style::Tone::danger, N_("Stop the print"), N_("Keep printing"))) {
             marlin_client::print_abort();
             stylo::arreter(); // STYLO-3 : retenu, si une mise en pause demandée à distance est en cours
         } else if (e == Etape::auto_feuille || e == Etape::detecte || e == Etape::trajet) {
@@ -346,8 +341,7 @@ bool band(std::span<char> out) {
         return true;
     }
     if (stylo::trace()) {
-        StringViewUtf8Parameters<16> params;
-        _("Drawing · pen %d of %d").formatted(params, int(v.stylo), int(v.stylos)).copyToRAM(out.data(), out.size());
+        ui::copy_tr(out, N_("Drawing · pen %d of %d"), int(v.stylo), int(v.stylos));
         return true;
     }
     return false;

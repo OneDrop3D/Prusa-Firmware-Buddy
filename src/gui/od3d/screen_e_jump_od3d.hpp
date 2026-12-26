@@ -34,7 +34,7 @@ private:
     uint8_t slot;
     StringViewUtf8Parameters<4> title_params; ///< avant l'en-tête, qui garde le titre formaté
     Header header;
-    EJumpModel model;
+    EJumpModel model {};
     ui::Zone action;
     ui::Zone clear;
     TabBar tabs;

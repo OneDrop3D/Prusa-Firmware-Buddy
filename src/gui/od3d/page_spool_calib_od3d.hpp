@@ -20,7 +20,7 @@ struct SpoolCalibModel {
     enum Tag : uint8_t { tag_csv, tag_temp, tag_second, tag_count };
     static constexpr uint8_t note_lines = 2;
 
-    ui::Chrome chrome {}; ///< chrome.focus : le bouton ciblé (Tag)
+    ui::Chrome chrome = ui::no_chrome; ///< chrome.focus : le bouton ciblé (Tag)
     std::array<char, 28> temperature {}; ///< « 180° ou moins », « Non mesuré »
     bool has_temperature = false; ///< sinon la valeur est éteinte
     std::array<char, 32> line {}; ///< le nom de la bobine

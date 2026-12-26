@@ -5,6 +5,8 @@
 /// Menu de Prusa dessiné en style G (menu_od3d) : doigt et molette ; aucun windowEvent redéfini.
 #pragma once
 
+#include "menu_items_od3d.hpp"
+
 #include <array>
 #include <cstdint>
 #include <basic_screen_menu.hpp>
@@ -19,7 +21,7 @@ namespace od3d {
 const char *ptfe_result_text(ptfe::Result result);
 
 /// Réglages › Matériel › MMU : ouvre l'écran de la mesure
-class MI_PTFE_AUTO final : public IWindowMenuItem {
+class MI_PTFE_AUTO final : public MenuLink {
 public:
     MI_PTFE_AUTO();
     void click(IWindowMenu &) override;
@@ -33,7 +35,7 @@ public:
 
 /// Choix de la bobine préchargée (cartes de l'étagère, le dernier choix mis en avant), confirmation, puis
 /// M1999 B1 P<emplacement>. Avant, « Emplacement n » à faire défiler appui par appui (retour du 23/11 : pas agréable)
-class MI_PTFE_START final : public IWindowMenuItem {
+class MI_PTFE_START final : public MenuLink {
 public:
     MI_PTFE_START();
     void click(IWindowMenu &) override;
@@ -41,7 +43,7 @@ public:
 
 /// « Dernière mesure » et son résultat en 2e ligne, mis à jour à chaque changement ; après un redémarrage, la dernière
 /// réussie (OD3D Calib Values)
-class MI_PTFE_RESULT final : public IWindowMenuItem {
+class MI_PTFE_RESULT final : public MenuLink {
 public:
     MI_PTFE_RESULT();
 

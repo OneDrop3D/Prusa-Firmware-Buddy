@@ -140,13 +140,9 @@ namespace {
 } // namespace
 
 ScreenMusic::ScreenMusic()
-    : ScreenMusic(std::make_index_sequence<targets>()) {}
-
-template <size_t... I>
-ScreenMusic::ScreenMusic(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<PanelsModel, draw_panels>, &model, &model.chrome, style::page_area)
-    , header(this, _("Motor music"), true)
-    , zones { ui::Zone(this, target_body(I), panels::tag(target_panel(I), target_cell(I)))... }
+    , header(this, ui::tr(N_("Motor music")), true)
+    , zones(this, target_body, [](uint8_t i) { return panels::tag(target_panel(i), target_cell(i)); })
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la lecture
     PanelsModel::Panel &file = model.panel[0];
@@ -233,9 +229,8 @@ void ScreenMusic::select(int wanted) {
 void ScreenMusic::show_tuning() {
     const uint8_t chosen = od3d_store().od3d_music_motors.get();
     model.panel[1].cell[target_cell(tag_voices)].label = ui::tr(motors_labels[chosen < music::motors_count ? chosen : 0]);
-    StringViewUtf8Parameters<5> params;
-    _("Speed %d%%").formatted(params, int(tuning.tempo)).copyToRAM(tempo_text);
-    _("Pitch %+d").formatted(params, int(tuning.transpose)).copyToRAM(pitch_text);
+    ui::copy_tr(tempo_text, N_("Speed %d%%"), int(tuning.tempo));
+    ui::copy_tr(pitch_text, N_("Pitch %+d"), int(tuning.transpose));
     mark(panels::buttons(1));
 }
 
@@ -268,7 +263,7 @@ void ScreenMusic::edit_tuning(bool pitch) {
     }
     show_tuning();
     if (!saved) {
-        MsgBoxWarning(_("Not saved: the USB drive refused the file."), Responses_Ok);
+        warn_box(N_("Not saved: the USB drive refused the file."));
     }
 }
 
@@ -339,7 +334,7 @@ void ScreenMusic::update() {
 
 void ScreenMusic::play() {
     if (marlin_client::is_printing()) {
-        MsgBoxWarning(_("Not while printing."), Responses_Ok);
+        warn_box(N_("Not while printing."));
         return;
     }
     if (index < 0 || !accelerometer_off_nozzle()) { // les moteurs jouent : origine, puis la tête bouge
@@ -405,7 +400,7 @@ void ScreenMusic::windowEvent(window_t *sender, GUI_event_t event, void *param) 
 // ---- Contrôle › Musique des moteurs ----
 
 MI_MOTOR_MUSIC::MI_MOTOR_MUSIC()
-    : IWindowMenuItem(_("Motor music"), &img::music_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
+    : MenuLink(N_("Motor music"), &img::music_16x16) {}
 
 void MI_MOTOR_MUSIC::click(IWindowMenu &) {
     open_screen<ScreenMusic>();

@@ -388,13 +388,13 @@ void text(const Face &f, char *buf, size_t size) {
     if (f.kind == Kind::process) {
         process_name(f.process).copyToRAM(name, sizeof(name));
         if (f.process == Process::calibration) {
-            _("Calib.").copyToRAM(short_name, sizeof(short_name));
+            ui::copy_tr(short_name, N_("Calib."));
         }
         if (const char *w = stage_word(f.stage)) {
-            _(w).copyToRAM(word, sizeof(word));
+            ui::copy_tr(word, w);
         }
     } else if (f.kind == Kind::wait) {
-        _("Wait").copyToRAM(name, sizeof(name));
+        ui::copy_tr(name, N_("Wait"));
     }
     format_text(f, buf, size, name, word, short_name);
 }

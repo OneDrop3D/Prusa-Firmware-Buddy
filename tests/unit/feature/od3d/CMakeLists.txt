@@ -533,13 +533,15 @@ add_catch_test(stylo_math_od3d_tests)
 set(OD3D_ERRORS_DIR ${CMAKE_CURRENT_BINARY_DIR}/coreone_errors)
 set(buddy_errors_py ${PROJECT_ROOT_DIR}/lib/Prusa-Error-Codes/generate_buddy_headers.py)
 set(buddy_errors_yaml ${PROJECT_ROOT_DIR}/lib/Prusa-Error-Codes/yaml/buddy-error-codes.yaml)
+set(mmu_errors_yaml ${PROJECT_ROOT_DIR}/lib/Prusa-Error-Codes/yaml/mmu-error-codes.yaml)
 add_custom_command(
-  OUTPUT ${OD3D_ERRORS_DIR}/error_codes.hpp ${OD3D_ERRORS_DIR}/error_list.hpp
+  OUTPUT ${OD3D_ERRORS_DIR}/error_codes.hpp ${OD3D_ERRORS_DIR}/error_list.hpp ${OD3D_ERRORS_DIR}/error_list_mmu.hpp
   COMMAND ${CMAKE_COMMAND} -E make_directory ${OD3D_ERRORS_DIR}
   COMMAND ${Python3_EXECUTABLE} ${buddy_errors_py} ${buddy_errors_yaml} ${OD3D_ERRORS_DIR}/error_codes.hpp COREONE 31
   COMMAND ${Python3_EXECUTABLE} ${buddy_errors_py} ${buddy_errors_yaml} ${OD3D_ERRORS_DIR}/error_list.hpp COREONE 31 --list
           --include error_codes.hpp
-  DEPENDS ${buddy_errors_py} ${buddy_errors_yaml}
+  COMMAND ${Python3_EXECUTABLE} ${buddy_errors_py} ${mmu_errors_yaml} ${OD3D_ERRORS_DIR}/error_list_mmu.hpp MMU 04 --mmu --list
+  DEPENDS ${buddy_errors_py} ${buddy_errors_yaml} ${mmu_errors_yaml}
   VERBATIM
   )
 add_executable(
@@ -553,7 +555,7 @@ target_include_directories(
   )
 add_catch_test(crash_od3d_tests)
 add_test(NAME fatal_texts_od3d_test COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/fatal_texts_test.py
-                                           ${OD3D_ERRORS_DIR}/error_list.hpp)
+                                           ${OD3D_ERRORS_DIR}/error_list.hpp ${OD3D_ERRORS_DIR}/error_list_mmu.hpp)
 
 # Écran d'erreur : tous les textes tiennent, dans nos 7 langues. Les .mo et les textes du fichier YAML viennent du test de
 # Prusa (tests/unit/lang/text_fit)

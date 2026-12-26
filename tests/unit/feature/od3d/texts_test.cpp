@@ -1,15 +1,15 @@
 // OneDrop3D : les textes de l'interface dans les fichiers de langue (lang/texts_od3d.hpp). La lecture des textes écrits dans
 // _("…") à la compilation, puis les vrais fichiers de compile_mo.py et mo_rapide.py : chaque adresse donne le même texte
 // que la recherche de Prusa dans le .mo de msgfmt, dans deux langues et en anglais.
-#include "i18n.h"
-#include "texts_od3d.hpp"
-#include "translation_provider_FILE.hpp"
-
 #include <catch2/catch_test_macros.hpp>
 #include <cstring>
 #include <fstream>
 #include <iterator>
 #include <string>
+
+#include "i18n.h" // après la bibliothèque standard : ses macros textdomain() cassent le <libintl.h> de la glibc
+#include "texts_od3d.hpp"
+#include "translation_provider_FILE.hpp"
 
 namespace {
 

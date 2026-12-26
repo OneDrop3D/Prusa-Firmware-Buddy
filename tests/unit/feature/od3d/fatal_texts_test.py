@@ -13,4 +13,9 @@ fatales = set(re.findall(r'\bfatal_error\(ErrCode::(\w+)', code)) | {'WARNING_DI
 manquent = sorted(fatales & tous - gardes)
 if manquent or len(fatales & gardes) < 20:
     sys.exit(f'textes hors du firmware : {manquent} ; gardés : {len(gardes)}')
+# Le titre d'une erreur du MMU part aussi tel quel sur le port série (MMU2::ReportError)
+if len(sys.argv) > 2:
+    titres = re.findall(r'\{\n\s*(.*)\n', Path(sys.argv[2]).read_text(encoding='utf-8'))
+    if dehors := [t for t in titres if 'N_(' in t and 'InFlash(' not in t]:
+        sys.exit(f'titres du MMU hors du firmware : {dehors}')
 print(f'{len(fatales & tous)} erreurs fatales, toutes dans le firmware')

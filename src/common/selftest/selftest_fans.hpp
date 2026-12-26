@@ -48,29 +48,30 @@ enum class FanType {
     _count,
 };
 
+// OneDrop3D: only written to the log, never translated
 static constexpr EnumArray<FanType, const char *, FanType::_count> fan_type_names {
-    { FanType::print, N_("Print") },
-        { FanType::heatbreak, N_("Heatbreak") },
+    { FanType::print, "Print" },
+        { FanType::heatbreak, "Heatbreak" },
 #if HAS_INDX()
-        { FanType::dock, N_("Dock") },
+        { FanType::dock, "Dock" },
 #endif
 #if XL_ENCLOSURE_SUPPORT()
-        { FanType::xl_enclosure, N_("XL Enclosure") },
+        { FanType::xl_enclosure, "XL Enclosure" },
 #endif
 #if XBUDDY_EXTENSION_VARIANT_IS_STANDARD()
-        { FanType::xbe_chamber, N_("Chamber") },
+        { FanType::xbe_chamber, "Chamber" },
 #endif
 #if HAS_BED_FAN()
-        { FanType::bed, N_("Bed") },
+        { FanType::bed, "Bed" },
 #endif
 #if HAS_PSU_FAN()
         { FanType::psu, "PSU" },
 #endif
 #if HAS_CPU_FAN()
-        { FanType::cpu, N_("CPU") },
+        { FanType::cpu, "CPU" },
 #endif
 #if HAS_XL_CAN()
-        { FanType::bed_mcu, N_("Bed MCU") },
+        { FanType::bed_mcu, "Bed MCU" },
 #endif
 };
 

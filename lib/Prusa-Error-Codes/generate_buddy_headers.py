@@ -190,7 +190,8 @@ def generate_header_file(yaml_file_name, header_file_name, printer_id, printer_c
 
     def text(err, key):
         marked = f'N_("{err[key]}")'
-        return f'od3d::texts::InFlash({marked})' if err["fatal"] else marked
+        # the titles of the MMU errors also go as they are to the serial line (MMU2::ReportError)
+        return f'od3d::texts::InFlash({marked})' if err["fatal"] or (mmu and key == "title") else marked
 
     list_items = ",".join(f"""
     {{

@@ -13695,16 +13695,6 @@ msgstr ""
 msgid "Knob: mute the sound"
 msgstr "Manopola: togli il suono"
 
-#: src/gui/screen/initial/screen_crash_dump.cpp
-msgid ""
-"Crash detected. Save it to USB?\n"
-"\n"
-"Do not share the file publicly, the crash dump may include unencrypted sensitive information."
-msgstr ""
-"Crash rilevato. Salvarlo su USB?\n"
-"\n"
-"Non condividere il file pubblicamente, il crash dump potrebbe contenere informazioni sensibili non crittografate."
-
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
 msgid ""
@@ -13910,12 +13900,6 @@ msgstr "Avvio rapido rifiutato: temperature errate o stampa non da un file."
 
 msgid "Update"
 msgstr "Aggiornamento"
-
-msgid "Automatic updates\nInstalled when idle and cold"
-msgstr "Aggiornamenti automatici\nA riposo e a freddo"
-
-msgid "Beta versions\nNewer, less tested"
-msgstr "Versioni beta\nRecenti, meno testate"
 
 msgid "Check now"
 msgstr "Cerca ora"
@@ -18211,3 +18195,98 @@ msgstr "Asse Z"
 #: src/gui/screen/toolhead/screen_toolhead_settings.cpp
 msgid "Nozzle Brand"
 msgstr "Marca ugello"
+
+#: src/gui/MItem_hardware.cpp src/gui/od3d/screen_printer_model_od3d.cpp
+msgid "Model"
+msgstr "Modello"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "Current model"
+msgstr "Modello attuale"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid ""
+"1.5GT belts\n"
+"Smoother walls"
+msgstr ""
+"Cinghie 1,5GT\n"
+"Pareti più lisce"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid ""
+"Gen 2 joints\n"
+"Faster start"
+msgstr ""
+"Giunti Gen 2\n"
+"Avvio più rapido"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid ""
+"Prusa brush\n"
+"Clean nozzle at start"
+msgstr ""
+"Raschietto Prusa\n"
+"Ugello pulito all'avvio"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid ""
+"Automatic vent\n"
+"Opened by the head"
+msgstr ""
+"Aerazione automatica\n"
+"La apre la testina"
+
+#: src/gui/od3d/screen_printer_model_od3d.cpp
+#, c-format
+msgid ""
+"Switch to %s? The belts change the X and Y scale: the printer restarts, then"
+" calibrates its homing again. Check only the parts you fitted."
+msgstr ""
+"Passare alla %s? Le cinghie cambiano la scala di X e Y: la stampante si "
+"riavvia e ricalibra l'homing. Selezionate solo i pezzi montati."
+
+#: src/gui/screen/initial/screen_crash_dump.cpp
+msgid ""
+"The printer crashed\n"
+"Save the report to the USB drive?\n"
+"It may contain your Wi-Fi password: do not publish it."
+msgstr ""
+"La stampante si è bloccata\n"
+"Salvare il rapporto sulla chiavetta USB?\n"
+"Può contenere la password Wi-Fi: non pubblicatelo."
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid "An update, step by step"
+msgstr "Passo per passo"
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid "Find it"
+msgstr "Cercare"
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid "Download it"
+msgstr "Scaricare"
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid "Install it, once cold"
+msgstr "Installare, a freddo"
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid ""
+"Automatic\n"
+"When idle and cold"
+msgstr ""
+"Automatici\n"
+"A riposo e a freddo"
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid ""
+"Beta versions\n"
+"Less tested"
+msgstr ""
+"Versioni beta\n"
+"Meno collaudate"
+
+#: src/gui/od3d/screen_update_od3d.cpp
+msgid "Installed version"
+msgstr "Versione installata"

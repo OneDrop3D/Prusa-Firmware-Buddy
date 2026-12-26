@@ -3,12 +3,17 @@
 src/gui/od3d/error_layout_od3d.hpp exception-bloc 1
 src/gui/od3d/font_od3d.hpp exception-ligne 1
 src/gui/od3d/menu_od3d.cpp exception-bloc 1
+src/gui/od3d/motion_od3d.hpp exception-ligne 1
 src/gui/od3d/page_demo_od3d.cpp exception-bloc 1
 src/gui/od3d/page_demo_od3d.cpp exception-ligne 14
 src/gui/od3d/page_move_od3d.cpp exception-bloc 1
+src/gui/od3d/page_printer_model_od3d.cpp C6 1
+src/gui/od3d/page_printer_model_od3d.cpp exception-bloc 3
+src/gui/od3d/page_printer_model_od3d.hpp exception-ligne 1
 src/gui/od3d/page_stylo_od3d.cpp exception-bloc 1
 src/gui/od3d/page_temperatures_od3d.cpp exception-bloc 1
 src/gui/od3d/page_themes_od3d.hpp exception-ligne 1
+src/gui/od3d/page_update_od3d.cpp C6 1
 src/gui/od3d/page_value_editor_od3d.hpp exception-ligne 1
 src/gui/od3d/screen_boot_sounds_od3d.cpp exception-ligne 1
 src/gui/od3d/screen_calib_assistant_od3d.cpp exception-bloc 1
@@ -21,6 +26,7 @@ src/gui/od3d/screen_files_od3d.cpp exception-ligne 2
 src/gui/od3d/screen_nozzle_expansion_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_objects_od3d.cpp exception-bloc 2
 src/gui/od3d/screen_pa_od3d.cpp exception-bloc 1
+src/gui/od3d/screen_printer_model_od3d.hpp exception-ligne 1
 src/gui/od3d/screen_printing_od3d.cpp exception-bloc 2
 src/gui/od3d/screen_spool_calib_od3d.cpp exception-bloc 1
 src/gui/od3d/screen_stylo_od3d.cpp exception-ligne 1

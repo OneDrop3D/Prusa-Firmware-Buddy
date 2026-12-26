@@ -7,7 +7,9 @@
 /// ui::tab_bar et les valeurs des RowSpec en tiennent lieu.
 #include "banc.hpp"
 
+#include <gui/od3d/page_printer_model_od3d.hpp>
 #include <gui/od3d/page_settings_od3d.hpp>
+#include <gui/od3d/page_update_od3d.hpp>
 #include <gui/od3d/page_value_editor_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
@@ -61,6 +63,28 @@ SettingsModel example_settings() {
 /// La page entière : sur l'imprimante l'en-tête et les onglets sont des fenêtres de l'écran
 void settings_page(ui::Canvas &c, const SettingsModel &m) {
     draw_settings(c, m);
+    ui::header(c, m.chrome);
+    ui::tab_bar(c, m.chrome);
+}
+
+// ---- Le modèle de l'imprimante ----
+
+/// edition : 0 à 2 ; on : pièces cochées (un bit par MachinePart)
+PrinterModelModel example_model(uint8_t edition, uint8_t on, bool changed) {
+    PrinterModelModel m { .chrome = chrome_of(ui::tr(N_("Model"))) };
+    m.editions = { "CORE One", "CORE One+", "CORE One+ Gen2" };
+    m.parts = { MachinePart::belts, MachinePart::joints, MachinePart::brush, MachinePart::vent };
+    m.edition_count = 3;
+    m.part_count = 4;
+    m.edition = edition;
+    m.on = on;
+    m.changed = changed;
+    m.chrome.focus = changed ? PrinterModelModel::tag_apply : edition;
+    return m;
+}
+
+void model_page(ui::Canvas &c, const PrinterModelModel &m) {
+    draw_printer_model(c, m);
     ui::header(c, m.chrome);
     ui::tab_bar(c, m.chrome);
 }
@@ -212,16 +236,19 @@ ExampleList example_system() {
 }
 
 /// Réglages › Système › Mise à jour : ce qu'on vient faire d'abord
-ExampleList example_update() {
-    using A = ui::Accessory;
-    ExampleList l { .chrome = chrome_of(ui::tr(N_("Update"))) };
-    l.items = {
-        line(&img::lan_16x16, style::tile_network, "Chercher maintenant\n\xC3\x80 jour : version 9.2.1.58"),
-        real(&img::cycle_16x16, style::tile_motion, N_("Automatic updates\nInstalled when idle and cold"), nullptr, A::toggle_on),
-        real(&img::warning_16x16, style::tile, N_("Beta versions\nNewer, less tested"), nullptr, A::toggle_off),
-    };
-    l.focus = 0;
-    return l;
+/// Réglages › Système › Mise à jour (page_update_od3d.hpp)
+UpdateModel example_update(const char *version, const char *state, int8_t percent, Tone tone, std::array<ui::StepSpec::Mark, 3> steps, UpdateModel::Action action, bool can_act = true) {
+    UpdateModel m { .chrome = chrome_of(ui::tr(N_("Update"))), .percent = percent, .tone = tone, .steps = steps, .action = action, .can_act = can_act, .automatic = true };
+    set(m.version, version);
+    set(m.state, state);
+    m.chrome.focus = UpdateModel::tag_action;
+    return m;
+}
+
+void update_page_(ui::Canvas &c, const UpdateModel &m) {
+    draw_update(c, m);
+    ui::header(c, m.chrome);
+    ui::tab_bar(c, m.chrome);
 }
 
 /// Réglages › Info
@@ -292,7 +319,9 @@ ExampleList example_sleep() {
         line(&img::settings_16x16, t, "Mode veille", nullptr, ui::Accessory::toggle_on),
         line(&img::settings_16x16, t, "D\xC3\xA9lai\nSans toucher ni impression", "30 min"),
         title(ui::tr(N_("What sleeps"))),
-        line(&img::settings_16x16, t, "\xC3\x89" "cran", nullptr, ui::Accessory::toggle_on),
+        line(&img::settings_16x16, t, "\xC3\x89"
+                                      "cran",
+            nullptr, ui::Accessory::toggle_on),
         line(&img::settings_16x16, t, "Lumi\xC3\xA8re", nullptr, ui::Accessory::toggle_on),
         line(&img::temperature_16x16, style::tile_heat, "Chauffes", nullptr, ui::Accessory::toggle_off),
     };
@@ -306,7 +335,9 @@ ExampleList example_plate() {
     const Color heat = style::tile_heat;
     l.items = {
         real(&img::heatbed_16x16, heat, N_("Plate on the bed\nCold plates: cooler bed"), "CryoGrip"),
-        line(&img::heatbed_16x16, heat, "D\xC3\xA9" "calage Z\nPropre \xC3\xA0 ce plateau", "+0.020 mm"),
+        line(&img::heatbed_16x16, heat, "D\xC3\xA9"
+                                        "calage Z\nPropre \xC3\xA0 ce plateau",
+            "+0.020 mm"),
         line(&img::heatbed_16x16, heat, "Maillage\nGard\xC3\xA9 24 h", nullptr, ui::Accessory::chevron),
     };
     l.focus = 0;
@@ -419,13 +450,29 @@ TEST_CASE("od3d banc: settings family (T102)") {
     std::copy(no_mmu.blocks.begin() + 4, no_mmu.blocks.end(), no_mmu.blocks.begin() + 3); // sans MMU : 11 blocs
     no_mmu.count = 11;
     banc::page("reglages-sans-mmu", settings_page, no_mmu);
+    banc::page("modele", model_page, example_model(0, 0, false));
+    banc::page("modele-gen2", model_page, example_model(2, 0b1111, true));
+    banc::page("modele-gen2-sans-aeration", model_page, example_model(2, 0b0111, true));
+    PrinterPassModel pass { .before = "CORE One", .after = "CORE One+ Gen2", .on_after = 0b0111 };
+    banc::page("passage-avant", draw_printer_pass, pass);
+    pass.rising = pass.done = true;
+    banc::page("passage-apres", draw_printer_pass, pass);
     banc::page("liste-sections", list_page, example_printing());
     banc::page("liste-sections-bas", list_page, example_printing_end());
     banc::page("liste-grisee", list_page, example_printing_locked());
     banc::page("liste-reseau", list_page, example_network());
     banc::page("liste-reseau-bas", list_page, example_network_end());
     banc::page("liste-systeme", list_page, example_system());
-    banc::page("liste-mise-a-jour", list_page, example_update());
+    using Mark = ui::StepSpec::Mark;
+    using Action = UpdateModel::Action;
+    banc::page("mise-a-jour", update_page_, example_update("9.2.1.59", "\xC3\x80 jour : version 9.2.1.59", 100, Tone::ok, { Mark::done, Mark::todo, Mark::todo }, Action::check));
+    banc::page("mise-a-jour-telecharge", update_page_, example_update("9.2.1.60", "T\xC3\xA9l\xC3\xA9"
+                                                                                  "chargement : 45 %",
+                                                           45, Tone::accent, { Mark::done, Mark::current, Mark::todo }, Action::check, false));
+    banc::page("mise-a-jour-prete", update_page_, example_update("9.2.1.60", "Attend que l'imprimante soit au repos et froide", 100, Tone::accent, { Mark::done, Mark::done, Mark::current }, Action::install));
+    banc::page("mise-a-jour-echec", update_page_, example_update("9.2.1.59", "La cl\xC3\xA9 USB refuse l'\xC3\xA9"
+                                                                             "criture",
+                                                      100, Tone::danger, { Mark::done, Mark::failed, Mark::todo }, Action::check));
     banc::page("liste-info", list_page, example_info());
     banc::page("liste-fonctions", list_page, example_functions(0));
     banc::page("liste-fonctions-bas", list_page, example_functions(5));

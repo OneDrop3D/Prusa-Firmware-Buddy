@@ -13357,16 +13357,6 @@ msgstr ""
 msgid "Knob: mute the sound"
 msgstr "Molette : couper le son"
 
-#: src/gui/screen/initial/screen_crash_dump.cpp
-msgid ""
-"Crash detected. Save it to USB?\n"
-"\n"
-"Do not share the file publicly, the crash dump may include unencrypted sensitive information."
-msgstr ""
-"Crash détecté. L'enregistrer sur USB ?\n"
-"\n"
-"Ne partagez pas le fichier publiquement, le dump mémoire du crash peut inclure des informations sensibles non cryptées."
-
 #: src/gui/od3d/widgets_od3d.cpp
 #, c-format
 msgid ""
@@ -13572,12 +13562,6 @@ msgstr "Départ rapide refusé : températures fausses, ou impression hors d'un 
 
 msgid "Update"
 msgstr "Mise à jour"
-
-msgid "Automatic updates\nInstalled when idle and cold"
-msgstr "Mises à jour automatiques\nInstallées au repos et à froid"
-
-msgid "Beta versions\nNewer, less tested"
-msgstr "Versions bêta\nPlus récentes, moins testées"
 
 msgid "Check now"
 msgstr "Chercher maintenant"
@@ -17862,3 +17846,99 @@ msgstr "Axe Z"
 #: src/gui/screen/toolhead/screen_toolhead_settings.cpp
 msgid "Nozzle Brand"
 msgstr "Marque de la buse"
+
+#: src/gui/MItem_hardware.cpp src/gui/od3d/screen_printer_model_od3d.cpp
+msgid "Model"
+msgstr "Modèle"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "Current model"
+msgstr "Modèle actuel"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid ""
+"1.5GT belts\n"
+"Smoother walls"
+msgstr ""
+"Courroies 1,5GT\n"
+"Parois plus lisses"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid ""
+"Gen 2 joints\n"
+"Faster start"
+msgstr ""
+"Joints Gen 2\n"
+"Départ plus rapide"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid ""
+"Prusa brush\n"
+"Clean nozzle at start"
+msgstr ""
+"Brosse Prusa\n"
+"Buse propre au départ"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid ""
+"Automatic vent\n"
+"Opened by the head"
+msgstr ""
+"Aération automatique\n"
+"Ouverte par la tête"
+
+#: src/gui/od3d/screen_printer_model_od3d.cpp
+#, c-format
+msgid ""
+"Switch to %s? The belts change the X and Y scale: the printer restarts, then"
+" calibrates its homing again. Check only the parts you fitted."
+msgstr ""
+"Passer à la %s ? Les courroies changent l'échelle de X et Y : l'imprimante "
+"redémarre, puis recalibre sa prise d'origine. Cochez seulement les pièces "
+"montées."
+
+#: src/gui/screen/initial/screen_crash_dump.cpp
+msgid ""
+"The printer crashed\n"
+"Save the report to the USB drive?\n"
+"It may contain your Wi-Fi password: do not publish it."
+msgstr ""
+"L'imprimante a planté\n"
+"Enregistrer le rapport sur la clé USB ?\n"
+"Il peut contenir votre mot de passe Wi-Fi : ne le publiez pas."
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid "An update, step by step"
+msgstr "Les étapes"
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid "Find it"
+msgstr "Chercher"
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid "Download it"
+msgstr "Télécharger"
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid "Install it, once cold"
+msgstr "Installer, à froid"
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid ""
+"Automatic\n"
+"When idle and cold"
+msgstr ""
+"Automatiques\n"
+"Au repos et à froid"
+
+#: src/gui/od3d/page_update_od3d.cpp
+msgid ""
+"Beta versions\n"
+"Less tested"
+msgstr ""
+"Versions bêta\n"
+"Moins testées"
+
+#: src/gui/od3d/screen_update_od3d.cpp
+msgid "Installed version"
+msgstr "Version installée"

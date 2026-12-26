@@ -116,6 +116,8 @@ target_sources(
   firmware PRIVATE page_spool_od3d.cpp page_mmu_speed_od3d.cpp page_mmu_rub_od3d.cpp page_spool_calib_od3d.cpp
                    page_mmu_usb_od3d.cpp page_move_od3d.cpp page_temperatures_od3d.cpp
   )
+# Le modèle de l'imprimante et ses pièces, la mise à jour en page (essai du 26/12)
+target_sources(firmware PRIVATE page_printer_model_od3d.cpp screen_printer_model_od3d.cpp page_update_od3d.cpp)
 # Imprimer au gabarit du moteur par bandes (PLAN_2026-12-10_interface.md §7.8, T104) : la grille des fichiers, « Avant
 # l'impression » et les objets à annuler en pages
 target_sources(firmware PRIVATE page_files_od3d.cpp page_preview_od3d.cpp)

@@ -5,6 +5,7 @@
 #include "WindowMenuItems.hpp"
 #include "i18n.h"
 #include <config_store/store_instance.hpp>
+#include <option/has_od3d_ui.h>
 #include <option/has_side_fsensor_remap.h>
 #include <option/has_toolchanger.h>
 #include <option/has_emergency_stop.h>
@@ -79,6 +80,10 @@ public:
 
 protected:
     bool on_item_selected(const OnItemSelectedArgs &args) override;
+
+    #if HAS_OD3D_UI()
+    void click(IWindowMenu &) override; ///< OneDrop3D: the page of the editions and their parts, not the list
+    #endif
 
     /// A sibling hardware toggle can change the flags this edition is derived from; keep it in sync.
     void Loop() override;

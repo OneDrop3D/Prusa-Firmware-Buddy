@@ -80,8 +80,6 @@ protected:
     bool painted_in_hole(const window_t *w) const;
     void forget_holes(); ///< début ou fin d'un dessin
     void press(const Zone &zone, bool on); ///< le doigt est sur elle, ou l'a quittée
-    void soften(Rect16 r); ///< la lumière la quitte : en douceur, ou d'un coup (sous une fenêtre directe, animations coupées)
-    void left(Rect16 r); ///< la molette la quitte : sa marque, si elle est seule à cette place, s'éteint en douceur
 
     friend class Zone;
     friend class Direct;

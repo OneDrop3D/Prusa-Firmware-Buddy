@@ -208,10 +208,10 @@ void ScreenCollisionTest::update() {
             message = _("Tap under the nozzle now.");
             tone = style::Tone::neutral;
         } else if (verdict == Verdict::passed) {
-            message = _("Good: the collision guard works.\nHits seen: %d.").formatted(params, int(st.hits));
+            message = _("Good: the collision guard works.");
             tone = style::Tone::ok;
         } else if (st.best_g < st.threshold_g) {
-            message = _("No hit strong enough.\nStrongest %d g, %d g needed: start again, tap harder.").formatted(params, int(st.best_g), int(st.threshold_g));
+            message = _("No hit strong enough.\nStrongest: %d g. Start again, tap harder.").formatted(params, int(st.best_g));
         } else {
             message = _("Not enough hits: %d of %d.\nStart again, tapping 1 s apart.").formatted(params, int(st.hits), int(st.needed));
         }

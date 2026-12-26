@@ -157,7 +157,7 @@ namespace preview {
     }
     /// D'une ligne d'emplacement à la suivante : elles se partagent la place que laissent les alertes
     constexpr int16_t pitch(const PreviewModel &m) {
-        const int16_t bottom = m.alert_count ? alert_top(m, 0) : left_bottom() - style::gap_s;
+        const int16_t bottom = int16_t(alert_top(m, 0) - style::gap_s); // sans alerte : le bas de la fiche
         return m.slot_rows ? std::clamp<int16_t>((bottom - slots_top(m)) / m.slot_rows, slot_pitch, style::h_row_min) : slot_pitch;
     }
     /// Ligne de l'emplacement k, colonne par colonne (print_info::row_place)

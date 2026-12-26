@@ -54,7 +54,7 @@ struct HomeModel {
     std::array<Spool, max_spools> spools {};
     uint8_t spool_count = 1; ///< bobines montrées (outils jusqu'au dernier activé)
     bool mmu = false; ///< la case « MMU » (firmware avec MMU) ; sinon la bande prend toute la largeur
-    bool mmu_label = false; ///< « MMU » sous l'icône (MMU activé) ; sinon l'icône seule, au milieu
+    bool mmu_label = false; ///< « MMU » sous l'icône (MMU activé) ; sinon « Atelier », ou l'icône seule si le mot ne tient pas
     bool mmu_enabled = true; ///< le MMU répond
     bool control_enabled = true; ///< « Contrôle » : éteint pendant une impression (UI-49 : origine, moteurs coupés)
     File file = File::no_usb;

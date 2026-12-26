@@ -75,7 +75,7 @@ HomeModel example_mmu() {
 HomeModel example_indx8() {
     HomeModel m = home_base();
     m.spool_count = 8;
-    const char *const names[] = { "1 PLA", "2 PLA", "3 PETG", "4 ASA", "5 PLA", "6 -", "7 PETG", "8 PLA" };
+    const char *const names[] = { "1 PLA", "2 PLA", "3 PETG", "4 ASA", "5 PLA", "6 Vide", "7 PETG", "8 PLA" };
     const uint32_t tints[] = { 0xEDEDED, 0x2F6FD6, 0x2E9E5B, 0xF2C14E, 0xD7263D, 0, 0x8E44AD, 0x1B1C1E }; // style: teintes de bobine d'exemple
     for (size_t i = 0; i < 8; ++i) {
         m.spools[i] = spool(tints[i] ? std::optional<Color>(Color::from_raw(tints[i])) : std::nullopt, 90, names[i], "", i == 2 ? Tone::accent : Tone::neutral); // style: teinte de bobine d'exemple

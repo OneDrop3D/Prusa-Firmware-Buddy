@@ -606,14 +606,13 @@ void Canvas::icon(point_i16_t at_, const img::Resource &res, IconLook look) {
         return;
     }
     DRAWN(.kind = Drawn::Kind::icon, .rect = box, .clip = clip_, .icon = &res);
-    const ropfn rop { .swap_bw = look == IconLook::black ? has_swapped_bw::yes : has_swapped_bw::no,
-        .shadow = look == IconLook::dimmed ? is_shadowed::yes : is_shadowed::no };
+    const ropfn rop { .swap_bw = look == IconLook::black ? has_swapped_bw::yes : has_swapped_bw::no, .shadow = is_shadowed::no };
     each_icon_point(box, res, [&](int x, int y, uint16_t q) {
         qoi::Pixel p { uint8_t((q >> 12) * 17), uint8_t((q >> 8 & 0x0F) * 17), uint8_t((q >> 4 & 0x0F) * 17), uint8_t((q & 0x0F) * 17) };
-        if (look != IconLook::plain) {
+        if (look == IconLook::black) {
             p = qoi::transform::apply_rop(p, rop);
         }
-        mix(at(x, y), Color::from_rgb(p.r, p.g, p.b), p.a);
+        mix(at(x, y), Color::from_rgb(p.r, p.g, p.b), look == IconLook::dimmed ? p.a / 2 : p.a); // éteinte : à moitié fondue, couleurs comprises
     });
 }
 

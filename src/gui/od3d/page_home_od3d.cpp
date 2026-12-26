@@ -54,11 +54,13 @@ namespace {
         const ui::Skin s = ui::skin(ui::Look::card, ui::state(m.chrome.focus, HomeModel::tag_mmu, m.mmu_enabled), c.ground());
         ui::body(c, r, s);
         const layout::SpoolParts p = layout::spool_parts(r, style::radius_for(r.Height()), false);
-        const Rect16 t = layout::centered(m.mmu_label ? p.spool_image() : r, p.d, p.d);
+        const ui::Text name = m.mmu_label ? ui::raw("MMU") : ui::tr(N_("Workshop"));
+        const bool named = m.mmu_label || ui::width(c.frame().chars(name)) <= r.Width();
+        const Rect16 t = layout::centered(named ? p.spool_image() : r, p.d, p.d);
         c.round(t, style::radius_small, style::tile_filament);
         c.icon(layout::centered(t, style::icon, style::icon).TopLeft(), img::user_filament_16x16, s.icon);
-        if (m.mmu_label) {
-            ui::label(c, p.label, ui::raw("MMU"), style::font_body, s.fg, Align_t::Center());
+        if (named) {
+            ui::label(c, p.label, name, style::font_body, s.fg, Align_t::Center());
         }
     }
 

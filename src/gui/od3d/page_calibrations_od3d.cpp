@@ -223,21 +223,28 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m) {
     if (c.touches(left)) {
         const ui::Skin s = ui::skin(ui::Look::card, {}, c.ground());
         ui::body(c, left, s);
-        const ui::Skin off = ui::skin(ui::Look::card, ui::State { .disabled = true }, c.ground()); // pas mesuré : les valeurs de Prusa
-        for (uint8_t i = 0; i < m.values.size(); ++i) {
-            const Rect16 row = layout::row(layout::above(layout::below(left, style::ring, 0), style::ring, 0), 3, i, 0);
-            ui::value_lines(c, row, m.values[i], m.measured ? s : off);
-            if (i) {
-                c.fill(sides(layout::top(row, style::line_w)), style::line);
-            }
+        // Le saut sûr sur une ligne, son étiquette et sa valeur face à face : la place gagnée va autour des traits
+        const Rect16 all = layout::above(layout::below(left, style::ring, 0), style::ring, 0);
+        const Rect16 jump = sides(layout::top(all, int16_t((all.Height() - 2 * lh) / 3)));
+        Rect16 line = layout::centered(jump, jump.Width(), style::line_h(style::font_title));
+        ui::label(c, line, m.values[0].value, m.measured ? style::font_title : style::font_body, m.measured ? style::text_strong : style::text_faint, Align_t::RightCenter());
+        if (m.saved >= 0) { // le carré blanc de la légende : le trait du graphique
+            c.fill(layout::centered(layout::left(line, style::pad_s), style::pad_s, style::pad_s), style::text_strong);
+            line = layout::after(line, style::pad_s, style::gap_s);
+        }
+        ui::label(c, line, m.values[0].label, style::font_body, s.fg_soft);
+        for (uint8_t i = 1; i < m.values.size(); ++i) { // jamais éteintes : sans mesure, celles de Prusa servent
+            const Rect16 row = layout::row(layout::below(all, jump.Height(), 0), 2, uint8_t(i - 1), 0);
+            ui::value_lines(c, row, m.values[i], s, true);
+            c.fill(sides(layout::top(row, style::line_w)), style::line);
         }
     }
     well(c, e_jump_well(), ui::tr(N_("Jump steps")), m.range);
     const Rect16 chart = low_chart_area(e_jump_well());
     bars(c, chart, std::span(m.bars.data(), std::min<size_t>(m.bar_count, m.bars.size())), style::secondary);
     if (m.stepped) {
-        const ui::Legend states[] = { { style::ok, ui::tr(N_("passes")) }, { style::danger, ui::tr(N_("stalls")) }, { style::text_strong, ui::tr(N_("kept")) } }; // « gardé » en blanc : l'accent se confondait avec le rouge
-        ui::legend(c, second_head(e_jump_well()), std::span(states).first(m.saved >= 0 ? 3 : 2));
+        const ui::Legend states[] = { { style::ok, ui::tr(N_("passes")) }, { style::warning, ui::tr(N_("doubt")) }, { style::danger, ui::tr(N_("stalls")) } };
+        ui::legend(c, second_head(e_jump_well()), states);
     }
     if (m.saved >= 0 && c.touches(chart)) { // le saut gardé, marge comprise
         const int16_t up = int16_t((chart.Height() - style::line_w) * m.saved / 100);
@@ -388,13 +395,12 @@ namespace {
         ui::label(c, layout::bottom(text, lh), t.sub, style::font_body, t.checked && !st.disabled ? style::text_soft : skin.fg_soft);
     }
 
-    /// La série en cours, à la place du premier bouton : ses deux lignes sur son avancement, qui se remplit de gauche à droite
+    /// La série en cours, à la place du premier bouton ; l'avancement est dans la case du test (« En cours · 54 % »)
     void assistant_status(ui::Canvas &c, Rect16 r, const MeasureFoot &f) {
         if (!c.touches(r)) {
             return;
         }
         ui::body(c, r, ui::skin(ui::Look::well, {}, c.ground()));
-        c.within(layout::left(r, int16_t(r.Width() * std::max<int>(f.percent, 0) / 100))).round(r, style::radius_for(r.Height()), style::secondary);
         centred_text(c, r, f.note, style::text, Align_t::Center());
     }
 } // namespace
@@ -405,11 +411,14 @@ Rect16 assistant_button(const AssistantModel &m, uint8_t i) {
         return layout::right(layout::footer, turn_w);
     }
     const uint8_t has = foot_has(m.foot);
-    if (m.pages == 1 || m.wide) {
+    if (m.wide) {
         return foot_button(i, has);
     }
-    constexpr Rect16 room = layout::before(layout::footer, turn_w);
-    return has == all_buttons ? layout::share(room, { 15, 15, 13 }, i) : foot_button(i, has, room); // « Tout démarrer », « Sauter ce test » : une ligne
+    constexpr Rect16 room = layout::before(layout::footer, turn_w, style::gap_s); // l'écart des cases, au-dessus
+    if (m.pages == 1 || has != all_buttons) {
+        return foot_button(i, has, m.pages == 1 ? layout::footer : room, style::gap_s);
+    }
+    return m.foot.busy ? layout::share(room, { 15, 15, 13 }, i, style::gap_s) : layout::share(room, { 15, 14, 14 }, i, style::gap_s); // « Sauter ce test », « Tout démarrer » : une ligne
 }
 
 void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
@@ -432,7 +441,7 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
         if (m.pages > 1) {
             static constexpr const char *turn[] = { "1/3", "2/3", "3/3" }; // le nombre de pages : static_assert de l'écran
             ui::button(c, assistant_button(m, assistant_turn),
-                { .label = ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), .icon = m.page + 1 == m.pages ? &img::arrow_left_10x16 : &img::arrow_right_10x16, .look = ui::Look::raised },
+                { .label = ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), .icon = &img::arrow_right_10x16, .look = ui::Look::raised },
                 ui::state(m.chrome.focus, tag_body + AssistantModel::cells));
         }
     }

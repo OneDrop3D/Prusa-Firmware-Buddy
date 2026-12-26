@@ -78,7 +78,7 @@ void draw_change_spool(ui::Canvas &c, const ChangeSpoolModel &m) {
     }
     ui::button(c, change_spool::target(M::tag_cancel, m.partial), { .label = ui::tr(N_("Cancel")), .look = ui::Look::outline }, st(M::tag_cancel));
     // Le MMU attend le filament : une phrase dans un puits, pas un bouton éteint
-    ui::button(c, change_spool::target(M::tag_primary, m.partial), { .label = m.primary, .spool = m.step == 3 ? &m.done : nullptr, .look = m.waiting ? ui::Look::well : ui::Look::primary }, st(M::tag_primary, m.primary_enabled || m.waiting));
+    ui::button(c, change_spool::target(M::tag_primary, m.partial), { .label = m.primary, .spool = m.step == 3 && m.paint_chosen != -1 ? &m.done : nullptr, .look = m.waiting ? ui::Look::well : ui::Look::primary }, st(M::tag_primary, m.primary_enabled || m.waiting));
 }
 
 void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {

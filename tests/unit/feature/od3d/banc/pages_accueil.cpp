@@ -77,7 +77,7 @@ HomeModel example_single() {
 HomeModel example_indx() {
     HomeModel m = base();
     m.spool_count = 8;
-    const char *const names[] = { "1 PLA", "2 PLA", "3 PETG", "4 ASA", "5 PLA", "6 -", "7 PETG", "8 PLA" };
+    const char *const names[] = { "1 PLA", "2 PLA", "3 PETG", "4 ASA", "5 PLA", "6 Vide", "7 PETG", "8 PLA" };
     const uint32_t tints[] = { 0xEDEDED, 0x2F6FD6, 0x2E9E5B, 0xF2C14E, 0xD7263D, 0, 0x8E44AD, 0x1B1C1E }; // style: teintes de bobine d'exemple
     for (size_t i = 0; i < 8; ++i) {
         m.spools[i] = spool(tints[i] ? std::optional<Color>(Color::from_raw(tints[i])) : std::nullopt, 90, names[i], "", i == 2 ? Tone::accent : Tone::neutral); // style: teinte de bobine d'exemple
@@ -96,7 +96,7 @@ HomeModel example_indx3() {
     m.spool_count = 3;
     m.spools[0] = spool(Color::from_raw(0xEDEDED), 80, "1 PLA", "Charg\xC3\xA9", Tone::accent); // style: teinte de bobine d'exemple
     m.spools[1] = spool(Color::from_raw(0x2F6FD6), 15, "2 PLA", "~90 g", Tone::warning); // style: teinte de bobine d'exemple
-    m.spools[2] = spool(std::nullopt, 100, "3 -", "Vide");
+    m.spools[2] = spool(std::nullopt, 100, "3", "Vide");
     m.spools[2].enabled = false;
     m.chrome.focus = HomeModel::tag_spool0 + 1;
     return m;

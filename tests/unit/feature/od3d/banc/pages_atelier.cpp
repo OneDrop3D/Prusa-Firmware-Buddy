@@ -52,8 +52,8 @@ void mmu_shortcuts(ShelfModel &m) {
     m.shortcuts = { {
         { &img::cycle_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) },
         { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")) },
-        { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")) },
-        { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")) },
+        { &img::metrics_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")) },
+        { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")), ui::raw("MMU") },
         { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")) },
         { &img::nozzle_16x16, &style::tile_heat, ui::tr(N_("Unload")), ui::raw("Bobine 2") },
     } };

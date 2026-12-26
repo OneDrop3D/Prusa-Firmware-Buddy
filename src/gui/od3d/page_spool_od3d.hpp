@@ -91,7 +91,7 @@ namespace change_spool {
     inline constexpr Rect16 materials_row = layout::top(body, style::h_button_s);
     inline constexpr Rect16 paints_row = layout::top(layout::below(body, style::h_button_s), style::h_button);
     /// Le nom de la couleur choisie, sous les bobines
-    inline constexpr Rect16 paint_line = layout::top(layout::below(body, style::h_button_s + style::gap + style::h_button, 0), style::line_h(style::font_body));
+    inline constexpr Rect16 paint_line = layout::top(layout::below(body, style::h_button_s + style::gap + style::h_button, style::gap_s), style::line_h(style::font_body));
     inline constexpr Rect16 weights_row = layout::top(layout::below(body, style::h_button_s + style::gap + style::h_button + paint_line.Height()), style::h_button_s);
     static_assert(weights_row.Height() == style::h_button_s, "l'étape 3 tient sous le bandeau");
 
@@ -110,9 +110,9 @@ namespace change_spool {
             return layout::column(weights_row, M::weights, tag - M::tag_weight0, style::gap_s);
         }
         if (partial) {
-            return layout::share(layout::footer, { 5, 2, 2 }, tag - M::tag_primary);
+            return layout::share(layout::footer, { 5, 2, 2 }, tag - M::tag_primary, style::gap_s);
         }
-        return layout::share(layout::footer, { 3, 1 }, tag == M::tag_primary ? 0 : 1);
+        return layout::share(layout::footer, { 3, 1 }, tag == M::tag_primary ? 0 : 1, style::gap_s);
     }
 
     static_assert(target(ChangeSpoolModel::tag_material0 + kept_material).Width() - 2 * style::pad_s >= text::width("PETG-CF"), "7 lettres dans « Autre »");

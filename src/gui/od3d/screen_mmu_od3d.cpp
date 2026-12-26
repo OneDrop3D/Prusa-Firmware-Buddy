@@ -210,8 +210,8 @@ ScreenMMU::ScreenMMU(std::index_sequence<I...>)
 #if HAS_MMU2()
     model.shortcuts[cut_preload_all] = { &img::cycle_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) };
     model.shortcuts[cut_motors] = { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")) };
-    model.shortcuts[cut_pressure_advance] = { &img::user_filament_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")) };
-    model.shortcuts[cut_settings] = { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")) }; // comme la page qu'elle ouvre (« Réglages MMU ») ; « Einstellungen » ne tient pas ici
+    model.shortcuts[cut_pressure_advance] = { &img::metrics_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")) };
+    model.shortcuts[cut_settings] = { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")), ui::raw("MMU") }; // comme la page qu'elle ouvre (« Réglages MMU ») ; « Einstellungen » ne tient pas ici
     model.shortcuts[cut_info] = { &img::info_16x16, &style::tile, ui::tr(N_("MMU info")) };
     model.shortcuts[cut_unload] = { &img::nozzle_16x16, &style::tile_heat, ui::tr(N_("Unload")), ui::raw(unload_text.data()) };
 #else

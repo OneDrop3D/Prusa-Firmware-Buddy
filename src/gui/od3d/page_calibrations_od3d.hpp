@@ -67,8 +67,8 @@ void draw_foot(ui::Canvas &c, const MeasureFoot &f, const ui::Chrome &chrome);
 /// Le bouton i du pied quand il a les boutons has (un bit par colonne) : la rangée est toujours pleine. Seul, il la prend toute ; à
 /// deux, une moitié chacun, sous les deux moitiés du corps ; l'action reste à gauche, le repli à droite
 inline constexpr uint8_t all_buttons = 0b111;
-constexpr Rect16 foot_button(uint8_t i, uint8_t has = all_buttons, Rect16 row = layout::footer) {
-    return layout::column(row, uint8_t(std::popcount(has)), uint8_t(std::popcount(uint8_t(has & ((1u << i) - 1)))));
+constexpr Rect16 foot_button(uint8_t i, uint8_t has = all_buttons, Rect16 row = layout::footer, int16_t gap = style::gap) {
+    return layout::column(row, uint8_t(std::popcount(has)), uint8_t(std::popcount(uint8_t(has & ((1u << i) - 1)))), gap);
 }
 /// has d'après les libellés ; pendant une mesure, l'action est toujours là
 uint8_t foot_has(const MeasureFoot &f);

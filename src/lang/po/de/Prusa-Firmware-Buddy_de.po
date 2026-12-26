@@ -11098,13 +11098,6 @@ msgstr "Prusa-Wert"
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid ""
-"Attach the accelerometer to the nozzle, then Start (X and Y, about 4 min)."
-msgstr ""
-"Beschleunigungsmesser an der Düse befestigen, dann Start (X und Y,"
-" ca. 4 Min.)."
-
-#: src/gui/od3d/screen_damping_od3d.cpp
-msgid ""
 "Axis damping\n"
 "Input shaper damping, measured"
 msgstr ""
@@ -11752,8 +11745,8 @@ msgid "Saved"
 msgstr "Gespeichert"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
-msgid "Spread %.1f um"
-msgstr "Streuung %.1f um"
+msgid "Spread %.1f µm"
+msgstr "Streuung %.1f µm"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "up"
@@ -11801,7 +11794,7 @@ msgstr "Düse bei 250°C"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Safe jump"
-msgstr "Sicherer Sprung"
+msgstr "Sprung OK"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "Max filament accel."
@@ -11840,12 +11833,12 @@ msgid "Fil. accel."
 msgstr "Fil.-Beschl."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Max filament accel. per spool, mm/s2 (before):"
-msgstr "Max. Filament-Beschl. je Spule, mm/s2 (vorher):"
+msgid "Max filament accel. per spool, mm/s² (before):"
+msgstr "Max. Filament-Beschl. je Spule, mm/s² (vorher):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Line 0.45 x 0.2 mm, mm/s2 (estimated):"
-msgstr "Linie 0,45 x 0,2 mm, mm/s2 (geschätzt):"
+msgid "Line 0.45 x 0.2 mm, mm/s² (estimated):"
+msgstr "Linie 0,45 x 0,2 mm, mm/s² (geschätzt):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "filament accel."
@@ -12036,8 +12029,8 @@ msgid "Probe %d/%d of the bed center at %d°C"
 msgstr "Messpunkt %d/%d der Bettmitte bei %d°C"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Measured: %+d um at %d°C vs %d°C"
-msgstr "Gemessen: %+d um bei %d°C vs. %d°C"
+msgid "Measured: %+d µm at %d°C vs %d°C"
+msgstr "Gemessen: %+d µm bei %d°C vs. %d°C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Accelerometer calibration"
@@ -12103,14 +12096,6 @@ msgstr "Entlade: Dieser Test braucht eine leere Düse"
 msgid "Nozzle cleaning at %d°C on the front strip"
 msgstr "Düsenreinigung bei %d°C am vorderen Streifen"
 
-#: src/feature/od3d/nozzle_expansion_od3d.cpp
-msgid ""
-"Empty nozzle, clear bed. Center probed 170-260°C and back, cleaned on the "
-"way up, ~10 min."
-msgstr ""
-"Düse leer, Bett frei. Mitte 170-260°C hin und zurück angetastet, beim "
-"Aufheizen gereinigt, ca. 10 Min."
-
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU not answering. Tests postponed, still to do: %d."
 msgstr "MMU antwortet nicht. Tests verschoben, noch offen: %d."
@@ -12145,12 +12130,12 @@ msgid "Head still: accelerometer noise"
 msgstr "Kopf still: Rauschen des Beschl.-Messers"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Axis %c: short moves at %d mm/s2, ringing after the stop"
-msgstr "Achse %c bei %d mm/s2: Ringing nach dem Stopp"
+msgid "Axis %c: short moves at %d mm/s², ringing after the stop"
+msgstr "Achse %c bei %d mm/s²: Ringing nach dem Stopp"
 
 #: src/feature/od3d/live_od3d.hpp
-msgid "Measured: axis %c up to %d mm/s2"
-msgstr "Gemessen: Achse %c bis %d mm/s2"
+msgid "Measured: axis %c up to %d mm/s²"
+msgstr "Gemessen: Achse %c bis %d mm/s²"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan alone at %d%%: vibration at its speed"
@@ -12181,8 +12166,8 @@ msgid "Max accel."
 msgstr "Max Beschl."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid "Max useful accel., mm/s2:"
-msgstr "Max. nutzbare Beschl., mm/s2:"
+msgid "Max useful accel., mm/s²:"
+msgstr "Max. nutzbare Beschl., mm/s²:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "M201 before:"
@@ -13470,10 +13455,6 @@ msgid "A5 sheet"
 msgstr "A5-Blatt"
 
 #: src/gui/od3d/page_preview_od3d.cpp
-msgid "Door open. Remove the pen before starting."
-msgstr "Tür offen. Stift vor dem Start entfernen."
-
-#: src/gui/od3d/page_preview_od3d.cpp
 msgid "Draw"
 msgstr "Start"
 
@@ -14231,8 +14212,8 @@ msgstr "Am Ende"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 #, c-format
-msgid "250°C: %+.1f um"
-msgstr "250°C: %+.1f um"
+msgid "250°C: %+.1f µm"
+msgstr "250°C: %+.1f µm"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Printer PA"
@@ -14287,10 +14268,6 @@ msgstr ""
 #, c-format
 msgid "Remove the spool from slot %d"
 msgstr "Spule aus Slot %d entfernen"
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min)."
-msgstr "Beschleunigungsmesser an der Düse befestigen, dann Start (X und Y, ca. 2 Min.)."
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Start: X and Y, about 2 min."
@@ -16756,8 +16733,8 @@ msgstr ""
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 #, c-format
-msgid "Up/back %.1f um"
-msgstr "Hin/rück %.1f um"
+msgid "Up/back %.1f µm"
+msgstr "Hin/rück %.1f µm"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 #, c-format
@@ -17700,10 +17677,10 @@ msgstr "Limit behalten"
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
 "Unlock the speed?\n"
-"Up to 600 mm/s and 25000 mm/s2: the motors may slip and shift the print. Stay close."
+"Up to 600 mm/s and 25000 mm/s²: the motors may slip and shift the print. Stay close."
 msgstr ""
 "Tempo freigeben?\n"
-"Bis 600 mm/s und 25000 mm/s2: Motoren können springen, der Druck verrutscht. Bleibe dabei."
+"Bis 600 mm/s und 25000 mm/s²: Motoren können springen, der Druck verrutscht. Bleibe dabei."
 
 #: src/gui/od3d/screen_settings_od3d.cpp
 msgid ""
@@ -18202,3 +18179,57 @@ msgstr ""
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "To measure"
 msgstr "Noch messen"
+
+#: src/gui/od3d/page_preview_od3d.cpp
+msgid ""
+"Keep the door open.\n"
+"Remove the pen before starting."
+msgstr ""
+"Tür offen lassen.\n"
+"Stift vor dem Start entfernen."
+
+#: src/gui/od3d/screen_files_od3d.cpp
+#, c-format
+msgid "Build plate: %d° instead of %d°"
+msgstr "Druckblech: %d° statt %d°"
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid ""
+"Attach the accelerometer to the nozzle.\n"
+"Then Start: X and Y, about 4 min."
+msgstr ""
+"Beschleunigungsmesser an der Düse befestigen.\n"
+"Dann Start: X und Y, ca. 4 Min."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+msgid ""
+"Attach the accelerometer to the nozzle.\n"
+"Then Start: X and Y, about 2 min."
+msgstr ""
+"Beschleunigungsmesser an der Düse befestigen.\n"
+"Dann Start: X und Y, ca. 2 Min."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Good: the collision guard works."
+msgstr "Gut: der Kollisionsschutz funktioniert."
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+#, c-format
+msgid ""
+"No hit strong enough.\n"
+"Strongest: %d g. Start again, tap harder."
+msgstr ""
+"Kein Stoß war stark genug.\n"
+"Stärkster: %d g. Neu starten, fester klopfen."
+
+#: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
+msgid ""
+"Empty nozzle, clear bed. About 10 min.\n"
+"Probes the center from 170 to 260°C and back, and cleans the nozzle."
+msgstr ""
+"Düse leer, Bett frei. Ca. 10 Min.\n"
+"Misst die Mitte von 170 bis 260 °C und zurück und reinigt die Düse."
+
+#: src/gui/od3d/page_calibrations_od3d.cpp
+msgid "doubt"
+msgstr "knapp"

@@ -269,7 +269,7 @@ namespace {
             const auto shaper = input_shaper::get_axis_config(axis);
             const float ramp = ramp_for(shaper ? shaper->frequency : NAN); // V-05 : demi-période de la résonance de l'axe
             for (size_t i = 0; i < accel_levels && levels[i] <= measurement.top[a]; ++i) {
-                live::set(N_("Axis %c: short moves at %d mm/s2, ringing after the stop"), 'X' + a, levels[i]);
+                live::set(N_("Axis %c: short moves at %d mm/s\xC2\xB2, ringing after the stop"), 'X' + a, levels[i]);
                 {
                     auto s = planner.user_settings;
                     s.travel_acceleration = s.acceleration = levels[i];
@@ -297,7 +297,7 @@ namespace {
             measurement.limits[a] = find_limit(measurement.residual[a], levels, measurement.noise);
             write_csv_axis(a, ramp);
             if (const auto p = proposal(a)) {
-                live::set_value(N_("Measured: axis %c up to %d mm/s2"), 'X' + a, *p);
+                live::set_value(N_("Measured: axis %c up to %d mm/s\xC2\xB2"), 'X' + a, *p);
             }
         }
         return Status::done;

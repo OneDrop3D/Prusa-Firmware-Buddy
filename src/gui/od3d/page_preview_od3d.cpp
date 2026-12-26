@@ -162,7 +162,7 @@ void draw_preview(ui::Canvas &c, const PreviewModel &m) {
         ui::label(c, layout::top(inner, style::line_h(style::font_title)), ui::tr(N_("A5 sheet")), style::font_title, style::text_strong);
         const Rect16 note = layout::below(inner, style::line_h(style::font_title));
         ui::tone_icon(c, note.TopLeft(), style::Tone::warning);
-        ui::paragraph(c, layout::after(note, style::icon, style::pad_s), ui::tr(N_("Door open. Remove the pen before starting.")), style::font_body, style::tone_text(style::Tone::warning));
+        ui::paragraph(c, layout::after(note, style::icon, style::pad_s), ui::tr(N_("Keep the door open.\nRemove the pen before starting.")), style::font_body, style::tone_text(style::Tone::warning));
         main_button(c, preview::draw, ui::tr(N_("Draw")), m);
         return;
     }

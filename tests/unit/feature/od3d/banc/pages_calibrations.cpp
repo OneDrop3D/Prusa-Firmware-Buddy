@@ -179,8 +179,8 @@ void dampings() {
         f.enabled = enabled;
         return f;
     };
-    show("calib-amortissement", damping(false, buttons(foot(say(N_("Attach the accelerometer to the nozzle, then Start (X and Y, about 4 min).")), damping_lines), 0b001)));
-    show("calib-amortissement-origine", damping(false, buttons(foot("D\xC3\xA9marrer prend d'abord l'origine : acc\xC3\xA9l\xC3\xA9rom\xC3\xA8tre pas encore sur la buse (retirez-le s'il y est).", damping_lines), 0b001)));
+    show("calib-amortissement", damping(false, buttons(foot(say(N_("Attach the accelerometer to the nozzle.\nThen Start: X and Y, about 4 min.")), damping_lines), 0b001)));
+    show("calib-amortissement-origine", damping(false, buttons(foot(say(N_("Keep the accelerometer off the nozzle for now. Start homes the printer first.")), damping_lines), 0b001)));
     show("calib-amortissement-mesure", damping(true, buttons(busy(say(N_("Measuring %c axis\n%d%%, about %d min left"), 'Y', 60, minutes_to_go(4, 60)), damping_lines, 60), 0b001), false));
     show("calib-amortissement-fini", damping(true, buttons(foot(say(N_("Good: press Apply to use it.\nIn use now: X %s, Y %s (Prusa %s)."), "0.100", "0.100", "0.100"), damping_lines, Tone::ok), 0b011)));
     show("calib-amortissement-applique", damping(true, buttons(foot(say(N_("Good: already applied.\nIn use now: X %s, Y %s (Prusa %s)."), "0.082", "0.095", "0.100"), damping_lines, Tone::ok), 0b101)));
@@ -203,7 +203,7 @@ void shapers() {
         { .label = ui::tr(N_("X axis")), .value = ui::raw("MZV 62.2 Hz"), .sub = ui::raw(""), .big = true },
         { .label = ui::tr(N_("Y axis")), .value = ui::raw("MZV 46.8 Hz"), .sub = ui::raw(""), .big = true },
     } };
-    p.m.foot.buttons[2] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline };
+    p.m.foot.buttons[2] = { .label = ui::tr(N_("Hide")), .look = ui::Look::outline };
     show("calib-input-shaper-mesure", p);
     auto buttons = p.m.foot.buttons;
     buttons[0] = {}; // plus rien à annuler
@@ -223,8 +223,8 @@ using ExpansionPage = Page<ExpansionModel, draw_expansion>;
 /// La vraie courbe : une droite qui monte et ses paliers ; ici la droite seule
 ExpansionPage expansion(const char *title, const char *slope, Tone tone, const char *spread, bool curve, MeasureFoot f) {
     ExpansionPage p { .m = { .chrome = chrome_of(N_("Nozzle expansion")), .curve = curve, .foot = f } };
-    p.m.slope = { .label = ui::raw(title), .value = ui::raw(slope), .sub = ui::raw(curve ? "Prusa 0.120 um/\xC2\xB0" "C" : ""), .tone = tone, .big = true };
-    p.m.at_250 = ui::raw(curve ? say(N_("250\xC2\xB0""C: %+.1f um"), 0.9) : ""); // celle de Prusa en service : la pente seule
+    p.m.slope = { .label = ui::raw(title), .value = ui::raw(slope), .sub = ui::raw(curve ? "Prusa 0.120 \xC2\xB5m/\xC2\xB0" "C" : ""), .tone = tone, .big = true };
+    p.m.at_250 = ui::raw(curve ? say(N_("250\xC2\xB0""C: %+.1f \xC2\xB5m"), 0.9) : ""); // celle de Prusa en service : la pente seule
     p.m.spread = ui::raw(spread);
     if (curve) {
         p.curves.push_back({ expansion_chart(), &style::text_strong, 0.5f, 2.f, 0.5f });
@@ -234,17 +234,17 @@ ExpansionPage expansion(const char *title, const char *slope, Tone tone, const c
 
 void expansions() {
     const char *measured = say(N_("Measured"));
-    show("calib-dilatation", expansion(say(N_("Prusa value")), "0.120 um/\xC2\xB0" "C", Tone::neutral, "", false,
-        with_prusa(foot(say(N_("Empty nozzle, clear bed. Center probed 170-260\xC2\xB0""C and back, cleaned on the way up, ~10 min.")), expansion_lines), false)));
-    show("calib-dilatation-debut", expansion(say(N_("Prusa value")), "0.120 um/\xC2\xB0" "C", Tone::neutral, "", false,
+    show("calib-dilatation", expansion(say(N_("Prusa value")), "0.120 \xC2\xB5m/\xC2\xB0" "C", Tone::neutral, "", false,
+        with_prusa(foot(say(N_("Empty nozzle, clear bed. About 10 min.\nProbes the center from 170 to 260\xC2\xB0""C and back, and cleans the nozzle.")), expansion_lines), false)));
+    show("calib-dilatation-debut", expansion(say(N_("Prusa value")), "0.120 \xC2\xB5m/\xC2\xB0" "C", Tone::neutral, "", false,
         with_prusa(busy(say(N_("Bed to 60\xC2\xB0""C, homing, nozzle cleaning\n%d%%, about %d min left"), 0, minutes_to_go(10, 0)), expansion_lines, 0), false)));
-    show("calib-dilatation-mesure", expansion(measured, "0.131 um/\xC2\xB0" "C", Tone::neutral, "", true,
+    show("calib-dilatation-mesure", expansion(measured, "0.131 \xC2\xB5m/\xC2\xB0" "C", Tone::neutral, "", true,
         with_prusa(busy(say(N_("%d/%d: nozzle to %d\xC2\xB0""C, waiting until steady\n%d%%, about %d min left"), 3, 5, 260, 45, minutes_to_go(10, 45)), expansion_lines, 45), false)));
-    show("calib-dilatation-fini", expansion(measured, "0.131 um/\xC2\xB0" "C", Tone::neutral, say(N_("Up/back %.1f um"), 1.2), true,
+    show("calib-dilatation-fini", expansion(measured, "0.131 \xC2\xB5m/\xC2\xB0" "C", Tone::neutral, say(N_("Up/back %.1f \xC2\xB5m"), 1.2), true,
         with_prusa(foot(say(N_("Good: already applied.\nZ now follows this nozzle. The saved bed mesh is cleared.")), expansion_lines, Tone::ok), true)));
-    show("calib-dilatation-coupee", expansion(measured, "0.131 um/\xC2\xB0" "C", Tone::neutral, say(N_("Up/back %.1f um"), 1.2), true,
+    show("calib-dilatation-coupee", expansion(measured, "0.131 \xC2\xB5m/\xC2\xB0" "C", Tone::neutral, say(N_("Up/back %.1f \xC2\xB5m"), 1.2), true,
         with_prusa(foot(say(N_("Saved, but not used.\nTurn on \"Nozzle expansion\" in Settings. The saved bed mesh is cleared.")), expansion_lines, Tone::warning), true)));
-    show("calib-dilatation-echec", expansion(measured, "0.188 um/\xC2\xB0" "C", Tone::warning, say(N_("Spread %.1f um"), 9.4), true,
+    show("calib-dilatation-echec", expansion(measured, "0.188 \xC2\xB5m/\xC2\xB0" "C", Tone::warning, say(N_("Spread %.1f \xC2\xB5m"), 9.4), true,
         with_prusa(foot(say(N_("Not reliable: measure again.\nProbes too far apart: clean the nozzle tip and the bed first.")), expansion_lines, Tone::warning), false)));
 }
 
@@ -255,8 +255,8 @@ EJumpModel e_jump(bool has, uint8_t done, MeasureFoot f) {
     m.measured = has;
     m.values = { {
         { .label = ui::tr(N_("Safe jump")), .value = has ? ui::raw("12.5 mm/s") : ui::tr(N_("Not measured")) },
-        { .label = ui::tr(N_("Max filament accel.")), .value = ui::raw("1250 mm/s2") },
-        { .label = ui::tr(N_("Line accel. (est.)")), .value = ui::raw("6800 mm/s2") },
+        { .label = ui::tr(N_("Max filament accel.")), .value = ui::raw("1250 mm/s\xC2\xB2") },
+        { .label = ui::tr(N_("Line accel. (est.)")), .value = ui::raw("6800 mm/s\xC2\xB2") },
     } };
     const Tone tones[] = { Tone::ok, Tone::ok, Tone::ok, Tone::ok, Tone::warning, Tone::danger, Tone::danger, Tone::danger };
     for (uint8_t i = 0; i < m.bar_count; ++i) {
@@ -304,7 +304,7 @@ SpeedModel speed(uint8_t done, bool critical, MeasureFoot f) {
 }
 
 void speeds() {
-    show<SpeedModel, draw_speed>("calib-vitesses", speed(0, false, with_start(foot(say(N_("Attach the accelerometer to the nozzle, then Start (X and Y, about 2 min).")), speed_lines))));
+    show<SpeedModel, draw_speed>("calib-vitesses", speed(0, false, with_start(foot(say(N_("Attach the accelerometer to the nozzle.\nThen Start: X and Y, about 2 min.")), speed_lines))));
     show<SpeedModel, draw_speed>("calib-vitesses-mesure", speed(7, false, with_start(busy(say(N_("Measuring %c axis\n%d%%, about %d min left"), 'X', 27, minutes_to_go(2, 27)), speed_lines, 27))));
     show<SpeedModel, draw_speed>("calib-vitesses-fini", speed(13, true,
         with_start(foot(say(N_("Colored bars: speeds to avoid.\nDo not choose them in the slicer. Above %d mm/s, the measurement is less sure."), 50), speed_lines, Tone::ok))));
@@ -350,9 +350,9 @@ void hits() {
     MeasureFoot f = with_start(foot(say(N_("Tap under the nozzle now.")), hit_lines));
     f.enabled = 0;
     show<HitModel, draw_hit>("calib-collision-mesure", hit("120 g", "1/3", "42 s", f));
-    show<HitModel, draw_hit>("calib-collision-fini", hit("--", "3/3", "--", with_start(foot(say(N_("Good: the collision guard works.\nHits seen: %d."), 3), hit_lines, Tone::ok))));
+    show<HitModel, draw_hit>("calib-collision-fini", hit("--", "3/3", "--", with_start(foot(say(N_("Good: the collision guard works.")), hit_lines, Tone::ok))));
     show<HitModel, draw_hit>("calib-collision-echec", hit("--", "0/3", "--",
-        with_start(foot(say(N_("No hit strong enough.\nStrongest %d g, %d g needed: start again, tap harder."), 310, 400), hit_lines, Tone::warning))));
+        with_start(foot(say(N_("No hit strong enough.\nStrongest: %d g. Start again, tap harder."), 310), hit_lines, Tone::warning))));
 }
 
 // ---- PA ----

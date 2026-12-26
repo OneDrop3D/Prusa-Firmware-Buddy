@@ -1104,7 +1104,7 @@ namespace {
             break;
         }
         case Test::accel_limit: {
-            w.label(N_("Max useful accel., mm/s2:"));
+            w.label(N_("Max useful accel., mm/s\xC2\xB2:"));
             for (uint8_t i = 0; i < 2; ++i) {
                 w.add(i ? ", %c " : "%c ", "XY"[i]);
                 w.scaled(a[i], 1);
@@ -1127,7 +1127,7 @@ namespace {
                 w.scaled(a[1 + i], 1, " %");
             }
             w.label(N_("Noise at rest:"));
-            w.scaled(a[3], 1000, " m/s2");
+            w.scaled(a[3], 1000, " m/s\xC2\xB2");
             if (b[0] != none) {
                 w.label(N_("Before:"));
                 w.scaled(b[0], 10, "\xC2\xB0");
@@ -1140,7 +1140,7 @@ namespace {
                 w.scaled(a[i], 1, " %");
             }
             if (a[2] != none) {
-                w.add(" (%d mm/s2)", int(a[2]));
+                w.add(" (%d mm/s\xC2\xB2)", int(a[2]));
             }
             if (any(b, 0, 2)) {
                 w.label(N_("Before:"));
@@ -1154,15 +1154,15 @@ namespace {
             break;
 #if HAS_LOADCELL() && HAS_MMU2()
         case Test::nozzle_expansion: {
-            constexpr const char *unit = " um/\xC2\xB0""C";
+            constexpr const char *unit = " \xC2\xB5m/\xC2\xB0""C";
             w.label(N_("Measured slope:"));
             w.scaled(a[0], 1000, unit);
             w.label("Prusa:"); // le même mot partout : « Valeur Prusa » (audit du 22/12, n° 108)
             w.scaled(a[1], 1000, unit);
             w.label(N_("At 250\xC2\xB0""C vs Prusa:"));
-            w.add("%+.1f um", a[2] == none ? 0.0 : a[2] / 10.0);
+            w.add("%+.1f \xC2\xB5m", a[2] == none ? 0.0 : a[2] / 10.0);
             w.label(N_("Hysteresis:"));
-            w.scaled(a[3], 10, " um");
+            w.scaled(a[3], 10, " \xC2\xB5m");
             w.label(N_("Before:"));
             if (b[0] == none) {
                 w.text(N_("Prusa value"));
@@ -1218,7 +1218,7 @@ namespace {
             const auto line = [](int16_t f) {
                 return f == none ? none : int16_t(std::lround(e_jump::line_accel(float(f))));
             };
-            w.label(N_("Max filament accel. per spool, mm/s2 (before):"));
+            w.label(N_("Max filament accel. per spool, mm/s\xC2\xB2 (before):"));
             for (uint8_t slot = 0; slot < VirtualToolIndex::count; ++slot) {
                 if (a[slot] != none || b[slot] != none) {
                     w.add("\n %d: ", slot + 1);
@@ -1228,7 +1228,7 @@ namespace {
                     w.add(")");
                 }
             }
-            w.label(N_("Line 0.45 x 0.2 mm, mm/s2 (estimated):"));
+            w.label(N_("Line 0.45 x 0.2 mm, mm/s\xC2\xB2 (estimated):"));
             for (uint8_t slot = 0; slot < VirtualToolIndex::count; ++slot) {
                 if (a[slot] != none) {
                     w.add("\n %d: ", slot + 1);
@@ -1331,7 +1331,7 @@ namespace {
                 w.add(i ? ", %c " : " %c ", "XY"[i]);
                 w.scaled(a[i], 1);
             }
-            w.add(" mm/s2");
+            w.add(" mm/s\xC2\xB2");
         }
         if (const auto &a = assistant::numbers_after(Test::shaper_check); done(Test::shaper_check) && (a[0] != none || a[1] != none)) {
             next(N_("filter removes"));
@@ -1391,7 +1391,7 @@ namespace {
         }
         if (const auto &a = assistant::numbers_after(Test::nozzle_expansion); done(Test::nozzle_expansion) && a[2] != none) {
             next(N_("nozzle at 250\xC2\xB0""C"));
-            w.add(" %+.1f um", a[2] / 10.0);
+            w.add(" %+.1f \xC2\xB5m", a[2] / 10.0);
         }
         // MMU muet pendant la série (flash par l'USB avant...) : ses tests sont reportés, pas en échec
         if (const int later = std::popcount(assistant::postponed() & flow.started & still_to_do()); later > 0) { // CALIB-13
@@ -1423,9 +1423,9 @@ namespace {
             if (gain > 0) {
                 const int before = b[best];
                 next(N_("filament accel."));
-                w.add(" %d->%d mm/s2, ", before, int(a[best]));
+                w.add(" %d->%d mm/s\xC2\xB2, ", before, int(a[best]));
                 w.text(N_("lines"));
-                w.add(" %ld->%ld mm/s2 ", std::lround(e_jump::line_accel(float(before))), std::lround(e_jump::line_accel(float(a[best]))));
+                w.add(" %ld->%ld mm/s\xC2\xB2 ", std::lround(e_jump::line_accel(float(before))), std::lround(e_jump::line_accel(float(a[best]))));
                 w.text(N_("(estimated)"));
             }
         }

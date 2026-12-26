@@ -66,6 +66,7 @@ void ScreenShaper::update() {
             enable_button(*this, model.foot, action, 0, false);
         }
         action.set_visible(running);
+        model.foot.buttons[2].label = running ? ui::tr(N_("Hide")) : ui::tr(N_("Close")); // la mesure continue sans la page
         close.move(foot_button(model.foot, 2));
         mark(layout::footer);
     }

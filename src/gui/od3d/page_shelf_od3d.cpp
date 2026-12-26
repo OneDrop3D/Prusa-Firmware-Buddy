@@ -31,6 +31,7 @@ namespace {
         const ui::Text material = empty ? ui::tr(N_("Empty")) : ui::raw(k.material.data()), left = empty ? ui::Text {} : ui::raw(k.state.data());
         constexpr int16_t title_h = style::line_h(style::font_title), body_h = style::line_h(style::font_body);
 
+        Rect16 bar = layout::bottom(layout::above(r, style::pad_s, 0), style::marker_h);
         if (layout::spool_grid(tools).rows > 1) {
             // INDX, 6 à 8 têtes : la bobine à gauche ; à droite, une ligne pour le numéro, la matière, le reste
             constexpr uint8_t d = style::spool_l - 2 * style::ring; // spool_l avec l'anneau
@@ -64,9 +65,10 @@ namespace {
             } else {
                 ui::label(c, line, left, style::font_body, state, Align_t::Center());
             }
+            bar = Rect16(r.Left(), int16_t(line.Top() + body_h + style::gap_s), r.Width(), style::marker_h); // sous le reste, même sur une carte haute
         }
         if (k.loaded) {
-            c.round(layout::centered(layout::bottom(layout::above(r, style::pad_s, 0), style::marker_h), style::marker_w, style::marker_h), style::pill(style::marker_h), style::accent);
+            c.round(layout::centered(bar, style::marker_w, style::marker_h), style::pill(style::marker_h), style::accent);
         }
     }
 
@@ -76,8 +78,9 @@ namespace {
     }
 
     void pair_titles(ui::Canvas &c, Rect16 r) {
-        ui::label(c, half(r, 0), ui::tr(N_("In the file")), style::font_body, style::text_soft, Align_t::Center());
-        ui::label(c, half(r, 1), ui::tr(N_("Spool")), style::font_body, style::text_soft, Align_t::Center());
+        constexpr int16_t to_text = style::pad + style::spool_m; // à l'aplomb des noms, dessous
+        ui::label(c, layout::after(half(r, 0), to_text), ui::tr(N_("In the file")), style::font_body, style::text_soft);
+        ui::label(c, layout::after(half(r, 1), to_text), ui::tr(N_("Spool")), style::font_body, style::text_soft);
     }
 
     void pair(ui::Canvas &c, Rect16 r, const SpoolPair &p, ui::State st, ui::Edge edge, bool chevron) {

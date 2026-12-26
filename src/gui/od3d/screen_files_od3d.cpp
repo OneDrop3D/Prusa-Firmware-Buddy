@@ -1349,9 +1349,7 @@ void ScreenPreview::fill_alerts() {
         }
         const int16_t asked = bed ? bed : info.bed();
         if (const int16_t target = plate::bed_target(asked, pid, std::span(used.data(), n), plate::temps(), !bed && info.cold_sheet); target != asked) {
-            std::array<char, 24> plate_text;
-            plate_name(pid).copyToRAM(plate_text.data(), plate_text.size());
-            warn(_("%s: %d° instead of %d°").formatted(plate_params, plate_text.data(), int(target), int(asked)), fix_plate); // PAGES-12 : 2 lignes
+            warn(_("Build plate: %d° instead of %d°").formatted(plate_params, int(target), int(asked)), fix_plate); // son nom est sur l'option « Plaque »
             bed = 0;
         }
     }

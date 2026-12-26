@@ -132,7 +132,7 @@ namespace {
             measurement.stage[i] = stage_of(z);
             measurement.done = uint8_t(i + 1);
             if (i > 0) { // la buse plus longue qu'à 170 °C : le Z du contact monte d'autant
-                live::set_value(N_("Measured: %+d um at %d\xC2\xB0""C vs %d\xC2\xB0""C"),
+                live::set_value(N_("Measured: %+d \xC2\xB5m at %d\xC2\xB0""C vs %d\xC2\xB0""C"),
                     int(std::lround((measurement.stage[i].z_mm - measurement.stage[0].z_mm) * 1000.f)), temperatures[i], temperatures[0]);
             }
             ++revisions;

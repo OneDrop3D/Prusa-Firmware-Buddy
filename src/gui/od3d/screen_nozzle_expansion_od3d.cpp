@@ -53,7 +53,7 @@ const char *nozzle_expansion_result_text(nozzle_expansion::Status status) {
     case Status::slope:
         return N_("Not reliable: measure again.\nImpossible result: nothing was changed.");
     }
-    return N_("Empty nozzle, clear bed. Center probed 170-260\xC2\xB0""C and back, cleaned on the way up, ~10 min.");
+    return N_("Empty nozzle, clear bed. About 10 min.\nProbes the center from 170 to 260\xC2\xB0""C and back, and cleans the nozzle.");
 }
 
 namespace {
@@ -204,15 +204,15 @@ void ScreenNozzleExpansion::show_values() {
     const float slope = measured ? p.line.slope : comp::slope_mm_per_c();
     const bool prusa_in_use = !measured && slope == comp::prusa_slope_mm_per_c;
     (measured ? _("Measured") : (prusa_in_use ? _("Prusa value") : _("Saved"))).copyToRAM(title_buf.data(), title_buf.size());
-    snprintf(slope_buf.data(), slope_buf.size(), "%.3f um/\xC2\xB0""C", static_cast<double>(slope * 1000.f));
+    snprintf(slope_buf.data(), slope_buf.size(), "%.3f \xC2\xB5m/\xC2\xB0""C", static_cast<double>(slope * 1000.f));
     model.slope.tone = rejected(s) && m.done == ne::stages ? style::Tone::warning : style::Tone::neutral;
     // La valeur de Prusa seule en service : ni elle une 2e fois, ni son écart avec elle-même
     char format[32];
     prusa_buf[0] = at_250_buf[0] = '\0';
     if (!prusa_in_use) {
-        snprintf(prusa_buf.data(), prusa_buf.size(), "Prusa %.3f um/\xC2\xB0""C", static_cast<double>(comp::prusa_slope_mm_per_c * 1000.f));
+        snprintf(prusa_buf.data(), prusa_buf.size(), "Prusa %.3f \xC2\xB5m/\xC2\xB0""C", static_cast<double>(comp::prusa_slope_mm_per_c * 1000.f));
         // CALIB-22 : 17 caractères dans le panneau
-        _("250\xC2\xB0""C: %+.1f um").copyToRAM(format, sizeof(format));
+        _("250\xC2\xB0""C: %+.1f \xC2\xB5m").copyToRAM(format, sizeof(format));
         snprintf(at_250_buf.data(), at_250_buf.size(), format, static_cast<double>(delta_um(slope)));
     }
 
@@ -220,7 +220,7 @@ void ScreenNozzleExpansion::show_values() {
     if (p.n == ne::stages && std::isfinite(m.outcome.hysteresis_mm)) {
         // Refusée pour la dispersion : celle-ci ; sinon l'écart entre l'aller et le retour
         const bool spread = s == ne::Status::spread;
-        (spread ? _("Spread %.1f um") : _("Up/back %.1f um")).copyToRAM(format, sizeof(format)); // CALIB-22 : 17 caractères
+        (spread ? _("Spread %.1f \xC2\xB5m") : _("Up/back %.1f \xC2\xB5m")).copyToRAM(format, sizeof(format)); // CALIB-22 : 17 caractères
         snprintf(spread_buf.data(), spread_buf.size(), format, static_cast<double>((spread ? m.outcome.spread_mm : m.outcome.hysteresis_mm) * 1000.f));
     }
     mark(expansion_panel());

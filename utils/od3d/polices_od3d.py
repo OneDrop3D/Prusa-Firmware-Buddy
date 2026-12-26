@@ -56,7 +56,7 @@ def translations():
 
 def charset(names):
     more = set(ALPHABETS) | {c.upper() for c in ALPHABETS if len(c.upper()) == 1 and c.upper() < "\u0180"}
-    return sorted({chr(c) for c in range(0x20, 0x7F)} | translations() | set("Čeština Español Français") | (more if names else set()))
+    return sorted({chr(c) for c in range(0x20, 0x7F)} | translations() | set("Čeština Español Français µ²") | (more if names else set()))
 
 
 def instance(role):
@@ -69,6 +69,8 @@ def instance(role):
         for digit, name in zip("0123456789", names):
             if ord(digit) in table.cmap:
                 table.cmap[ord(digit)] = name + ".tf"
+        if 0x3BC in table.cmap:
+            table.cmap[0xB5] = table.cmap[0x3BC]  # « µ » : la police n'a que le mu grec
     glyf = font["glyf"]
     for name in font.getGlyphOrder():  # rétrécir les dessins et leurs chasses
         glyph = glyf[name]

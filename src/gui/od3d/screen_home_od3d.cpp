@@ -403,12 +403,20 @@ void ScreenHome::update_spools(bool all) {
         if (model.spool_count == 1) {
             strlcpy(shown.label.data(), s.material.data(), shown.label.size()); // seule bobine : la matière sans numéro
         } else {
-            // Vide : le mot s'il tient sur la carte étroite (la large l'écrit dessous), sinon « -- »
+            // Vide : le mot s'il tient sur la carte étroite, sinon « -- » ; la large l'écrit dessous, après le numéro seul
+            const Rect16 card = home_spool(i, model.spool_count, model.mmu);
+            const layout::SpoolParts parts = layout::spool_parts(card, style::radius_for(card.Height()), false);
+            const char *what = s.material.data();
             std::array<char, 12> empty {};
-            if (model.mmu && s.enabled && !s.look.filament) {
+            if (s.enabled && !s.look.filament) {
                 _("Empty").copyToRAM(empty);
+                if (!parts.state.IsEmpty()) {
+                    what = "";
+                } else if (text::width(empty.data()) + text::width("0 ") <= std::min<int>(parts.label.Width(), card.Width() - 2 * style::pad_s)) {
+                    what = empty.data();
+                }
             }
-            snprintf(shown.label.data(), shown.label.size(), "%d %s", i + 1, empty[0] && text::width(empty.data()) + text::width("0 ") <= home_spool(i, model.spool_count, model.mmu).Width() - 2 * style::pad_s ? empty.data() : s.material.data());
+            snprintf(shown.label.data(), shown.label.size(), "%d %s", i + 1, what);
         }
         std::array<char, 16> buf;
         Color color;

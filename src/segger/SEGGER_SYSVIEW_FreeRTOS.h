@@ -175,6 +175,8 @@ Notes:
     #define apiID_VEVENTGROUPDELETE                  (103u)
     #define apiID_UXEVENTGROUPGETNUMBER              (104u)
 
+    // OneDrop3D : SystemView n'est lu qu'avec une sonde J-Link ; hors débogage, ni ses crochets ni son code
+    #ifdef _DEBUG
     #define traceTASK_NOTIFY_TAKE(index)                         SEGGER_SYSVIEW_RecordU32x2(apiID_OFFSET + apiID_ULTASKNOTIFYTAKE, xClearCountOnExit, xTicksToWait)
     #define traceTASK_DELAY()                                    SEGGER_SYSVIEW_RecordU32(apiID_OFFSET + apiID_VTASKDELAY, xTicksToDelay)
     #define traceTASK_DELAY_UNTIL(xTimeToWake)                   SEGGER_SYSVIEW_RecordVoid(apiID_OFFSET + apiID_VTASKDELAYUNTIL)
@@ -284,6 +286,11 @@ Notes:
     #define traceISR_EXIT_TO_SCHEDULER() SEGGER_SYSVIEW_RecordExitISRToScheduler()
     #define traceISR_EXIT()              SEGGER_SYSVIEW_RecordExitISR()
     #define traceISR_ENTER()             SEGGER_SYSVIEW_RecordEnterISR()
+    #else
+    #define traceISR_EXIT_TO_SCHEDULER()
+    #define traceISR_EXIT()
+    #define traceISR_ENTER()
+    #endif
 
     /*********************************************************************
      *

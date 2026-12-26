@@ -742,7 +742,9 @@ static void enable_segger_sysview() {
     CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
     DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 
+#ifdef _DEBUG // OneDrop3D : voir SEGGER_SYSVIEW_FreeRTOS.h
     SEGGER_SYSVIEW_Conf();
+#endif
 }
 
 extern "C" void __libc_init_array(void);

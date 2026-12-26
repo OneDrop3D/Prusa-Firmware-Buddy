@@ -14,6 +14,7 @@ double od3d_strtod(const char *, char **);
 float od3d_strtof(const char *, char **);
 double od3d_exp(double);
 double od3d_hypot(double, double);
+float __aeabi_l2f(int64_t);
 int32_t __ieee754_rem_pio2(double, double *);
 int32_t __ieee754_rem_pio2f(float, float *);
 }
@@ -51,6 +52,16 @@ TEST_CASE("newlib : exp et hypot") {
     CHECK(std::isinf(od3d_exp(1000)));
     CHECK(std::isnan(od3d_exp(NAN)));
     CHECK(od3d_hypot(3, -4) == 5);
+}
+
+TEST_CASE("newlib : int64_t vers float, un seul arrondi") {
+    for (int shift = 0; shift < 63; ++shift) {
+        for (const int64_t low : { -1, 0, 1 }) { // autour d'un nombre à mi-chemin entre deux float
+            const int64_t x = (int64_t(0x1000001) << shift >> 1) + low;
+            CHECK(__aeabi_l2f(x) == float(x));
+            CHECK(__aeabi_l2f(-x) == float(-x));
+        }
+    }
 }
 
 TEST_CASE("newlib : angle ramené entre -pi/4 et pi/4") {

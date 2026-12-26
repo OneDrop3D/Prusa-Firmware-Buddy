@@ -223,7 +223,7 @@ font environ 80 g de plus sur 2000 g/mm : peu visible sur un Bic.
 
 Écran du guide (T129) : à gauche un schéma (la base vue de dessus, avec le rond, la poche ou la feuille en évidence ;
 le stylo vu de côté avec son dépassement ; la poche vue de côté ; l'imprimante vue de face, sa porte ouverte ou fermée, ou sa tête
-qui bouge ; le porte-stylo de près, avec sa vis) où seule la pièce dont parle la phrase est en couleur, à droite le titre, la
+qui bouge ; le porte-stylo de près, avec sa vis) où la couleur montre la pièce dont parle la phrase, à droite le titre, la
 consigne et la valeur en direct (force, et hauteur aux calages à la main) ; en bas le bouton principal à gauche, le second, puis « Arrêter ». Une flèche avance sur le
 schéma quand un geste est demandé (retirer le stylo, glisser la feuille, descendre la pointe). Le calage X/Y à la main
 reprend la croix de « Déplacer », le rond au milieu. La couleur du stylo (`M2021 C"RRGGBB"`) donne la pastille de

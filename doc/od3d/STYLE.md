@@ -390,8 +390,9 @@ Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 8
   Exceptions gardées : accueil (appui long = Déplacer Z de Prusa), onglet Réglages (appui long = réglages
   expérimentaux de Prusa). « Annuler » dans un pied arrête une opération, ne quitte jamais l'écran ; « Fermer »
   n'existe que dans une feuille. Exceptions gardées (NAV-16) : la fin d'un résultat ou d'un assistant (« Fermer » de
-  l'input shaper et de l'assistant de calibration, « Terminer » du MMU par l'USB, qui rend le MMU) et « Annuler » de
-  « Nouvelle bobine » (matière, couleur et poids ne sont pas enregistrés) ferment l'écran.
+  l'input shaper et de l'assistant de calibration, « Terminer » du MMU par l'USB, qui rend le MMU, « Quitter » d'un arrêt du guide
+  du stylo : « Fermer » y parlerait de la porte) et « Annuler » de « Nouvelle bobine » (matière, couleur et poids ne sont pas
+  enregistrés) ferment l'écran.
 - **Liste** : toutes les listes G (menus de Prusa et les nôtres) passent par `menu_od3d.cpp` : `ui::list` dans
   `layout::list` (la dernière ligne coupée net au-dessus des onglets), au pas `layout::row_pitch`, tranche par tranche de haut
   en bas, chaque ligne suivie de sa valeur peinte par l'élément de Prusa (T135 ; un seul bloc `style-debut` déclaré) ; plus de 6 lignes : des titres de section
@@ -406,8 +407,8 @@ Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 8
   geste en texte doux. Pas encore mesuré : « Non mesuré » en toutes lettres, éteint (`unmeasured`) ; « -- » seulement dans un
   tableau ou pour une lecture qui attend. Un puits vide dit à quoi sert la mesure (`well`). Une mesure longue : « 45 %, reste ~6 min » (`minutes_to_go()`, durée de `calib_registry`).
   Exemples : `draw_foot`, `draw_damping`.
-- **Guide** (stylo) : le schéma à gauche (4 parts sur 9), une seule pièce en couleur, celle dont parle la phrase ; à droite l'icône, le
-  titre et la consigne, au milieu de la hauteur, une phrase par ligne quand elle y tient (`stylo_page::even`) ; pied
+- **Guide** (stylo) : le schéma à gauche (4 parts sur 9), où la couleur montre la pièce dont parle la phrase et la flèche le geste, le
+  reste en gris ; à droite l'icône, le titre et la consigne, au milieu de la hauteur, une phrase par ligne quand elle y tient (`stylo_page::even`) ; pied
   `h_button_l`, « Arrêter » toujours à la même place, dans le troisième tiers ; sous lui le bandeau d'étapes, ou, hors d'un travail, le
   pied tout en bas.
 - **Trois panneaux** (moteurs du MMU, musique) : `layout::row(style::page, 3, i)`, une rangée de boutons `h_button_s`.

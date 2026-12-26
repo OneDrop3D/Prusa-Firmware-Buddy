@@ -96,7 +96,7 @@ public:
     const NetDeviceID device_id;
 };
 
-#define UNKNOWN_ADDR "N/A"
+#define UNKNOWN_ADDR "-"
 #define ADDR_LEN     sizeof("255.255.255.255")
 #define UNKNOWN_MAC  "N/A"
 #define MAC_LEN      sizeof("ff.ff.ff.ff.ff.ff")

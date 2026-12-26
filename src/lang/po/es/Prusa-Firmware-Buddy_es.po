@@ -825,7 +825,7 @@ msgstr "CALIBRAR HOMING DESDE EL MENÚ"
 
 #: src/gui/screen_menu_selftest_snake.hpp:93
 msgid "CALIBRATIONS & TESTS"
-msgstr "CALIBRACIONES Y TESTS"
+msgstr "Calibraciones y tests"
 
 #: src/common/client_response_texts.hpp:26
 msgid "CANCEL"
@@ -905,11 +905,11 @@ msgstr "CHOQUE DETECTADO"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:209
 msgid "CUSTOM PARAMETERS"
-msgstr "PARÁMETROS PERSONALIZADOS"
+msgstr "Personalizado"
 
 #: src/gui/screen_menu_cyphal_info.cpp:82
 msgid "CYPHAL INFO"
-msgstr "INFO CYPHAL"
+msgstr "Info Cyphal"
 
 #: src/feature/indx_dock_calibration/dialog_dock_select.cpp:46
 msgid "Calibrate"
@@ -1663,7 +1663,7 @@ msgstr "PUERTA ABIERTA"
 
 #: src/feature/door_sensor_calibration/screen_door_sensor_calibration.cpp:66
 msgid "DOOR SENSOR CALIBRATION"
-msgstr "CALIBRACIÓN SENSOR DE PUERTA"
+msgstr "Sensor de puerta"
 
 #: src/gui/screen_move_z.hpp:23
 msgid "DOWN"
@@ -1689,7 +1689,7 @@ msgstr "Por defecto"
 
 #: src/gui/MItem_tools.cpp:805
 msgid "Default Tool Mapping"
-msgstr "Asignación De Cabezales Por Defecto"
+msgstr "Bobinas al inicio"
 
 #: src/gui/MItem_crash.cpp:151
 msgid "Delayed"
@@ -2349,7 +2349,7 @@ msgstr "Pasos por unidad extrusor"
 #: src/gui/screen/screen_factory_reset.cpp:144
 #: src/gui/screen/screen_factory_reset.cpp:204
 msgid "FACTORY RESET"
-msgstr "RESTABLECIMIENTO DE FÁBRICA"
+msgstr "Valores de fábrica"
 
 #: src/gui/screen_menu_fail_stat.hpp:40
 msgid "FAILURE STATISTICS"
@@ -2970,7 +2970,7 @@ msgstr "¡Sensores de filamento calibrados!"
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:43
 msgid "Filament sensors calibration"
-msgstr "Calibración sensores de filamento"
+msgstr "Sensores de filamento"
 
 #: tmp_error_headers/error_list.hpp:170
 msgid ""
@@ -3493,7 +3493,7 @@ msgstr "Código G Cabezal %i"
 
 #: src/feature/gearbox_alignment/screen_gearbox_alignment.cpp:14
 msgid "GEARBOX ALIGNMENT"
-msgstr "ALINEAMIENTO CAJA ENGRANAJES"
+msgstr "Caja de engranajes"
 
 #: src/gui/selftest_action_helpers.cpp:113
 msgid "Gantry Squareness"
@@ -4060,7 +4060,7 @@ msgstr "¿Cuántos docks tiene tu impresora?"
 
 #: src/gui/screen_help_fw_update.cpp:49
 msgid "How to update firmware?"
-msgstr "¿Cómo actualizar el firmware?"
+msgstr "Actualizar firmware"
 
 #: tmp_error_headers/error_list.hpp:785
 msgid "I2C RECEIVE BUSY"
@@ -4452,7 +4452,7 @@ msgstr "Solo conocido"
 
 #: src/gui/screen_menu_lang_and_time.cpp:8
 msgid "LANGUAGE & TIME"
-msgstr "IDIOMA Y FECHA"
+msgstr "Idioma y fecha"
 
 #: src/gui/screen_menu_languages.cpp:28
 msgid "LANGUAGES"
@@ -4857,7 +4857,7 @@ msgstr "MENSAJES"
 
 #: src/gui/screen_menu_metrics.cpp:83
 msgid "METRICS & LOG"
-msgstr "MÉTRICAS Y REGISTRO"
+msgstr "Métricas y registro"
 
 #: src/gui/screen_menu_metrics_list.cpp:44
 msgid "METRICS LIST"
@@ -5962,7 +5962,7 @@ msgstr "OPENPRINTTAG ELIMINADO"
 
 #: src/gui/screen/openprinttag/screen_opt_settings.cpp:19
 msgid "OPENPRINTTAG SETTINGS"
-msgstr "AJUSTES OPENPRINTTAG"
+msgstr "OpenPrintTag"
 
 #: tmp_error_headers/error_list.hpp:946
 msgid "OPENPRINTTAG WRITE FAILED"
@@ -6177,7 +6177,7 @@ msgstr "FUNCIONES IMPRESORA"
 
 #: src/gui/screen_printer_setup.cpp:49
 msgid "PRINTER SETUP"
-msgstr "CONFIGURACIÓN DE LA IMPRESORA"
+msgstr "Configuración"
 
 #: src/gui/screen/toolhead/screen_toolhead_settings.cpp:307
 msgid "PRINTHEAD"
@@ -7329,7 +7329,7 @@ msgstr "Reacción Fin Filamento"
 
 #: src/gui/screen/openprinttag/screen_opt_filament_detail.cpp:36
 msgid "SCAN OPENPRINTTAG"
-msgstr "ESCANEAR OPENPRINTTAG"
+msgstr "Escanear el tag"
 
 #: src/feature/indx_dock_calibration/dialog_dock_select.cpp:196
 msgid "SELECT DOCKS"
@@ -7920,7 +7920,7 @@ msgstr "PROBLEMA TAG"
 
 #: src/gui/screen_menu_temperature_and_fans.cpp:15
 msgid "TEMPERATURE & FANS"
-msgstr "TEMPERATURA Y VENTILADORES"
+msgstr "Temperaturas"
 
 #: src/gui/screen_menu_error_test.hpp:70
 msgid "TEST ERROR"
@@ -13386,8 +13386,8 @@ msgid ""
 "Unavailable:\n"
 "print in progress"
 msgstr ""
-"No disponible:\n"
-"impresión en curso"
+"Impresión\n"
+"en curso"
 
 #: src/gui/od3d/atelier_od3d.cpp
 msgid ""
@@ -18195,3 +18195,52 @@ msgstr ""
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "from USB"
 msgstr "desde USB"
+
+#: src/gui/screen_menu_experimental_settings.hpp
+msgid "EXPERIMENTAL SETTINGS"
+msgstr "Experimental"
+
+#: src/gui/MItem_tools.cpp
+msgid "not ready"
+msgstr "no listo"
+
+#: src/gui/MItem_tools.cpp
+msgid "not calib."
+msgstr "sin calibr."
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "filament"
+msgstr "filamento"
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "empty"
+msgstr "vacío"
+
+#: src/gui/MItem_tools.cpp
+msgid "unplugged"
+msgstr "sin cable"
+
+#: src/gui/MItem_tools.cpp
+msgid "off"
+msgstr "apagado"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Medium"
+msgstr "Media"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Not kept"
+msgstr "Nunca"
+
+#: src/gui/screen_menu_network_status.hpp
+msgid "Connect IP"
+msgstr "IP de Connect"
+
+#: src/gui/screen_menu_board_info.cpp
+msgid "Extension board"
+msgstr "Placa de extensión"
+
+#: src/gui/screen_input_shaper_calibration.cpp
+#, c-format
+msgid "Axis %c shaper %3s"
+msgstr "Eje %c, filtro %3s"

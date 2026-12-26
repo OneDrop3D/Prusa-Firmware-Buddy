@@ -273,7 +273,7 @@ using Frames = FrameDefinitionList<ScreenManualBeltTuning::FrameStorage,
 } // namespace
 
 ScreenManualBeltTuning::ScreenManualBeltTuning()
-    : ScreenFSM("BELT TUNING", GuiDefaults::RectScreenNoHeader) {
+    : ScreenFSM(N_("Belt Tuning"), GuiDefaults::RectScreenNoHeader) {
     header.SetIcon(&img::selftest_16x16);
     create_frame();
 }

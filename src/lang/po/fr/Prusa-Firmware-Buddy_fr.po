@@ -94,12 +94,12 @@ msgstr "%s a cessé de recevoir des données."
 #: src/guiapi/include/WindowItemFanLabel.hpp:32
 #, c-format
 msgid "%u %% / %i RPM"
-msgstr "%u %% / %i RPM"
+msgstr "%u %% / %i tr/min"
 
 #: src/guiapi/include/WindowItemFanLabel.hpp:36
 #, c-format
 msgid "%u %% / %li RPM"
-msgstr "%u %% / %li RPM"
+msgstr "%u %% / %li tr/min"
 
 #: src/guiapi/include/WindowItemFanLabel.hpp:38
 #, c-format
@@ -581,7 +581,7 @@ msgstr ""
 
 #: src/common/client_response_texts.hpp:22
 msgid "BACK"
-msgstr "ARRIÈRE"
+msgstr "RETOUR"
 
 #: tmp_error_headers/error_list.hpp:1100
 msgid "BBF ALLOCATION FAILED"
@@ -824,7 +824,7 @@ msgstr "CALIBRER LA PRISE D'ORIGINE À PARTIR DU MENU"
 
 #: src/gui/screen_menu_selftest_snake.hpp:93
 msgid "CALIBRATIONS & TESTS"
-msgstr "CALIBRATIONS & TESTS"
+msgstr "Calibrations et tests"
 
 #: src/common/client_response_texts.hpp:26
 msgid "CANCEL"
@@ -904,11 +904,11 @@ msgstr "Collision détectée"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:209
 msgid "CUSTOM PARAMETERS"
-msgstr "PARAMÈTRES PERSONNALISÉS"
+msgstr "Personnalisé"
 
 #: src/gui/screen_menu_cyphal_info.cpp:82
 msgid "CYPHAL INFO"
-msgstr "INFO CYPHAL"
+msgstr "Infos Cyphal"
 
 #: src/feature/indx_dock_calibration/dialog_dock_select.cpp:46
 msgid "Calibrate"
@@ -1096,7 +1096,7 @@ msgstr "Limite des ventilateurs de la chambre"
 #: src/gui/MItem_menus.hpp:243
 #: src/gui/menu_item/specific/menu_items_chamber_filtration.cpp:17
 msgid "Chamber Filtration"
-msgstr "Filtration de la chambre"
+msgstr "Filtre de la chambre"
 
 #: tmp_error_headers/error_list.hpp:1618
 msgid "Chamber Filtration Fan Error"
@@ -1451,7 +1451,7 @@ msgstr "Connect"
 
 #: src/gui/screen_menu_network_status.cpp:32
 msgid "Connect Host"
-msgstr "Connecter l'hôte"
+msgstr "Serveur Connect"
 
 #: src/gui/MItem_network.cpp:51 src/gui/MItem_network.cpp:92
 #: src/gui/wizard/selftest_result_eth.cpp:17
@@ -1670,7 +1670,7 @@ msgstr "PORTE OUVERTE"
 
 #: src/feature/door_sensor_calibration/screen_door_sensor_calibration.cpp:66
 msgid "DOOR SENSOR CALIBRATION"
-msgstr "CALIBRATION DU CAPTEUR DE PORTE"
+msgstr "Capteur de porte"
 
 #: src/gui/screen_move_z.hpp:23
 msgid "DOWN"
@@ -2374,7 +2374,7 @@ msgstr "FILAMENT"
 
 #: src/gui/screen_menu_filament_changeall.cpp:260
 msgid "FILAMENT CHANGE"
-msgstr "CHANGEMENT DE FILAMENT"
+msgstr "Changer les filaments"
 
 #: src/gui/screen_menu_filament_changeall.cpp:149
 #: src/gui/screen/screen_preheat.cpp:434
@@ -2473,7 +2473,7 @@ msgstr "INCOMPATIBILITÉ FIRMWARE/IMPRIMANTE"
 
 #: src/gui/ScreenSelftest.hpp:41
 msgid "FIRST LAYER CALIBRATION"
-msgstr "CALIBRATION PREMIÈRE COUCHE"
+msgstr "Première couche"
 
 #: tmp_error_headers/error_list.hpp:1184
 msgid "FLASH ERASE ERROR"
@@ -2976,7 +2976,7 @@ msgstr "Capteurs de filament calibrés !"
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:43
 msgid "Filament sensors calibration"
-msgstr "Calibration des capteurs de filament"
+msgstr "Capteurs de filament"
 
 #: tmp_error_headers/error_list.hpp:170
 msgid ""
@@ -3633,7 +3633,7 @@ msgstr "DÉFAUT DE LA BOBINE DE CHAUFFE"
 
 #: src/gui/wizard/screen_heaters_selftest.cpp:213
 msgid "HEATER TEST"
-msgstr "TEST DE L'ÉLÉMENT CHAUFFANT"
+msgstr "Test de chauffe"
 
 #: src/common/client_response_texts.hpp:106
 msgid "HEATUP"
@@ -3922,7 +3922,7 @@ msgstr ""
 
 #: src/gui/MItem_tools.cpp:1047
 msgid "High"
-msgstr "Élevé"
+msgstr "Élevée"
 
 #: src/common/hotend_type.cpp:25
 msgid "High-temp"
@@ -4037,7 +4037,7 @@ msgstr "Combien de docks possède votre imprimante ?"
 
 #: src/gui/screen_help_fw_update.cpp:49
 msgid "How to update firmware?"
-msgstr "Comment mettre à jour le FW ?"
+msgstr "Mise à jour"
 
 #: tmp_error_headers/error_list.hpp:785
 msgid "I2C RECEIVE BUSY"
@@ -4101,7 +4101,7 @@ msgstr "INPUT SHAPER"
 
 #: src/gui/screen_input_shaper_calibration.cpp:12
 msgid "INPUT SHAPER CALIBRATION"
-msgstr "CALIBRATION DE L'INPUT SHAPER"
+msgstr "Ondulation des pièces"
 
 #: tmp_error_headers/error_list_mmu.hpp:52
 msgid "INSPECT FINDA"
@@ -4429,7 +4429,7 @@ msgstr "Connu seulement"
 
 #: src/gui/screen_menu_lang_and_time.cpp:8
 msgid "LANGUAGE & TIME"
-msgstr "LANGUE & HEURE"
+msgstr "Langue et heure"
 
 #: src/gui/screen_menu_languages.cpp:28
 msgid "LANGUAGES"
@@ -4672,7 +4672,7 @@ msgstr "Chargement de l'OpenPrintTag..."
 
 #: src/gui/MItem_mmu.hpp:124
 msgid "Loading Test"
-msgstr "Test de Chargement"
+msgstr "Test de chargement"
 
 #: tmp_error_headers/error_list.hpp:1590
 msgid "Loading Timeout"
@@ -4834,7 +4834,7 @@ msgstr "MESSAGES"
 
 #: src/gui/screen_menu_metrics.cpp:83
 msgid "METRICS & LOG"
-msgstr "MÉTRIQUES & JOURNAL"
+msgstr "Métriques et journal"
 
 #: src/gui/screen_menu_metrics_list.cpp:44
 msgid "METRICS LIST"
@@ -5936,7 +5936,7 @@ msgstr "OPENPRINTTAG RETIRÉ"
 
 #: src/gui/screen/openprinttag/screen_opt_settings.cpp:19
 msgid "OPENPRINTTAG SETTINGS"
-msgstr "RÉGLAGES D'OPENPRINTTAG"
+msgstr "OpenPrintTag"
 
 #: tmp_error_headers/error_list.hpp:946
 msgid "OPENPRINTTAG WRITE FAILED"
@@ -5958,7 +5958,7 @@ msgstr "Dock occupé"
 #: src/gui/MItem_hardware.cpp:219 src/gui/screen_menu_connect.cpp:60
 #: src/guiapi/include/numeric_input_config.hpp:31
 msgid "Off"
-msgstr "Off"
+msgstr "Arrêt"
 
 #: src/gui/screen_menu_steel_sheets.hpp:20
 msgid "Offset"
@@ -6114,7 +6114,7 @@ msgstr "PHASE STEPPING"
 
 #: src/gui/screen_phase_stepping_calibration.cpp:40
 msgid "PHASE STEPPING CALIBRATION"
-msgstr "CALIBRATION DU PAS À PAS EN PHASE"
+msgstr "Vibration des moteurs"
 
 #: tmp_error_headers/error_list.hpp:57
 msgid "PIN NOT REACHED"
@@ -6147,11 +6147,11 @@ msgstr "IMPRIMER"
 
 #: src/gui/screen/screen_menu_printer_functions.hpp:78
 msgid "PRINTER FUNCTIONS"
-msgstr "FONCTIONS PRUSA"
+msgstr "Fonctions Prusa"
 
 #: src/gui/screen_printer_setup.cpp:49
 msgid "PRINTER SETUP"
-msgstr "CONFIGURATION DE L'IMPRIMANTE"
+msgstr "Votre imprimante"
 
 #: src/gui/screen/toolhead/screen_toolhead_settings.cpp:307
 msgid "PRINTHEAD"
@@ -6930,7 +6930,7 @@ msgstr "Pause Rapide"
 
 #: src/gui/screen/openprinttag/screen_opt_tag_list.cpp:32
 msgid "READ OPENPRINTTAG"
-msgstr "LIRE L'OPENPRINTTAG"
+msgstr "Lire l'OpenPrintTag"
 
 #: src/common/client_response_texts.hpp:78
 msgid "REHEAT"
@@ -6946,7 +6946,7 @@ msgstr "RETIRER"
 
 #: src/gui/screen/filament/screen_filaments_reorder.cpp:188
 msgid "REORDER FILAMENTS"
-msgstr "RÉORGANISER LES FILAMENTS"
+msgstr "Ordre des filaments"
 
 #: src/common/client_response_texts.hpp:80
 msgid "REPLACE"
@@ -7305,7 +7305,7 @@ msgstr "Réaction en fin de filament"
 
 #: src/gui/screen/openprinttag/screen_opt_filament_detail.cpp:36
 msgid "SCAN OPENPRINTTAG"
-msgstr "SCANNER L'OPENPRINTTAG"
+msgstr "Scanner le tag"
 
 #: src/feature/indx_dock_calibration/dialog_dock_select.cpp:196
 msgid "SELECT DOCKS"
@@ -7313,7 +7313,7 @@ msgstr "SÉLECTIONNER LES DOCKS"
 
 #: src/gui/screen_menu_languages.cpp:39
 msgid "SELECT LANGUAGE"
-msgstr "SÉLECTIONNER LANGUE"
+msgstr "Choix de la langue"
 
 #: src/gui/screen/screen_menu_storage_selection.hpp:26
 msgid "SELECT STORAGE"
@@ -7891,7 +7891,7 @@ msgstr "PROBLÈME DE TAG"
 
 #: src/gui/screen_menu_temperature_and_fans.cpp:15
 msgid "TEMPERATURE & FANS"
-msgstr "TEMPÉRATURE & VENTILATEURS"
+msgstr "Températures"
 
 #: src/gui/screen_menu_error_test.hpp:70
 msgid "TEST ERROR"
@@ -9246,7 +9246,7 @@ msgstr "IDENTITÉ NON CONNUE"
 
 #: src/gui/screen_move_z.hpp:22
 msgid "UP"
-msgstr "UP"
+msgstr "HAUT"
 
 #: src/gui/screen/screen_menu_storage_selection.hpp:13
 msgid "USB"
@@ -9952,7 +9952,7 @@ msgstr ""
 
 #: src/gui/screen_move_z.hpp:14
 msgid "Z AXIS MOVE"
-msgstr "DÉPLACEMENT DE L'AXE Z"
+msgstr "Déplacer l'axe Z"
 
 #: src/gui/selftest_action_helpers.cpp:60
 msgid "Z Alignment Calibration"
@@ -10013,9 +10013,9 @@ msgid ""
 "Please check your HW setup.\n"
 "If the problem prevails, contact the customer support."
 msgstr ""
-"la fréquence de l'axe est trop élevée.\n"
-"Veuillez vérifier votre configuration matérielle.\n"
-"Si le problème persiste, contactez le support client."
+"fréquence trop élevée.\n"
+"Vérifiez le montage de la tête.\n"
+"Si cela continue, contactez le support."
 
 #: src/gui/screen_input_shaper_calibration.cpp:158
 msgid ""
@@ -10031,7 +10031,7 @@ msgstr "fermée"
 
 #: src/gui/MItem_tools.cpp:728
 msgid "detached"
-msgstr "détaché"
+msgstr "débranché"
 
 #: src/gui/screen/selftest/screen_manual_belt_tuning.cpp:46
 msgid "loosen"
@@ -11477,7 +11477,7 @@ msgstr "Dilatation de la buse"
 msgid "Measure the expansion\nProbes the bed from 170 to 260°C"
 msgstr ""
 "Mesurer la dilatation\n"
-"Mesure le plateau de 170 à 260 °C"
+"Buse de 170 à 260 °C, au centre du plateau"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Expansion"
@@ -11664,7 +11664,7 @@ msgid ""
 "Can be changed before each print"
 msgstr ""
 "Mesure du plateau\n"
-"Gardée, modifiable à l'impression"
+"Gardée, modifiable au départ"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Which spool?"
@@ -12518,7 +12518,7 @@ msgstr "Plaque"
 msgid "Plate on the bed\nCold plates: cooler bed"
 msgstr ""
 "Plaque posée\n"
-"Froide : plateau tiède"
+"Chauffe adaptée"
 
 #: src/gui/od3d/screen_plate_od3d.cpp
 msgid "PLA bed\nLimit, or exact for a Cold file"
@@ -13046,8 +13046,8 @@ msgid ""
 "Unavailable:\n"
 "print in progress"
 msgstr ""
-"Indisponible :\n"
-"impression en cours"
+"Impression\n"
+"en cours"
 
 #: src/gui/od3d/atelier_od3d.cpp
 msgid ""
@@ -13895,7 +13895,9 @@ msgstr "Impossible de retirer l'image de démarrage."
 
 #: src/gui/od3d/screen_settings_od3d.hpp
 msgid "Prepare OD3D_IMG.QOI with image-demarrage.html,\nthen copy it to the USB drive root."
-msgstr "Préparez OD3D_IMG.QOI avec image-demarrage.html,\npuis copiez-le à la racine de la clé USB."
+msgstr ""
+"Créez OD3D_IMG.QOI avec image-demarrage.html,\n"
+"puis copiez-le sur la clé USB, hors dossier."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "View\nTouch or press the knob to come back"
@@ -13971,7 +13973,7 @@ msgstr "Code expiré. Recommencez."
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid "%u°C, %u min"
-msgstr "%u°C, %u min"
+msgstr "%u °C, %u min"
 
 #: src/gui/od3d/why_od3d.hpp
 msgid ""
@@ -17217,8 +17219,8 @@ msgid ""
 "Turn on the\n"
 "setting above"
 msgstr ""
-"Activez d'abord le\n"
-"réglage au-dessus"
+"Activer\n"
+"au-dessus"
 
 #: src/gui/screen_menu_network.cpp
 #, c-format
@@ -17835,3 +17837,52 @@ msgstr ""
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "from USB"
 msgstr "de la clé"
+
+#: src/gui/screen_menu_experimental_settings.hpp
+msgid "EXPERIMENTAL SETTINGS"
+msgstr "Expérimental"
+
+#: src/gui/MItem_tools.cpp
+msgid "not ready"
+msgstr "pas prêt"
+
+#: src/gui/MItem_tools.cpp
+msgid "not calib."
+msgstr "à calibrer"
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "filament"
+msgstr "filament"
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "empty"
+msgstr "vide"
+
+#: src/gui/MItem_tools.cpp
+msgid "unplugged"
+msgstr "débranché"
+
+#: src/gui/MItem_tools.cpp
+msgid "off"
+msgstr "coupé"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Medium"
+msgstr "Moyenne"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Not kept"
+msgstr "Non gardée"
+
+#: src/gui/screen_menu_network_status.hpp
+msgid "Connect IP"
+msgstr "Adresse de Connect"
+
+#: src/gui/screen_menu_board_info.cpp
+msgid "Extension board"
+msgstr "Carte d'extension"
+
+#: src/gui/screen_input_shaper_calibration.cpp
+#, c-format
+msgid "Axis %c shaper %3s"
+msgstr "Axe %c, filtre %3s"

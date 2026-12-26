@@ -833,7 +833,7 @@ msgstr "CALIBRATE HOMING VOM MENU"
 
 #: src/gui/screen_menu_selftest_snake.hpp:93
 msgid "CALIBRATIONS & TESTS"
-msgstr "CALIBRATIONS & TESTS"
+msgstr "Kalibrierung & Tests"
 
 #: src/common/client_response_texts.hpp:26
 msgid "CANCEL"
@@ -913,7 +913,7 @@ msgstr "CRASH ERKANNT"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:209
 msgid "CUSTOM PARAMETERS"
-msgstr "CUSTOM PARAMETERS"
+msgstr "Eigene Werte"
 
 #: src/gui/screen_menu_cyphal_info.cpp:82
 msgid "CYPHAL INFO"
@@ -1675,7 +1675,7 @@ msgstr "TÜR IST OFFEN"
 
 #: src/feature/door_sensor_calibration/screen_door_sensor_calibration.cpp:66
 msgid "DOOR SENSOR CALIBRATION"
-msgstr "KALIBRIERUNG DES TÜRSENSORS"
+msgstr "Türsensor"
 
 #: src/gui/screen_move_z.hpp:23
 msgid "DOWN"
@@ -1703,7 +1703,7 @@ msgstr "Standard"
 
 #: src/gui/MItem_tools.cpp:805
 msgid "Default Tool Mapping"
-msgstr "Standard Werkzeug-Zuordnung"
+msgstr "Spulen beim Start"
 
 #: src/gui/MItem_crash.cpp:151
 msgid "Delayed"
@@ -2426,7 +2426,7 @@ msgstr "FILAMENTSENSOREN"
 
 #: src/gui/screen/filament/screen_filaments_visibility.cpp:47
 msgid "FILAMENTS VISIBILITY"
-msgstr "FILAMENTS VISIBILITY"
+msgstr "Filamente anzeigen"
 
 #: src/gui/screen_change_filter.cpp:44
 msgid "FILTER CHANGE"
@@ -2991,7 +2991,7 @@ msgstr "Filamentsensoren kalibriert!"
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:43
 msgid "Filament sensors calibration"
-msgstr "Filamentsensor-Kalibrierung"
+msgstr "Filamentsensoren"
 
 #: tmp_error_headers/error_list.hpp:170
 msgid ""
@@ -4098,7 +4098,7 @@ msgstr "Über wie viele Docks verfügt Ihr Drucker?"
 
 #: src/gui/screen_help_fw_update.cpp:49
 msgid "How to update firmware?"
-msgstr "Wie wird die Firmware aktualisiert?"
+msgstr "Firmware-Update"
 
 #: tmp_error_headers/error_list.hpp:785
 msgid "I2C RECEIVE BUSY"
@@ -4901,7 +4901,7 @@ msgstr "MELDUNGEN"
 
 #: src/gui/screen_menu_metrics.cpp:83
 msgid "METRICS & LOG"
-msgstr "METRICS & LOG"
+msgstr "Metriken & Log"
 
 #: src/gui/screen_menu_metrics_list.cpp:44
 msgid "METRICS LIST"
@@ -6010,7 +6010,7 @@ msgstr "OPENPRINTTAG ENTFERNT"
 
 #: src/gui/screen/openprinttag/screen_opt_settings.cpp:19
 msgid "OPENPRINTTAG SETTINGS"
-msgstr "OPENPRINTTAG EINSTELLUNGEN"
+msgstr "OpenPrintTag"
 
 #: tmp_error_headers/error_list.hpp:946
 msgid "OPENPRINTTAG WRITE FAILED"
@@ -6187,7 +6187,7 @@ msgstr "PHASE STEPPING"
 
 #: src/gui/screen_phase_stepping_calibration.cpp:40
 msgid "PHASE STEPPING CALIBRATION"
-msgstr "PHASE STEPPING KALIBRIERUNG"
+msgstr "Motorvibrationen"
 
 #: tmp_error_headers/error_list.hpp:57
 msgid "PIN NOT REACHED"
@@ -14305,7 +14305,9 @@ msgstr "Das Startbild konnte nicht entfernt werden."
 
 #: src/gui/od3d/screen_settings_od3d.hpp
 msgid "Prepare OD3D_IMG.QOI with image-demarrage.html,\nthen copy it to the USB drive root."
-msgstr "OD3D_IMG.QOI mit image-demarrage.html erstellen,\ndann ins Hauptverzeichnis des USB kopieren."
+msgstr ""
+"OD3D_IMG.QOI in image-demarrage.html erstellen,\n"
+"dann ins Hauptverzeichnis des USB kopieren."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "View\nTouch or press the knob to come back"
@@ -18268,3 +18270,52 @@ msgstr ""
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "from USB"
 msgstr "von USB"
+
+#: src/gui/screen_menu_experimental_settings.hpp
+msgid "EXPERIMENTAL SETTINGS"
+msgstr "Experimentell"
+
+#: src/gui/MItem_tools.cpp
+msgid "not ready"
+msgstr "wartet"
+
+#: src/gui/MItem_tools.cpp
+msgid "not calib."
+msgstr "unkalibr."
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "filament"
+msgstr "Filament"
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "empty"
+msgstr "leer"
+
+#: src/gui/MItem_tools.cpp
+msgid "unplugged"
+msgstr "getrennt"
+
+#: src/gui/MItem_tools.cpp
+msgid "off"
+msgstr "aus"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Medium"
+msgstr "Mittel"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Not kept"
+msgstr "Niemals"
+
+#: src/gui/screen_menu_network_status.hpp
+msgid "Connect IP"
+msgstr "Connect-IP"
+
+#: src/gui/screen_menu_board_info.cpp
+msgid "Extension board"
+msgstr "Erweiterungsplatine"
+
+#: src/gui/screen_input_shaper_calibration.cpp
+#, c-format
+msgid "Axis %c shaper %3s"
+msgstr "Achse %c, Filter %3s"

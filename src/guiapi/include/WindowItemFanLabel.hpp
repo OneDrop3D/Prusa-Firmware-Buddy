@@ -37,6 +37,8 @@ private:
             : val.pwm                 ? N_("%u %% / stuck")
                                       : N_("%u %% / stopped");
 #endif
-        snprintf(buffer.data(), buffer.size(), format, percent, val.rpm.value_or(0));
+        std::array<char, 32> translated; // OneDrop3D : « arrêté », « inconnu »
+        _(format).copyToRAM(translated.data(), translated.size());
+        snprintf(buffer.data(), buffer.size(), translated.data(), percent, val.rpm.value_or(0));
     }
 };

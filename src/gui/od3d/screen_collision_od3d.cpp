@@ -25,7 +25,7 @@ namespace {
 
     constexpr const char *sensitivity_items[] = {
         N_("Low"),
-        N_("Normal"),
+        N_("Medium"),
         N_("High"),
     };
     static_assert(uint8_t(co::Sensitivity::low) == 0 && uint8_t(co::Sensitivity::high) == 2, "ordre des éléments");

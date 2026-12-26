@@ -53,7 +53,7 @@ using ScreenMenuExperimentalSettings__ = ScreenMenu<GuiDefaults::MenuFooter,
 
 class ScreenMenuExperimentalSettings : public ScreenMenuExperimentalSettings__ {
     static constexpr const char *const save_and_reboot = N_("Do you want to save changes and reboot the printer?");
-    constexpr static const char *label = "EXPERIMENTAL SETTINGS";
+    constexpr static const char *label = N_("EXPERIMENTAL SETTINGS");
 
     void clicked_return();
 

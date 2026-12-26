@@ -1656,7 +1656,7 @@ msgstr "Výchozí"
 
 #: src/gui/MItem_tools.cpp:805
 msgid "Default Tool Mapping"
-msgstr "Výchozí mapování nástrojů"
+msgstr "Cívky při startu"
 
 #: src/gui/MItem_crash.cpp:151
 msgid "Delayed"
@@ -2315,7 +2315,7 @@ msgstr "STATISTIKY CHYB"
 #. translation: Header text of the screen showing information about fans.
 #: src/gui/screen_menu_fan_info.cpp:103
 msgid "FAN INFO"
-msgstr "INFORMACE O VENTILÁTORECH"
+msgstr "Ventilátory"
 
 #: tmp_error_headers/error_list_mmu.hpp:269
 msgid "FIL. ALREADY LOADED"
@@ -2902,7 +2902,7 @@ msgstr "Senzory filamentu zkalibrovány!"
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:43
 msgid "Filament sensors calibration"
-msgstr "Kalibrace senzoru filamentu"
+msgstr "Senzory filamentu"
 
 #: tmp_error_headers/error_list.hpp:170
 msgid ""
@@ -5828,7 +5828,7 @@ msgstr "NEKOMPATIBILNÍ FILAMENT Z OPENPRINTTAGU"
 #: src/gui/screen/openprinttag/screen_opt_info.cpp:202
 #: src/gui/screen/openprinttag/screen_opt_filament_detail.cpp:28
 msgid "OPENPRINTTAG INFO"
-msgstr "INFO O OPENPRINTTAGU"
+msgstr "Info o OpenPrintTagu"
 
 #: tmp_error_headers/error_list.hpp:953
 msgid "OPENPRINTTAG READ FAILED"
@@ -5844,7 +5844,7 @@ msgstr "OPENPRINTTAG ODSTRANĚN"
 
 #: src/gui/screen/openprinttag/screen_opt_settings.cpp:19
 msgid "OPENPRINTTAG SETTINGS"
-msgstr "NASTAVENÍ OPENPRINTTAGU"
+msgstr "OpenPrintTag"
 
 #: tmp_error_headers/error_list.hpp:946
 msgid "OPENPRINTTAG WRITE FAILED"
@@ -6824,7 +6824,7 @@ msgstr "ODEBRAT"
 
 #: src/gui/screen/filament/screen_filaments_reorder.cpp:188
 msgid "REORDER FILAMENTS"
-msgstr "ZMĚNA POŘADÍ FILAMENTŮ"
+msgstr "Pořadí filamentů"
 
 #: src/common/client_response_texts.hpp:80
 msgid "REPLACE"
@@ -7178,7 +7178,7 @@ msgstr "Reakce na přerušení tisku"
 
 #: src/gui/screen/openprinttag/screen_opt_filament_detail.cpp:36
 msgid "SCAN OPENPRINTTAG"
-msgstr "NASKENOVAT OPENPRINTTAG"
+msgstr "Sken OpenPrintTagu"
 
 #: src/feature/indx_dock_calibration/dialog_dock_select.cpp:196
 msgid "SELECT DOCKS"
@@ -17931,3 +17931,52 @@ msgstr ""
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "from USB"
 msgstr "z USB"
+
+#: src/gui/screen_menu_experimental_settings.hpp
+msgid "EXPERIMENTAL SETTINGS"
+msgstr "Experimentální"
+
+#: src/gui/MItem_tools.cpp
+msgid "not ready"
+msgstr "čeká"
+
+#: src/gui/MItem_tools.cpp
+msgid "not calib."
+msgstr "nekalibr."
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "filament"
+msgstr "filament"
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "empty"
+msgstr "prázdný"
+
+#: src/gui/MItem_tools.cpp
+msgid "unplugged"
+msgstr "odpojen"
+
+#: src/gui/MItem_tools.cpp
+msgid "off"
+msgstr "vypnut"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Medium"
+msgstr "Střední"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Not kept"
+msgstr "Nikdy"
+
+#: src/gui/screen_menu_network_status.hpp
+msgid "Connect IP"
+msgstr "IP Connectu"
+
+#: src/gui/screen_menu_board_info.cpp
+msgid "Extension board"
+msgstr "Rozšiřující deska"
+
+#: src/gui/screen_input_shaper_calibration.cpp
+#, c-format
+msgid "Axis %c shaper %3s"
+msgstr "Osa %c, filtr %3s"

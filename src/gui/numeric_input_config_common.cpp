@@ -65,7 +65,6 @@ const NumericInputConfig numeric_input_config::percent_with_auto = {
 const NumericInputConfig numeric_input_config::percent_with_disabled = {
     .max_value = 100,
     .special_value = -1,
-    .special_value_str = N_("Disabled"),
     .unit = Unit::percent,
 };
 

@@ -164,7 +164,7 @@ namespace {
                     localtime_r(&r.time, &tm);
                     csv_printf(f, "%04d-%02d-%02d %02d:%02d:%02d", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
                 }
-                csv_printf(f, ",\"%s\",%s,%c%d,%u,%.1f,%.1f,%.2f,%d,", text(r.reason), r.by, r.letter, int(r.code), unsigned(r.percent),
+                csv_printf(f, ",\"%s\",%s,%c%d,%u,%.1f,%.1f,%.2f,%d,", static_cast<const char *>(text(r.reason)), r.by, r.letter, int(r.code), unsigned(r.percent),
                     double(r.pos[0]), double(r.pos[1]), double(r.pos[2]), int(r.nozzle));
                 csv_printf(f, "%u,%u,%u,%u,0x%04x,%d,%d,\"%s\"\n", unsigned(r.mmu_state), unsigned(r.slot), unsigned(r.next_slot), unsigned(r.mmu_progress),
                     unsigned(r.mmu_error), int(r.finda), int(r.usb), file.data());
@@ -176,7 +176,7 @@ namespace {
 
 } // namespace
 
-const char *text(Reason reason) {
+texts::InFlash text(Reason reason) {
     switch (reason) {
     case Reason::button:
         return "button on the screen"; // jamais affiché

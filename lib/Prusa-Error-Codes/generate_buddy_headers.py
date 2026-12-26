@@ -172,6 +172,8 @@ def generate_header_file(yaml_file_name, header_file_name, printer_id, printer_c
             extra_text += f",\n        ErrType::{err['type']}"
 
             err_list.append({
+                # OneDrop3D: fatal_error() writes these texts itself, without the files of the external flash (src/lang/texts_od3d.hpp)
+                "fatal": not mmu and err["type"] == "ERROR" and err_class_mapping[err_class] not in ("ERR_CONNECT", "BOOTLOADER"),
                 "id": err_id,
                 "code": err_code,
                 "title": err["title"],
@@ -186,10 +188,14 @@ def generate_header_file(yaml_file_name, header_file_name, printer_id, printer_c
 
     enum_items = ",\n    ".join(f"{err['id']} = {err['code']}" for err in err_list)
 
+    def text(err, key):
+        marked = f'N_("{err[key]}")'
+        return f'od3d::texts::InFlash({marked})' if err["fatal"] else marked
+
     list_items = ",".join(f"""
     {{
-        N_("{err['title']}"),
-        N_("{err['text']}"),
+        {text(err, 'title')},
+        {text(err, 'text')},
         ErrCode::{err['id']}{err['extra_text']}
     }}""" for err in err_list)
 

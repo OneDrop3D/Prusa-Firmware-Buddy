@@ -1809,17 +1809,17 @@ void phase_stepping::calibrate_axis(AxisEnum axis, CalibrateAxisHooks &hooks, Ca
 const char *phase_stepping::to_string(CalibrateAxisError err) {
     switch (err) {
     case CalibrateAxisError::aborted:
-        return N_("Aborted.");
+        return od3d::texts::InFlash(N_("Aborted."));
     case CalibrateAxisError::speed_sweep_movement_failed:
-        return N_("Speed sweep movement failed.");
+        return od3d::texts::InFlash(N_("Speed sweep movement failed."));
     case CalibrateAxisError::param_sweep_movement_failed:
-        return N_("Param sweep movement failed.");
+        return od3d::texts::InFlash(N_("Param sweep movement failed."));
     case CalibrateAxisError::no_peaks_found:
-        return N_("No peaks found.");
+        return od3d::texts::InFlash(N_("No peaks found."));
     case CalibrateAxisError::cannot_find_peaks_in_phase_sweep:
-        return N_("Cannot find peaks in phase sweep.");
+        return od3d::texts::InFlash(N_("Cannot find peaks in phase sweep."));
     case CalibrateAxisError::magnitude_out_of_bounds:
-        return N_("Magnitude out of bounds.");
+        return od3d::texts::InFlash(N_("Magnitude out of bounds."));
     }
     bsod_unreachable();
 }

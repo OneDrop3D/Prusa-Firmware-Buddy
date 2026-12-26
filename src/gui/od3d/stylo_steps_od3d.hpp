@@ -19,7 +19,7 @@ namespace od3d::stylo_page {
 
 /// Ce que montre une étape : texte (msgid), boutons (msgid, nullptr : pas de bouton), schéma, ton
 struct Contenu {
-    const char *texte = "";
+    const char *texte = nullptr;
     const char *principal = nullptr;
     const char *second = nullptr; ///< sans principal (calage automatique) : à sa place, en contour
     M::Pic pic = M::Pic::none;
@@ -225,9 +225,9 @@ inline Contenu contenu(const stylo::Vue &v, stylo::Mode mode, bool porte_inconnu
 inline void format(const Contenu &c, const stylo::Vue &v, const char *nom, std::span<char> full) {
     using stylo::Etape;
     StringViewUtf8Parameters<48> params;
-    const string_view_utf8 t = *c.texte ? ui::translate(c.texte) : string_view_utf8::MakeNULLSTR(); // gettext("") : l'en-tête du .mo
-    if (!strchr(c.texte, '%')) { // formatted() arrête le firmware (std::terminate) sur un paramètre de trop
-        t.copyToRAM(full.data(), full.size());
+    const string_view_utf8 t = c.texte ? ui::translate(c.texte) : string_view_utf8::MakeNULLSTR();
+    t.copyToRAM(full.data(), full.size());
+    if (!strchr(full.data(), '%')) { // formatted() arrête le firmware (std::terminate) sur un paramètre de trop
         return;
     }
     const int16_t *n = v.valeurs;

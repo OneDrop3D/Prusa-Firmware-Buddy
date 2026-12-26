@@ -19,6 +19,7 @@
 #include "gcode_reader_result.hpp"
 #include <bsod/bsod.h>
 #include <option/has_e2ee_support.h>
+#include <lang/texts_od3d.hpp>
 
 #if HAS_E2EE_SUPPORT()
     #include <e2ee/e2ee.hpp>
@@ -299,7 +300,7 @@ public:
 #endif
 
 protected:
-    inline void set_error(const char *msg) {
+    inline void set_error(od3d::texts::InFlash msg) { // OneDrop3D: only written in the log
         debug_assert(msg);
         error_str_ = msg;
     }

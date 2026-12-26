@@ -71,6 +71,8 @@ Le vérifier : `git merge-base --is-ancestor v9.1.0 vX.Y.Z && echo oui`.
 8. `python3 utils/od3d/surface_prusa.py ecrire vX.Y.Z` : la liste se compare maintenant à cette étiquette (la CI la lit là ;
    une alpha s'écrit en entier : `v9.2.1-alpha`, alors que `version.txt` dit `9.2.1`).
 9. Relire le diff de `doc/od3d/surface_prusa.txt`. Un fichier qui sort de la liste : Prusa a repris notre changement.
+10. Relire chaque `N_("…")` ajouté par Prusa : lu sans passer par `_()` (`log_*`, `SERIAL_ECHO`, `strlen`, `%s`), il
+   donnerait des octets au hasard. Il lui faut `od3d::texts::InFlash(N_("…"))` (STYLE.md §5).
 
 ## 5. Compiler et tester sur GitHub
 

@@ -65,4 +65,12 @@ private:
     } fastTable;
 
     int32_t getFastOffset(const char *key) const;
+
+    /// OneDrop3D: where the file has the texts that are not in the firmware (texts_od3d.hpp)
+    struct Places {
+        uint32_t offset = 0;
+        uint32_t scale = 0; ///< bytes of the file for 2 bytes of address; 0: none, or not those of this firmware
+    } places;
+
+    int32_t getPlace(const char *key) const;
 };

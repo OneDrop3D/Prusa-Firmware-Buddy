@@ -36,7 +36,7 @@ public:
     using ItemBitset = std::bitset<std::to_underlying(Item::_cnt)>;
 
     struct ItemConfig {
-        const char *title;
+        od3d::texts::InFlash title; // OneDrop3D: shown while the external flash may be damaged
 
         /// What config store items are related to this item
         journal::ItemFlags item_flags;

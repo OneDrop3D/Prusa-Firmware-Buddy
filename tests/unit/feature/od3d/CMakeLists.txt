@@ -479,34 +479,41 @@ target_include_directories(
 target_link_libraries(ui_sounds_boot_image_od3d_tests buddy_utils byte_utils)
 add_catch_test(ui_sounds_boot_image_od3d_tests)
 
-# OneDrop3D (T112) : places des traductions en RAM, avec le fournisseur de Prusa sur deux vrais .mo (msgfmt, comme
-# tests/unit/lang/translator, dont on reprend les en-têtes option/)
-set(OD3D_MO_DIR ${CMAKE_CURRENT_BINARY_DIR}/translation_cache_mo)
+# OneDrop3D : les textes de l'interface dans les fichiers de langue (src/lang/texts_od3d.hpp), avec le fournisseur de
+# Prusa : les vrais fichiers de compile_mo.py contre ceux de msgfmt (en-têtes option/ de tests/unit/lang/translator)
+set(OD3D_MO_DIR ${CMAKE_CURRENT_BINARY_DIR}/texts_mo)
+set(OD3D_PO_DIR ${CMAKE_SOURCE_DIR}/src/lang/po)
+set(OD3D_MO_PY ${CMAKE_SOURCE_DIR}/utils/od3d/mo_rapide.py)
+set(OD3D_COMPILE_MO_PY ${CMAKE_SOURCE_DIR}/utils/translations_and_fonts/compile_mo.py)
+add_custom_command(
+  OUTPUT ${OD3D_MO_DIR}/firmware.bin ${OD3D_MO_DIR}/en.mo
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${OD3D_MO_DIR}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/texts_section.py ${OD3D_PO_DIR}/fr/Prusa-Firmware-Buddy_fr.po
+          ${OD3D_MO_DIR}/firmware.bin
+  COMMAND ${Python3_EXECUTABLE} ${OD3D_MO_PY} ${OD3D_MO_DIR}/en.mo --binary ${OD3D_MO_DIR}/firmware.bin
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/texts_section.py ${OD3D_PO_DIR}/fr/Prusa-Firmware-Buddy_fr.po ${OD3D_MO_PY}
+  VERBATIM
+  )
 foreach(lang fr de)
-  set(po ${CMAKE_SOURCE_DIR}/src/lang/po/${lang}/Prusa-Firmware-Buddy_${lang}.po)
+  set(po ${OD3D_PO_DIR}/${lang}/Prusa-Firmware-Buddy_${lang}.po)
   add_custom_command(
     OUTPUT ${OD3D_MO_DIR}/${lang}.mo
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${OD3D_MO_DIR}
-    COMMAND msgfmt ${po} -o ${OD3D_MO_DIR}/${lang}.mo
-    COMMAND ${CMAKE_COMMAND} -E copy ${OD3D_MO_DIR}/${lang}.mo ${OD3D_MO_DIR}/${lang}-rapide.mo
-    COMMAND "${Python3_EXECUTABLE}" ${CMAKE_SOURCE_DIR}/utils/od3d/mo_rapide.py ${OD3D_MO_DIR}/${lang}-rapide.mo
-    DEPENDS ${po} ${CMAKE_SOURCE_DIR}/utils/od3d/mo_rapide.py
+    COMMAND msgfmt ${po} -o ${OD3D_MO_DIR}/${lang}.msgfmt.mo
+    COMMAND ${Python3_EXECUTABLE} ${OD3D_COMPILE_MO_PY} --input ${po} --output ${OD3D_MO_DIR}/${lang}.mo --binary
+            ${OD3D_MO_DIR}/firmware.bin
+    DEPENDS ${po} ${OD3D_COMPILE_MO_PY} ${OD3D_MO_PY} ${OD3D_MO_DIR}/firmware.bin
     VERBATIM
     )
 endforeach()
 add_executable(
-  translation_cache_od3d_tests
-  ${CMAKE_CURRENT_SOURCE_DIR}/translation_cache_test.cpp ${CMAKE_SOURCE_DIR}/src/lang/translation_provider_FILE.cpp
-  ${CMAKE_SOURCE_DIR}/src/lang/gettext_string_hash.cpp ${CMAKE_SOURCE_DIR}/src/lang/string_view_utf8.cpp
-  ${OD3D_MO_DIR}/fr.mo ${OD3D_MO_DIR}/de.mo
+  texts_od3d_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/texts_test.cpp ${CMAKE_SOURCE_DIR}/src/lang/translation_provider_FILE.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/translator.cpp ${CMAKE_SOURCE_DIR}/src/lang/gettext_string_hash.cpp
+  ${CMAKE_SOURCE_DIR}/src/lang/string_view_utf8.cpp ${OD3D_MO_DIR}/fr.mo ${OD3D_MO_DIR}/de.mo ${OD3D_MO_DIR}/en.mo
   )
-target_include_directories(
-  translation_cache_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src/lang ${CMAKE_SOURCE_DIR}/tests/unit/lang/translator
-  )
-target_compile_definitions(
-  translation_cache_od3d_tests PRIVATE OD3D_TRANSLATION_CACHE_ON_HOST OD3D_MO_DIR="${OD3D_MO_DIR}"
-  )
-add_catch_test(translation_cache_od3d_tests)
+target_include_directories(texts_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src/lang ${CMAKE_SOURCE_DIR}/tests/unit/lang/translator)
+target_compile_definitions(texts_od3d_tests PRIVATE OD3D_MO_DIR="${OD3D_MO_DIR}")
+add_catch_test(texts_od3d_tests)
 add_executable(op_status_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/op_status_test.cpp)
 target_include_directories(op_status_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(op_status_od3d_tests)
@@ -545,6 +552,8 @@ target_include_directories(
                           ${CMAKE_SOURCE_DIR}/lib/CrashCatcher/include
   )
 add_catch_test(crash_od3d_tests)
+add_test(NAME fatal_texts_od3d_test COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/fatal_texts_test.py
+                                           ${OD3D_ERRORS_DIR}/error_list.hpp)
 
 # Écran d'erreur : tous les textes tiennent, dans nos 7 langues. Les .mo et les textes du fichier YAML viennent du test de
 # Prusa (tests/unit/lang/text_fit)

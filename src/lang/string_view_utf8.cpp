@@ -1,4 +1,5 @@
 #include "string_view_utf8.hpp"
+#include "texts_od3d.hpp"
 
 #include <stdarg.h>
 #include <algorithm>
@@ -21,12 +22,27 @@ unichar string_view_utf8::getFirstUtf8Char() const {
     return reader.getUtf8Char();
 }
 
+string_view_utf8 string_view_utf8::loaded(char *dst, size_t size) const {
+    if (type() != Type::file_string) {
+        return *this;
+    }
+    FILE *file = reinterpret_cast<FILE *>(magical_value);
+    const od3d::texts::FileLock lock(file);
+    size_t length = 0;
+    if (fseek(file, file_offset, SEEK_SET) == 0) {
+        for (int c; length < size && (c = getc_unlocked(file)) > 0; ++length) {
+            dst[length] = char(c);
+        }
+    }
+    return MakeRAM(std::string_view(dst, length));
+}
+
 size_t string_view_utf8::copyToRAM(char *dst, size_t max_size) const {
     if (max_size == 0) {
         return 0;
     }
     char *dst_start = dst;
-    StringReaderUtf8 reader(*this);
+    StringReaderUtf8 reader(loaded(dst, max_size));
     for (size_t i = 0; i < max_size; ++i) {
         *dst = reader.getbyte();
         if (*dst == 0) {
@@ -49,7 +65,7 @@ size_t string_view_utf8::copyBytesToRAM(char *dst, size_t buffer_size) const {
     if (buffer_size == 0) {
         return 0;
     }
-    StringReaderUtf8 reader(*this);
+    StringReaderUtf8 reader(loaded(dst, buffer_size));
     char *dst_start = dst;
     for (size_t i = 0; i < buffer_size; ++i) {
         *dst = reader.getbyte();

@@ -327,7 +327,9 @@ namespace {
     ui::Text category_line(ThemeTileInfo &info) {
         if (info.current) {
             const ui::Text now = info.kind == Kind::builtin ? theme_title(info_of(current_builtin())) : ui::raw(theme::now().name);
-            if (strcmp(now.chars, category_title(info).chars) != 0) { // « Classique » s'écrivait deux fois
+            const ui::Text title = category_title(info);
+            const bool both_raw = now.kind == ui::Text::Kind::ram && title.kind == ui::Text::Kind::ram;
+            if (now != title && !(both_raw && strcmp(now.chars, title.chars) == 0)) { // « Classique » s'écrivait deux fois
                 return now;
             }
         }

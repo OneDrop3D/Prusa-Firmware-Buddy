@@ -9,6 +9,7 @@
 #include "pause_reason_math_od3d.hpp"
 
 #include <common/marlin_server_types/marlin_server_state.h>
+#include <lang/texts_od3d.hpp>
 
 namespace od3d::pause_reason {
 
@@ -25,6 +26,6 @@ void step(marlin_server::State state);
 Reason shown();
 
 /// msgid à traduire, et texte de la colonne « reason » du journal
-const char *text(Reason reason);
+texts::InFlash text(Reason reason);
 
 } // namespace od3d::pause_reason

@@ -1,5 +1,6 @@
 #include "translator.hpp"
 #include "translation_provider_empty.hpp"
+#include "texts_od3d.hpp"
 
 string_view_utf8 gettext(const char *src) {
     if (!src) {
@@ -13,7 +14,9 @@ string_view_utf8 gettext(const char *src) {
 
 namespace {
 // register the emptyProvider as "translator" for EN language ... i.e. return the source string intact
+#ifndef OD3D_TEXTS_IN_FILES // OneDrop3D: on the printer, English is a file (translation_provider_FILE.cpp)
 ProviderRegistrator prEN("en", EmptyTranslationProvider::Instance());
+#endif
 } // namespace
 
 // this explicit initialization of currentProvider is here to make sure the pointer is always initialized

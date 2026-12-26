@@ -98,7 +98,7 @@ static FactoryReset::ItemBitset decode_items_to_keep(uint16_t encoded_params) {
             constexpr Font font = HAS_MINI_DISPLAY() ? Font::small : Font::normal;
 
             auto rect = Rect16::fromLTRB(l, y, r, y);
-            const auto text = _("Performing factory reset.\nDo not turn off the printer.");
+            const auto text = _(od3d::texts::InFlash(N_("Performing factory reset.\nDo not turn off the printer.")));
 
             rect = Rect16::Height_t(RectTextLayout::compute_line_count(text, rect.Width() / resource_font_size(font).w) * resource_font_size(font).h);
             b += rect.Height();
@@ -125,7 +125,7 @@ static FactoryReset::ItemBitset decode_items_to_keep(uint16_t encoded_params) {
             constexpr int line_h = resource_font_size(font).h;
 
             b += line_h;
-            render_text_align(Rect16::fromLTRB(l, y, r, b), _("HARD RESET"), font, COLOR_BLACK, COLOR_RED);
+            render_text_align(Rect16::fromLTRB(l, y, r, b), _(od3d::texts::InFlash(N_("HARD RESET"))), font, COLOR_BLACK, COLOR_RED);
             y = b;
 
         } else {
@@ -133,8 +133,8 @@ static FactoryReset::ItemBitset decode_items_to_keep(uint16_t encoded_params) {
             constexpr int line_h = resource_font_size(font).h;
             constexpr int char_w = resource_font_size(font).w;
 
-            const auto keep_text = _("Keep");
-            const auto reset_text = _("Reset");
+            const auto keep_text = _(od3d::texts::InFlash(N_("Keep")));
+            const auto reset_text = _(od3d::texts::InFlash(N_("Reset")));
 
             const auto state_column_width = std::max(keep_text.computeNumUtf8Chars(), reset_text.computeNumUtf8Chars()) * char_w;
 

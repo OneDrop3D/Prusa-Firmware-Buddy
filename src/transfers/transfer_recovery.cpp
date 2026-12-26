@@ -169,7 +169,7 @@ std::variant<Transfer::Error, Transfer::Complete, PartialFile::State> Transfer::
         // The base path doesn't exist (or is not reachable for other reasons),
         // neither as a dir nor as file. Not recoverable.
         return Error {
-            .msg = N_("The path does not exist")
+            .msg = od3d::texts::InFlash(N_("The path does not exist"))
         };
     }
 
@@ -197,7 +197,7 @@ std::variant<Transfer::Error, Transfer::Complete, PartialFile::State> Transfer::
 
         } else {
             return Error {
-                .msg = N_("The file disappeared")
+                .msg = od3d::texts::InFlash(N_("The file disappeared"))
             };
         }
     }
@@ -208,7 +208,7 @@ std::variant<Transfer::Error, Transfer::Complete, PartialFile::State> Transfer::
         // The download file is there, but can't be read. We _know_ the file is
         // not complete, but not the details.
         return Error {
-            .msg = N_("File transfer error")
+            .msg = od3d::texts::InFlash(N_("File transfer error"))
         };
     }
 

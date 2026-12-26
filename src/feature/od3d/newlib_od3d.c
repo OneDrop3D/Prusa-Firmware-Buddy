@@ -5,8 +5,6 @@
 ///   spéciaux. Mêmes opérations dans le même ordre, donc mêmes bits
 /// - strtod, strtof : l'arithmétique à précision multiple, les nombres hexadécimaux, « inf » et « nan » (non lus)
 /// - hypot : l'échelle des nombres de plus de 1e150
-/// - int64_t vers float (libgcc) : l'addition de float émulée, rangée dans le même fichier, alors que la puce a la sienne
-/// Si l'éditeur de liens refuse deux fonctions du même nom : du code neuf tire le fichier de newlib (strtold, sscanf("%f")...)
 
 #include <math.h>
 #include <stdbool.h>
@@ -119,18 +117,6 @@ double exp(double x) {
     Double y = { .d = 1.0 - ((lo - (r * c) / (2.0 - c)) - hi) };
     y.u += (uint64_t)(int64_t)k << 52;
     return y.d;
-}
-
-float __aeabi_ul2f(uint64_t x) {
-    float unit = 1;
-    for (; x >> 32; unit *= 2) {
-        x = x >> 1 | (x & 1); // un bit perdu reste collé au dernier : un seul arrondi, celui de la conversion
-    }
-    return (float)(uint32_t)x * unit;
-}
-
-float __aeabi_l2f(int64_t x) {
-    return x < 0 ? -__aeabi_ul2f(-(uint64_t)x) : __aeabi_ul2f((uint64_t)x);
 }
 
 double hypot(double x, double y) {

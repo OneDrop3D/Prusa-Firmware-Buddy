@@ -154,8 +154,7 @@ namespace {
         .min_value = 0,
         .max_value = 1,
         .step = 0.1f,
-        .special_value = 0, ///< « Désactivé » : comme Prusa
-        .special_value_str = N_("Disabled"), // le mot des lignes voisines (audit du 22/12, n° 135)
+        .special_value = 0, ///< « Arrêt », comme la page du test
         .max_decimal_places = 1,
         .unit = Unit::second,
     };
@@ -168,7 +167,7 @@ MI_FAN_LEAD::MI_FAN_LEAD()
     : WI_LAMBDA_LABEL_t(_("Fan lead\nPrint fan speeds up to 1 s early"), nullptr, is_enabled_t::yes, is_hidden_t::no, [](const std::span<char> &buffer) {
         const unsigned ds = lookahead::fan_lead_ds();
         if (ds == 0) {
-            _("Disabled").copyToRAM(buffer.data(), buffer.size());
+            _("Off").copyToRAM(buffer.data(), buffer.size());
         } else {
             snprintf(buffer.data(), buffer.size(), "%u.%u s", ds / 10, ds % 10);
         }
@@ -224,7 +223,7 @@ int MI_PA_AUTO::item_count() const {
 string_view_utf8 MI_PA_AUTO::build_item_text(int index, StringViewUtf8ParamBase &) const {
     switch (pa::AutoMode(index)) {
     case pa::AutoMode::off:
-        return _("Disabled");
+        return _("Never");
     case pa::AutoMode::first_print:
         return _("New spool"); // règle du 25/11 : une seule couleur à calibrer, celle de la première couche
     }
@@ -265,7 +264,7 @@ int MI_MESH_REUSE::item_count() const {
 
 string_view_utf8 MI_MESH_REUSE::build_item_text(int index, StringViewUtf8ParamBase &params) const {
     const uint8_t hours = mesh_memory::age_choices[size_t(index)];
-    return hours == 0 ? _("Disabled") : _("%d h max").formatted(params, int(hours));
+    return hours == 0 ? _("Not kept") : _("%d h max").formatted(params, int(hours)); // « Désactivé » : on croyait le plateau pas mesuré
 }
 
 bool MI_MESH_REUSE::on_item_selected(const OnItemSelectedArgs &args) {

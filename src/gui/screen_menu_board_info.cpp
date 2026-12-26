@@ -54,7 +54,7 @@ WindowMenuInfoOtp::WindowMenuInfoOtp(const char *label, const OTP_v2 &otp)
     : WindowMenuInfoOtpBase { otp }
     , IWiInfo {
         WindowMenuInfoOtpBase::get(),
-        string_view_utf8::MakeCPUFLASH(label),
+        _(label),
     } {
 }
 
@@ -101,7 +101,7 @@ MI_OTP_XLCD::MI_OTP_XLCD()
 MI_OTP_XBUDDY_EXTENSION::MI_OTP_XBUDDY_EXTENSION()
     : WindowMenuInfoOtp {
 #if HAS_XBUDDY_EXTENSION()
-    "Extension board", buddy::puppies::xbuddy_extension.get_otp()
+    N_("Extension board"), buddy::puppies::xbuddy_extension.get_otp()
 #endif
 }
 {

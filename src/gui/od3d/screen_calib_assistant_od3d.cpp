@@ -744,7 +744,7 @@ namespace {
             }
             w.add("\n ");
             w.text(names[i]);
-            w.add(": ");
+            w.text(N_(": "));
             switch (f.verdict) {
             case vibration::Verdict::not_detected:
                 w.text(N_("not picked up from the nozzle"));
@@ -1365,7 +1365,7 @@ namespace {
             if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
                 w.add("\n");
                 w.text(naming(t).title);
-                w.add(": ");
+                w.text(N_(": "));
                 if (!accel_refusal(t, w)) {
                     w.text(N_("Failed"));
                 }
@@ -1377,7 +1377,7 @@ namespace {
             if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
                 w.add("\n");
                 w.text(naming(t).title);
-                w.add(": ");
+                w.text(N_(": "));
                 if (!measure_reason(t, w)) {
                     w.text(N_("Failed")); // la bobine en échec n'est plus celle de la dernière mesure : pas de raison à donner
                 }

@@ -742,7 +742,7 @@ msgstr "Beżowy"
 
 #: src/gui/selftest_action_helpers.cpp:97
 msgid "Belt Tuning"
-msgstr "Regulacja naprężenia pasków"
+msgstr "Naprężenie pasków"
 
 #. Finish screen
 #: src/gui/screen/selftest/screen_manual_belt_tuning.cpp:51
@@ -1668,7 +1668,7 @@ msgstr "Domyślne połączenie"
 
 #: src/gui/MItem_tools.cpp:805
 msgid "Default Tool Mapping"
-msgstr "Domyślne mapowanie narzędzi"
+msgstr "Szpule na starcie"
 
 #: src/gui/MItem_crash.cpp:151
 msgid "Delayed"
@@ -2370,7 +2370,7 @@ msgstr "OSTRZEŻENIE ŁADOWANIA FILAMENTU"
 #: src/gui/screen/filament/screen_filament_management_list.cpp:71
 #: src/gui/screen/filament/screen_filament_management.cpp:4
 msgid "FILAMENT MANAGEMENT"
-msgstr "ZARZĄDZANIE FILAMENTAMI"
+msgstr "Filamenty"
 
 #: src/gui/screen/screen_print_preview.cpp:178
 msgid "FILAMENT MAPPING"
@@ -2387,7 +2387,7 @@ msgstr "CZUJNIKI FILAMENTU"
 
 #: src/gui/screen/filament/screen_filaments_visibility.cpp:47
 msgid "FILAMENTS VISIBILITY"
-msgstr "WIDOCZNOŚĆ FILAMENTÓW"
+msgstr "Widoczne filamenty"
 
 #: src/gui/screen_change_filter.cpp:44
 msgid "FILTER CHANGE"
@@ -2447,7 +2447,7 @@ msgstr "NIEZGODNOŚĆ FIRMWARE Z DRUKARKĄ"
 
 #: src/gui/ScreenSelftest.hpp:41
 msgid "FIRST LAYER CALIBRATION"
-msgstr "KALIBRACJA PIERWSZEJ WARSTWY"
+msgstr "Pierwsza warstwa"
 
 #: tmp_error_headers/error_list.hpp:1184
 msgid "FLASH ERASE ERROR"
@@ -2939,7 +2939,7 @@ msgstr "Czujniki filamentu skalibrowane!"
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:43
 msgid "Filament sensors calibration"
-msgstr "Kalibracja czujników filamentu"
+msgstr "Czujniki filamentu"
 
 #: tmp_error_headers/error_list.hpp:170
 msgid ""
@@ -4023,7 +4023,7 @@ msgstr "Ile gniazd narzędzi ma Twoja drukarka?"
 
 #: src/gui/screen_help_fw_update.cpp:49
 msgid "How to update firmware?"
-msgstr "Jak zaktualizować firmware?"
+msgstr "Aktualizacja firmware"
 
 #: tmp_error_headers/error_list.hpp:785
 msgid "I2C RECEIVE BUSY"
@@ -4824,7 +4824,7 @@ msgstr "DANE DIAGN. I LOG"
 
 #: src/gui/screen_menu_metrics_list.cpp:44
 msgid "METRICS LIST"
-msgstr "LISTA DANYCH DIAGNOSTYCZNYCH"
+msgstr "Lista metryk"
 
 #: tmp_error_headers/error_list.hpp:428 tmp_error_headers/error_list.hpp:435
 #: tmp_error_headers/error_list.hpp:442
@@ -5894,7 +5894,7 @@ msgstr "NIEZGODNY FILAMENT OPENPRINTTAG"
 #: src/gui/screen/openprinttag/screen_opt_info.cpp:202
 #: src/gui/screen/openprinttag/screen_opt_filament_detail.cpp:28
 msgid "OPENPRINTTAG INFO"
-msgstr "INFORMACJE O OPENPRINTTAG"
+msgstr "Info OpenPrintTag"
 
 #: tmp_error_headers/error_list.hpp:953
 msgid "OPENPRINTTAG READ FAILED"
@@ -5910,7 +5910,7 @@ msgstr "USUNIĘTO OPENPRINTTAG"
 
 #: src/gui/screen/openprinttag/screen_opt_settings.cpp:19
 msgid "OPENPRINTTAG SETTINGS"
-msgstr "USTAWIENIA OPENPRINTTAG"
+msgstr "OpenPrintTag"
 
 #: tmp_error_headers/error_list.hpp:946
 msgid "OPENPRINTTAG WRITE FAILED"
@@ -6109,7 +6109,7 @@ msgstr "BŁĄD GRZANIA"
 
 #: src/gui/screen/screen_menu_mmu_preload_all.cpp:72
 msgid "PRELOAD ALL"
-msgstr "WSTĘPNIE ZAŁADUJ WSZYSTKIE"
+msgstr "Załaduj wszystkie"
 
 #: src/common/client_response_texts.hpp:68
 #: src/gui/screen/screen_print_preview.cpp:47
@@ -6899,7 +6899,7 @@ msgstr "USUŃ"
 
 #: src/gui/screen/filament/screen_filaments_reorder.cpp:188
 msgid "REORDER FILAMENTS"
-msgstr "ZMIEŃ KOLEJNOŚĆ FILAMENTÓW"
+msgstr "Kolejność filamentów"
 
 #: src/common/client_response_texts.hpp:80
 msgid "REPLACE"
@@ -7840,7 +7840,7 @@ msgstr "PROBLEM Z TAGIEM"
 
 #: src/gui/screen_menu_temperature_and_fans.cpp:15
 msgid "TEMPERATURE & FANS"
-msgstr "TEMPERATURA I WENTYLATORY"
+msgstr "Temperatury"
 
 #: src/gui/screen_menu_error_test.hpp:70
 msgid "TEST ERROR"
@@ -18052,3 +18052,56 @@ msgstr ""
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "from USB"
 msgstr "z USB"
+
+#: src/gui/screen_menu_experimental_settings.hpp
+msgid "EXPERIMENTAL SETTINGS"
+msgstr "Eksperymentalne"
+
+#: src/gui/MItem_tools.cpp
+msgid "not ready"
+msgstr "czeka"
+
+#: src/gui/MItem_tools.cpp
+msgid "not calib."
+msgstr "nieskalibr."
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "filament"
+msgstr "filament"
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "empty"
+msgstr "pusty"
+
+#: src/gui/MItem_tools.cpp
+msgid "unplugged"
+msgstr "odłączony"
+
+#: src/gui/MItem_tools.cpp
+msgid "off"
+msgstr "wyłączony"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Medium"
+msgstr "Średnia"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Not kept"
+msgstr "Nigdy"
+
+#: src/gui/screen_menu_network_status.hpp
+msgid "Connect IP"
+msgstr "IP Connect"
+
+#: src/gui/screen_menu_board_info.cpp
+msgid "Extension board"
+msgstr "Płyta rozszerzeń"
+
+#: src/gui/screen_input_shaper_calibration.cpp
+#, c-format
+msgid "Axis %c shaper %3s"
+msgstr "Oś %c, filtr %3s"
+
+#: src/gui/MItem_tools.cpp src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid ": "
+msgstr ": "

@@ -274,7 +274,7 @@ MI_INFO_FINDA::MI_INFO_FINDA()
         [this](const std::span<char> &buffer) {
             // TODO: change of visualization scheme is expected soon, some unification with fsensor visualization will happen as a result.
             // For now, FINDA is visualized the same way like filament sensors' states
-            _(value() ? N_(" INS / 1") : N_("NINS / 0")).copyToRAM(buffer);
+            _(value() ? N_("filament") : N_("empty")).copyToRAM(buffer); // OneDrop3D : les mots des capteurs de filament
         },
         [](auto) -> bool {
             return marlin_vars().mmu2_finda.get();

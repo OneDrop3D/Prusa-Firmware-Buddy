@@ -45,6 +45,7 @@ namespace {
         .max_value = wiper::max_layers,
         .step = 10,
         .special_value = 0,
+        .special_value_str = N_("Never"),
     };
     constexpr NumericInputConfig depth_config = {
         .max_value = 2,

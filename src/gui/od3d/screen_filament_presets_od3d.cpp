@@ -79,9 +79,7 @@ namespace {
         if (v == fp::none) {
             _("None").copyToRAM(buf.data(), buf.size());
         } else {
-            snprintf(buf.data(), buf.size(), "%d\xC2\xB0"
-                                             "C",
-                v);
+            snprintf(buf.data(), buf.size(), "%d °C", v);
         }
     }
 

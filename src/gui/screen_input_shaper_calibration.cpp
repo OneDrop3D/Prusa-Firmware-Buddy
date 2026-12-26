@@ -126,7 +126,7 @@ private:
     window_text_t text_above;
     window_text_t text_below;
     window_wizard_progress_t progress;
-    std::array<char, sizeof("Axis X shaper XXX")> text_below_buffer;
+    StringViewUtf8Parameters<8> text_below_params;
 
 public:
     FrameComputing(window_t *parent)
@@ -139,9 +139,7 @@ public:
 
     void update(fsm::PhaseData data) {
         progress.set_progress_percent(data[0] / 2.55f);
-        snprintf(text_below_buffer.data(), text_below_buffer.size(), "Axis %c shaper %3s",
-            data[2] == 0 ? 'X' : (data[2] == 1 ? 'Y' : '?'), input_shaper::to_short_string(static_cast<input_shaper::Type>(data[1])));
-        text_below.SetText(string_view_utf8::MakeRAM(text_below_buffer.data()));
+        text_below.SetText(_("Axis %c shaper %3s").formatted(text_below_params, data[2] == 0 ? 'X' : (data[2] == 1 ? 'Y' : '?'), input_shaper::to_short_string(static_cast<input_shaper::Type>(data[1]))));
         text_below.Invalidate();
     }
 

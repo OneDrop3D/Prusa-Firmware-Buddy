@@ -595,12 +595,13 @@ MI_INFO_FILAMENT_SENSOR::MI_INFO_FILAMENT_SENSOR(const string_view_utf8 &label, 
 
 void MI_INFO_FILAMENT_SENSOR::print_val(const std::span<char> &buffer) const {
     static constexpr EnumArray<FilamentSensorState, const char *, 6> texts {
-        { FilamentSensorState::NotInitialized, "ninit / %ld" },
-        { FilamentSensorState::NotCalibrated, "ncal / %ld" }, // not calibrated would be too long
-        { FilamentSensorState::HasFilament, " INS / %7ld" },
-        { FilamentSensorState::NoFilament, "NINS / %7ld" },
-        { FilamentSensorState::NotConnected, "ncon / %ld" },
-        { FilamentSensorState::Disabled, "nena / %ld" },
+        // OneDrop3D : des mots courts, traduits (11 octets au plus : la valeur lue en prend jusqu'à 10)
+        { FilamentSensorState::NotInitialized, N_("not ready") },
+        { FilamentSensorState::NotCalibrated, N_("not calib.") },
+        { FilamentSensorState::HasFilament, N_("filament") },
+        { FilamentSensorState::NoFilament, N_("empty") },
+        { FilamentSensorState::NotConnected, N_("unplugged") },
+        { FilamentSensorState::Disabled, N_("off") },
     };
 
     StringBuilder sb(buffer);
@@ -609,7 +610,8 @@ void MI_INFO_FILAMENT_SENSOR::print_val(const std::span<char> &buffer) const {
     if (!val.has_value()) {
         sb.append_string("N/A");
     } else {
-        sb.append_printf(texts.get_fallback(val->state, FilamentSensorState::NotInitialized), val->value);
+        sb.append_string_view(_(texts.get_fallback(val->state, FilamentSensorState::NotInitialized)));
+        sb.append_printf(" / %ld", val->value);
     }
 }
 
@@ -879,7 +881,7 @@ MI_LOAD_SETTINGS::MI_LOAD_SETTINGS()
 void MI_LOAD_SETTINGS::click(IWindowMenu & /*window_menu*/) {
     auto build_message = [](StringBuilder &msg_builder, const string_view_utf8 &name, bool ok) {
         msg_builder.append_string_view(name);
-        msg_builder.append_string(": ");
+        msg_builder.append_string_view(_(": ")); // OneDrop3D : « Réseau : », avec son espace en français
         msg_builder.append_string_view(ok ? _("Ok") : _("Failed"));
         msg_builder.append_char('\n');
     };

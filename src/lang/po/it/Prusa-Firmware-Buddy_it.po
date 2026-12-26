@@ -905,11 +905,11 @@ msgstr "RILEVATA COLLISIONE"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:209
 msgid "CUSTOM PARAMETERS"
-msgstr "PARAMETRI PERSONALIZZATI"
+msgstr "Personalizzato"
 
 #: src/gui/screen_menu_cyphal_info.cpp:82
 msgid "CYPHAL INFO"
-msgstr "INFO CYPHAL"
+msgstr "Info Cyphal"
 
 #: src/feature/indx_dock_calibration/dialog_dock_select.cpp:46
 msgid "Calibrate"
@@ -1667,7 +1667,7 @@ msgstr "SPORTELLO APERTO"
 
 #: src/feature/door_sensor_calibration/screen_door_sensor_calibration.cpp:66
 msgid "DOOR SENSOR CALIBRATION"
-msgstr "CALIBRAZIONE DEL SENSORE DELLO SPORTELLO"
+msgstr "Sensore sportello"
 
 #: src/gui/screen_move_z.hpp:23
 msgid "DOWN"
@@ -1693,7 +1693,7 @@ msgstr "Predefinito"
 
 #: src/gui/MItem_tools.cpp:805
 msgid "Default Tool Mapping"
-msgstr "Tool Mapping Predefinito"
+msgstr "Bobine all'avvio"
 
 #: src/gui/MItem_crash.cpp:151
 msgid "Delayed"
@@ -2973,7 +2973,7 @@ msgstr "Sensori filamento calibrati!"
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:43
 msgid "Filament sensors calibration"
-msgstr "Calibrazione sensori filamento"
+msgstr "Sensori filamento"
 
 #: tmp_error_headers/error_list.hpp:170
 msgid ""
@@ -3499,7 +3499,7 @@ msgstr "Strumento G-Code %i"
 
 #: src/feature/gearbox_alignment/screen_gearbox_alignment.cpp:14
 msgid "GEARBOX ALIGNMENT"
-msgstr "ALLINEAMENTO SCATOLA INGRANAGGI"
+msgstr "Allineare gli ingranaggi"
 
 #: src/gui/selftest_action_helpers.cpp:113
 msgid "Gantry Squareness"
@@ -3655,7 +3655,7 @@ msgstr "HEATER COIL FAULT"
 
 #: src/gui/wizard/screen_heaters_selftest.cpp:213
 msgid "HEATER TEST"
-msgstr "HEATER TEST"
+msgstr "Test riscaldatore"
 
 #: src/common/client_response_texts.hpp:106
 msgid "HEATUP"
@@ -4071,7 +4071,7 @@ msgstr "Quanti dock ha la tua stampante?"
 
 #: src/gui/screen_help_fw_update.cpp:49
 msgid "How to update firmware?"
-msgstr "Come aggiornare il firmware?"
+msgstr "Aggiornare il firmware"
 
 #: tmp_error_headers/error_list.hpp:785
 msgid "I2C RECEIVE BUSY"
@@ -5966,7 +5966,7 @@ msgstr "OPENPRINTTAG RIMOSSO"
 
 #: src/gui/screen/openprinttag/screen_opt_settings.cpp:19
 msgid "OPENPRINTTAG SETTINGS"
-msgstr "IMPOSTAZIONI OPENPRINTTAG"
+msgstr "OpenPrintTag"
 
 #: tmp_error_headers/error_list.hpp:946
 msgid "OPENPRINTTAG WRITE FAILED"
@@ -6144,7 +6144,7 @@ msgstr "PHASE STEPPING"
 
 #: src/gui/screen_phase_stepping_calibration.cpp:40
 msgid "PHASE STEPPING CALIBRATION"
-msgstr "CALIBRAZIONE PHASE STEPPING"
+msgstr "Vibrazioni motori"
 
 #: tmp_error_headers/error_list.hpp:57
 msgid "PIN NOT REACHED"
@@ -7328,7 +7328,7 @@ msgstr "Reazione di esaurimento"
 
 #: src/gui/screen/openprinttag/screen_opt_filament_detail.cpp:36
 msgid "SCAN OPENPRINTTAG"
-msgstr "SCANSIONA OPENPRINTTAG"
+msgstr "Scansiona il tag"
 
 #: src/feature/indx_dock_calibration/dialog_dock_select.cpp:196
 msgid "SELECT DOCKS"
@@ -7914,7 +7914,7 @@ msgstr "TAG PROBLEMA"
 
 #: src/gui/screen_menu_temperature_and_fans.cpp:15
 msgid "TEMPERATURE & FANS"
-msgstr "TEMPERATURE & VENTOLE"
+msgstr "Temperature"
 
 #: src/gui/screen_menu_error_test.hpp:70
 msgid "TEST ERROR"
@@ -13381,8 +13381,8 @@ msgid ""
 "Unavailable:\n"
 "print in progress"
 msgstr ""
-"Non disponibile:\n"
-"stampa in corso"
+"Stampa\n"
+"in corso"
 
 #: src/gui/od3d/atelier_od3d.cpp
 msgid ""
@@ -18187,3 +18187,56 @@ msgstr ""
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid "from USB"
 msgstr "da USB"
+
+#: src/gui/screen_menu_experimental_settings.hpp
+msgid "EXPERIMENTAL SETTINGS"
+msgstr "Sperimentale"
+
+#: src/gui/MItem_tools.cpp
+msgid "not ready"
+msgstr "non pronto"
+
+#: src/gui/MItem_tools.cpp
+msgid "not calib."
+msgstr "da calibr."
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "filament"
+msgstr "filamento"
+
+#: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
+msgid "empty"
+msgstr "vuoto"
+
+#: src/gui/MItem_tools.cpp
+msgid "unplugged"
+msgstr "scollegato"
+
+#: src/gui/MItem_tools.cpp
+msgid "off"
+msgstr "spento"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+msgid "Medium"
+msgstr "Media"
+
+#: src/gui/od3d/screen_menu_od3d.cpp
+msgid "Not kept"
+msgstr "Mai"
+
+#: src/gui/screen_menu_network_status.hpp
+msgid "Connect IP"
+msgstr "IP di Connect"
+
+#: src/gui/screen_menu_board_info.cpp
+msgid "Extension board"
+msgstr "Scheda di estensione"
+
+#: src/gui/screen_input_shaper_calibration.cpp
+#, c-format
+msgid "Axis %c shaper %3s"
+msgstr "Asse %c, filtro %3s"
+
+#: src/gui/MItem_tools.cpp src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid ": "
+msgstr ": "

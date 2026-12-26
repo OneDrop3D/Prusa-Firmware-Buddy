@@ -49,7 +49,7 @@ public:
 };
 
 class MI_CONNECT_IP : public WiInfo<ADDR_LEN> {
-    static constexpr const char *label = "Connect IP";
+    static constexpr const char *label = N_("Connect IP");
 
 public:
     MI_CONNECT_IP();

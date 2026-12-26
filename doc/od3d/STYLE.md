@@ -361,8 +361,8 @@ ScreenSettings::ScreenSettings(…)
 
 ## 6 ter. Ce qui bouge (`od3d::motion`, `motion_od3d.hpp`)
 
-Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 80 ms, `medium` 140, `slow` 220 ; 16 mouvements et
-4 lumières au plus, sans allocation. Une page n'a **rien à faire** : les composants s'en chargent.
+Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 80 ms, `medium` 140, `slow` 220 ; 16 mouvements
+au plus, sans allocation. Une cible s'allume et s'éteint d'un coup. Une page n'a **rien à faire** : les composants s'en chargent.
 
 | Quand | Ce qu'on voit | Qui | Octets par image |
 |---|---|---|---|
@@ -370,7 +370,6 @@ Une horloge, une courbe (départ vif, arrivée douce), trois durées : `quick` 8
 | Interrupteur | une goutte : le bord de devant d'abord | `accessory` (listes de Prusa : `draw_switch`) | 1 944 |
 | Avancement | la barre, l'anneau et le chiffre avancent ensemble | `bar`, `spinner`, `percent` | les colonnes qui changent |
 | Réussi | la coche se trace | `tone_icon(ok)`, `steps`, `Accessory::check` | 768 |
-| Doigt levé, molette partie | la lumière s'en va une ligne sur quatre à la fois | `ui::Zone`, `MenuListBase` | le quart de la cible |
 | Feuille | elle monte du bas (`motion::rise`) ; fermée, la page revient de haut en bas | `ui::Sheet` | aucun de plus |
 | Filament qui avance ou recule | sa bobine tourne, dans un sens ou dans l'autre | `motion::turn(écran.moves(), carte, sens)` au LOOP | la bobine, toutes les 80 ms |
 

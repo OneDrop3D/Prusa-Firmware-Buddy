@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 326 fichiers, +5133 -944 lignes, 1251 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 327 fichiers, +5143 -946 lignes, 1255 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 5	0	2	CMakeLists.txt
@@ -65,6 +65,7 @@
 9	17	4	lib/heatshrink/heatshrink_decoder.c
 2	0	2	lib/libsysbase/dirent.c
 1	0	1	lib/libsysbase/sys/dirent.h
+3	0	1	lib/printf/printf.c
 4	0	1	src/buddy/CMakeLists.txt
 14	16	3	src/buddy/filesystem_fatfs.cpp
 4	0	1	src/buddy/filesystem_littlefs.cpp
@@ -132,7 +133,7 @@
 2	1	2	src/gui/ScreenSelftest.hpp
 36	1	18	src/gui/dialogs/DialogHandler.cpp
 23	12	13	src/gui/dialogs/dialog_menu_virtual.cpp
-1	1	1	src/gui/dialogs/dialog_text_input.cpp
+5	3	4	src/gui/dialogs/dialog_text_input.cpp
 22	22	4	src/gui/dialogs/i_radio_button.cpp
 3	2	3	src/gui/dialogs/window_dlg_quickpause.cpp
 2	1	2	src/gui/dialogs/window_dlg_warning.cpp
@@ -251,7 +252,7 @@
 7	1	4	src/guiapi/src/window.cpp
 11	4	2	src/guiapi/src/window_frame.cpp
 15	1	2	src/guiapi/src/window_menu_virtual.cpp
-9	0	2	src/guiapi/src/window_msgbox.cpp
+12	0	2	src/guiapi/src/window_msgbox.cpp
 3	2	2	src/guiapi/src/window_numb.cpp
 4	2	3	src/guiapi/src/window_roll_text.cpp
 7	4	4	src/guiapi/src/window_text.cpp

@@ -164,8 +164,8 @@ namespace {
     /// les lignes ; none : pas de valeur, ou une valeur que l'élément de Prusa peint par-dessus (texte, choix)
     ui::Accessory accessory_of(const IWindowMenuItem &item) {
         const ItemAccess::Print print = ItemAccess::print_of(item);
-        return print == ItemAccess::chevron ? ui::Accessory::chevron
-            : print != SwitchAccess::print  ? ui::Accessory::none
+        return print == ItemAccess::chevron                                    ? ui::Accessory::chevron
+            : print != SwitchAccess::print                                     ? ui::Accessory::none
             : static_cast<const WI_ICON_SWITCH_OFF_ON_t &>(item).shown_value() ? ui::Accessory::toggle_on
                                                                                : ui::Accessory::toggle_off;
     }
@@ -178,9 +178,9 @@ namespace {
         static constexpr const img::Resource *motion[] = { &img::calibrate_white_16x16, &img::selftest_16x16, &img::wizard_16x16, &img::z_axis_16x16, &img::move_16x16, &img::speed_16x16, &img::cycle_16x16 };
         const auto in = [icon](const auto &family) { return std::find(std::begin(family), std::end(family), icon) != std::end(family); };
         return in(heat) ? style::tile_heat : in(filament) ? style::tile_filament
-            : in(network)                                ? style::tile_network
-            : in(motion)                                 ? style::tile_motion
-                                                         : style::tile;
+            : in(network)                                 ? style::tile_network
+            : in(motion)                                  ? style::tile_motion
+                                                          : style::tile;
     }
 
     // style-debut: valeur d'un élément de Prusa : il la peint lui-même (WiSpin, interrupteur, choix, chevron), par-dessus la ligne que le flux vient de poser
@@ -464,26 +464,14 @@ void MenuListBase::draw() {
     const motion::Owner moves { this, [](void *self, Rect16 r) { static_cast<MenuListBase *>(self)->moved(r); } };
     const motion::Drawing moving(moves, all);
     Rect16 redrawn = all ? rect : Rect16();
-    uint16_t lit = 0, leaving = 0; // lignes éclairées ; lignes qui viennent de s'éteindre, en douceur
     for (int place = 0; place < rows; ++place) {
         const IWindowMenuItem *item = item_of(view, place);
-        const bool now = item && is_lit(view, *item, place);
-        lit |= uint16_t(now << place);
         const bool wider = place < count && widths[place] != drawn_w[place]; // sa valeur a changé de largeur : le libellé aussi change de place
         if (all || !item || !(wider || (item->IsInvalid() && (item->IsIconInvalid() || item->IsLabelInvalid())))) {
             continue;
         }
-        const Rect16 row = layout::list_row(rect, pitch, place).Intersection(rect);
-        // Tout, sauf une valeur que l'élément de Prusa peint : elle s'éteint d'un coup, avec le bout de la ligne
-        const Rect16 value = place < count ? direct_value(*item, row, widths[place]) : Rect16();
-        const Rect16 text = value.IsEmpty() ? row : Rect16::fromLTRB(row.Left(), row.Top(), value.Left(), row.Top() + row.Height());
-        if (!now && (drawn_lit >> place & 1) && motion::fade(moves, text)) {
-            leaving |= uint16_t(1 << place);
-        } else {
-            redrawn += row;
-        }
+        redrawn += layout::list_row(rect, pitch, place).Intersection(rect);
     }
-    drawn_lit = lit;
     drawn_w = widths;
 
     // Un seul balayage de haut en bas (T135) : redrawn part d'un flux, marges comprises, coupé seulement après une ligne dont la
@@ -501,14 +489,13 @@ void MenuListBase::draw() {
             continue;
         }
         const Rect16 row = layout::list_row(rect, pitch, place).Intersection(rect);
-        const bool in_flow = redrawn.HasIntersection(row), fading = leaving >> place & 1;
+        const bool in_flow = redrawn.HasIntersection(row);
         if (place < count && (in_flow || item->IsInvalid()) && !MI_SECTION_BASE::is_section(*item)) {
             const Rect16 value = value_rect(*item, row, widths[place]), direct = direct_value(*item, row, widths[place]);
             if (in_flow && !direct.IsEmpty()) {
                 slice_to(std::min<int16_t>(row.Bottom(), redrawn.Bottom()));
-            } else if (!in_flow && !value.IsEmpty() && (direct.IsEmpty() ? !fading : fading || !motion::moving(this, value))) {
-                // Sa valeur seule : sa place d'abord, jusqu'au bout de la ligne si elle s'éteint
-                ui::render(fading ? Rect16::fromLTRB(value.Left(), row.Top(), row.Left() + row.Width(), row.Top() + row.Height()) : value, paint_list, &spec, ui::screen_sink);
+            } else if (!in_flow && !value.IsEmpty() && (direct.IsEmpty() || !motion::moving(this, value))) {
+                ui::render(value, paint_list, &spec, ui::screen_sink); // sa valeur seule : sa place d'abord
             }
             if (!direct.IsEmpty()) {
                 print_value(*item, direct, place == pressed);
@@ -517,7 +504,6 @@ void MenuListBase::draw() {
         item->Validate();
     }
     slice_to(redrawn.Bottom());
-    motion::send_fades(this, Rect16(), ui::screen_sink, [&spec](Rect16 r, ui::Sink sink) { ui::render(r, paint_list, &spec, sink); });
 
     drawn_rows = rows;
     menu.Validate();
@@ -600,7 +586,8 @@ void MenuListBase::windowEvent(window_t *sender, GUI_event_t event, void *param)
 // ---- Titres de section ----
 
 MI_SECTION_BASE::MI_SECTION_BASE(const string_view_utf8 &label, Kind kind)
-    : IWindowMenuItem(label, kind == Kind::title ? nullptr : kind == Kind::warning ? &img::warning_16x16 : &img::info_16x16) {
+    : IWindowMenuItem(label, kind == Kind::title ? nullptr : kind == Kind::warning ? &img::warning_16x16
+                                                                                   : &img::info_16x16) {
     set_color_scheme(&IWindowMenuItem::color_scheme_title);
 }
 

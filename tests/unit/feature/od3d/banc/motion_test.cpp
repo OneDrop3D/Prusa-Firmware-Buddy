@@ -99,13 +99,12 @@ struct Page {
         for (const Rect16 r : std::exchange(marks, {})) {
             ui::render(r, paint_of, &model, to_screen);
         }
-        motion::send_fades(this, Rect16(), to_screen, [this](Rect16 r, ui::Sink out) { ui::render(r, paint_of, &model, out); });
         theme::release();
     }
     void focus(uint8_t to) {
         const uint8_t from = model.chrome.focus;
         model.chrome.focus = to;
-        if (from < 3 && from != to && !motion::fade(owner(), style::with_ring(tile_rect(from)))) {
+        if (from < 3 && from != to) {
             marks.push_back(style::with_ring(tile_rect(from)));
         }
         if (to < 3) {
@@ -343,18 +342,15 @@ TEST_CASE("od3d banc : animations, au hasard") {
             page->set(next);
             t.tick(*page, uint32_t(pick(5) == 0 ? 200 : 5 + pick(40)));
             page->paint(false);
-            const bool fading = std::ranges::any_of(motion::detail::engine.fades, [](const auto &f) { return f.due != 0; });
-            if (!fading) {
-                banc::Image all;
-                screen = &all;
-                {
-                    const motion::Drawing moving(page->owner(), false);
-                    ui::render(style::screen_rect, paint_of, &page->model, to_screen);
-                }
-                screen = &t.image;
-                INFO("tour " << i);
-                REQUIRE(all == t.image);
+            banc::Image all;
+            screen = &all;
+            {
+                const motion::Drawing moving(page->owner(), false);
+                ui::render(style::screen_rect, paint_of, &page->model, to_screen);
             }
+            screen = &t.image;
+            INFO("tour " << i);
+            REQUIRE(all == t.image);
             if (i % 5 == 0) {
                 motion::turn(page->owner(), card_rect, 0);
                 t.settle(*page);
@@ -363,25 +359,6 @@ TEST_CASE("od3d banc : animations, au hasard") {
             }
         }
     }
-}
-
-TEST_CASE("od3d banc : animations, un geste de trop pendant qu'une lumière s'en va") {
-    banc::use_theme(theme::Id::classic);
-    Fresh t;
-    Page page;
-    page.model.chrome.focus = 0;
-    page.paint(true);
-    page.focus(1);
-    t.tick(page);
-    motion::finish(); // le geste suivant ne change rien : personne d'autre ne demande de dessin
-    t.tick(page, 5);
-    CHECK(t.image == still(page.model));
-
-    // Un dessin entier (une liste qui défile) montre l'état final : plus une ligne ne part ensuite, elle effacerait une valeur
-    page.focus(2);
-    t.tick(page);
-    page.paint(true);
-    CHECK(t.tick(page) == 0);
 }
 
 TEST_CASE("od3d banc : animations, la feuille monte sans un octet de plus") {

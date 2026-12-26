@@ -27,7 +27,8 @@
 
 namespace od3d {
 
-class ScreenHome final : public ui::PageScreen {
+/// Aussi sous les questions posées au démarrage (PseudoScreenCallback)
+class ScreenHome : public ui::PageScreen {
 public:
     ScreenHome();
     ~ScreenHome();

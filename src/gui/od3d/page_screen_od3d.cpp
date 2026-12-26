@@ -56,30 +56,6 @@ void Targets::mark(Rect16 r) {
     marks_[marked_++] = r;
 }
 
-void Targets::soften(Rect16 r) {
-    for (const Direct *d = directs_; d; d = d->next_direct) {
-        if (d->IsVisible() && d->GetRect().HasIntersection(r)) {
-            mark(r);
-            return;
-        }
-    }
-    if (motion::fade(moves(), r)) {
-        gui_invalidate();
-    } else {
-        mark(r);
-    }
-}
-
-void Targets::left(Rect16 r) {
-    for (uint8_t i = 0; i < marked_; ++i) {
-        if (marks_[i] == r) {
-            marks_[i] = marks_[--marked_];
-            soften(r);
-            return;
-        }
-    }
-}
-
 void Targets::render_page(Rect16 r, Paint paint, const void *model) {
     // Les fenêtres directes prêtes que le flux coupe : des trous (ready() n'est demandé qu'à elles). Une déjà peinte par
     // une autre marque de ce dessin reste un trou, sans être repeinte
@@ -107,19 +83,20 @@ void Targets::render_page(Rect16 r, Paint paint, const void *model) {
         return;
     }
     last_frame_ = render(r, paint, model, screen_sink, Holes { std::span<const Rect16>(rects.data(), n), [](void *p, size_t i) {
-        // Son tour, de haut en bas : l'image entière, d'une passe
-        Ctx &c = *static_cast<Ctx *>(p);
-        if (!(c.fresh & (1 << i))) {
-            return;
-        }
-        Direct &d = *c.who[i];
-        d.covered = false;
-        d.Invalidate();
-        d.Draw();
-        if (!d.covered) {
-            c.failed |= uint16_t(1 << i); // gardée, mais plus lisible à l'instant (la tâche de fond écrit) : la page dessous
-        }
-    }, &ctx });
+                                                                  // Son tour, de haut en bas : l'image entière, d'une passe
+                                                                  Ctx &c = *static_cast<Ctx *>(p);
+                                                                  if (!(c.fresh & (1 << i))) {
+                                                                      return;
+                                                                  }
+                                                                  Direct &d = *c.who[i];
+                                                                  d.covered = false;
+                                                                  d.Invalidate();
+                                                                  d.Draw();
+                                                                  if (!d.covered) {
+                                                                      c.failed |= uint16_t(1 << i); // gardée, mais plus lisible à l'instant (la tâche de fond écrit) : la page dessous
+                                                                  }
+                                                              },
+                                                           &ctx });
     for (uint8_t i = 0; i < n; ++i) {
         if (ctx.failed & (1 << i)) {
             render(rects[i].Intersection(r), paint, model, screen_sink); // l'aplat ou l'icône ; l'image viendra par bandes
@@ -157,7 +134,6 @@ void Targets::flush(Paint paint, const void *model, Rect16 keep_out, window_t *f
         done += marks_[i];
     }
     marked_ = kept;
-    motion::send_fades(this, keep_out, screen_sink, [&](Rect16 r, Sink sink) { render(r, paint, model, sink); });
     // Fenêtres directes (courbe, vignette) : peintes après le flux, repeintes là où il est passé (sauf celles déjà peintes
     // à leur tour dans le flux) ; puis les dialogues. Une Zone ne peint rien
     for (window_t *w = first; w; w = w->GetNext()) {
@@ -243,7 +219,7 @@ void Targets::press(const Zone &zone, bool on) {
     }
     for (const Zone *z = zones_; z; z = z->next_zone) {
         if (z == &zone || z->tag == pressed_ || z->tag == focus_) { // celle de la molette s'éteint le temps du toucher
-            z == &zone && !on ? soften(z->GetRect()) : mark(z->GetRect());
+            mark(z->GetRect());
         }
     }
     pressed_ = on ? zone.tag : no_focus;
@@ -327,7 +303,6 @@ void Zone::windowEvent(window_t *sender, GUI_event_t event, void *param) {
         if (targets.focus_ == tag) {
             targets.focus_ = no_focus;
         }
-        targets.left(GetRect()); // SetFocus() l'a marquée
         break;
     case GUI_event_t::LOOP: {
         const auto finger = finger_on(GetParent());

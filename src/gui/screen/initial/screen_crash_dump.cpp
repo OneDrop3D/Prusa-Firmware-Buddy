@@ -20,9 +20,7 @@ ScreenCrashDump::ScreenCrashDump()
             if (present_dumps.empty()) {
                 return;
             }
-            if (MsgBoxWarning(_("Crash detected. Save it to USB?"
-                                "\n\nDo not share the file publicly,"
-                                " the crash dump may include unencrypted sensitive information."), // OneDrop3D : plus d'envoi à Prusa, c'est notre firmware
+            if (MsgBoxWarning(_("The printer crashed\nSave the report to the USB drive?\nIt may contain your Wi-Fi password: do not publish it."), // OneDrop3D : plus d'envoi à Prusa, c'est notre firmware
                     Responses_YesNo)
                 == Response::Yes) {
                 MsgBoxIconned box { GuiDefaults::DialogFrameRect, Responses_NONE, 0, _("Saving to USB"), is_multiline::yes, &img::info_58x58 };

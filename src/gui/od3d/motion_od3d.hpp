@@ -2,13 +2,11 @@
 /// OneDrop3D (25/12) : les animations de l'interface, en un seul endroit : une horloge, une courbe (départ vif, arrivée
 /// douce), trois durées, un nombre fixe de mouvements, aucune allocation. Mode d'emploi : doc/od3d/STYLE.md §6 ter.
 ///
-/// Deux familles :
-/// - follow() : un composant dit la valeur à montrer (interrupteur, barre, anneau, chiffre, coche, repère d'onglet) et
-///   reçoit celle de l'instant. Il ne garde rien : la valeur montrée est ici, par propriétaire et par rectangle. Rien ne
-///   change pendant un dessin (toutes ses bandes voient le même instant) ; entre deux dessins, step() avance l'horloge et ne
-///   marque que les points qui bougent ;
-/// - fade() : la lumière d'une cible quittée (doigt levé, molette partie) s'en va une ligne sur quatre à la fois. Chaque
-///   ligne envoyée est une ligne du dessin final : autant d'octets que sans animation, et rien à mélanger.
+/// follow() : un composant dit la valeur à montrer (interrupteur, barre, anneau, chiffre, coche, repère d'onglet) et reçoit
+/// celle de l'instant. Il ne garde rien : la valeur montrée est ici, par propriétaire et par rectangle. Rien ne change pendant
+/// un dessin (toutes ses bandes voient le même instant) ; entre deux dessins, step() avance l'horloge et ne marque que les
+/// points qui bougent. La lumière d'une cible s'allume et s'éteint d'un coup : elle partait une ligne sur quatre à la fois, et
+/// une interface occupée la laissait rayée à l'écran (essai du 26/12)
 ///
 /// Un dessin entier ne s'anime jamais, un nouveau contact finit tout (finish), et `on` faux (réglage, écran éteint, file de
 /// mouvements basse) rend le dessin d'avant, point pour point. Tout est ici, en ligne : le banc d'images compile les
@@ -30,8 +28,9 @@ inline constexpr uint16_t frame_ms = 20; ///< d'une image à la suivante, au moi
 inline constexpr uint16_t late_ms = 120; ///< image plus en retard que cela : tout saute à la fin
 inline constexpr uint16_t turn_ms = 80; ///< d'une image à la suivante, une bobine qui tourne
 inline constexpr uint8_t turn_steps = 10; ///< images d'un tiers de tour (trois rayons : la même image tous les tiers)
-inline constexpr uint8_t comb = 4; ///< la lumière s'en va une ligne sur comb à la fois
-inline constexpr size_t max_moves = 16, max_fades = 4;
+/// What::rows : l'épaisseur du trait, et ce qui avance dessus
+inline constexpr int16_t row_h = 2, row_head = 12; // style: la buse du passage d'un modèle à l'autre
+inline constexpr size_t max_moves = 16;
 
 /// La courbe : t et le résultat de 0 à 256 ; 1 - (1 - t)³
 constexpr int ease(int t) {
@@ -54,6 +53,7 @@ enum class What : uint8_t {
     number, ///< la valeur écrite
     check, ///< px de la coche déjà tracés
     marker, ///< repère de l'onglet, en px : gardé d'un écran à l'autre
+    rows, ///< un trait qui monte ou descend, sa rangée depuis le haut
 };
 
 /// Un mouvement à l'instant du dessin
@@ -83,13 +83,6 @@ namespace detail {
         constexpr Shown shown() const { return { from, to, 256 - left }; }
     };
 
-    struct Fade {
-        Owner owner;
-        Rect16 rect;
-        uint32_t start = 0;
-        uint8_t sent = 0, due = 0; ///< quarts de lignes envoyés, à envoyer ; due 0 : place libre
-    };
-
     /// La bobine qui tourne : une seule à la fois
     struct Turn {
         Owner owner;
@@ -102,14 +95,12 @@ namespace detail {
 
     struct Engine {
         std::array<Move, max_moves> moves;
-        std::array<Fade, max_fades> fades;
         Turn turn;
         Owner drawing; ///< le dessin en cours
         uint32_t last = 0; ///< dernière image
         bool whole = false; ///< le dessin en cours est entier
         bool crowded = false; ///< une valeur a été oubliée faute de place : une coche neuve n'est plus sûre d'être neuve
         bool on = false; ///< les animations sont permises
-        bool owed = false; ///< finish() a coupé une lumière au milieu : ses dernières lignes restent à envoyer
     };
     inline Engine engine;
 
@@ -128,6 +119,10 @@ namespace detail {
             return columns(std::min(was.now(), is.now()), std::max(was.now(), is.now()));
         case What::marker:
             return columns(std::min({ was.front(), was.back(), is.front(), is.back() }), std::max({ was.front(), was.back(), is.front(), is.back() }) + style::marker_w);
+        case What::rows: {
+            const int top = std::min(was.now(), is.now()) - row_head, bottom = std::max(was.now(), is.now()) + row_h;
+            return Rect16(m.rect.Left(), int16_t(m.rect.Top() + top), m.rect.Width(), uint16_t(bottom - top)).Intersection(m.rect);
+        }
         case What::toggle:
             return m.rect;
         default:
@@ -154,11 +149,6 @@ public:
             for (detail::Move &m : detail::engine.moves) {
                 if (m.owner.who == owner.who && m.what != What::marker) {
                     m = {};
-                }
-            }
-            for (detail::Fade &f : detail::engine.fades) {
-                if (f.owner.who == owner.who) {
-                    f = {}; // ses lignes effaceraient une valeur peinte à part (liste)
                 }
             }
             detail::engine.crowded = false;
@@ -220,51 +210,6 @@ inline bool moving(const void *who, Rect16 r) {
     return std::ranges::any_of(detail::engine.moves, [&](const detail::Move &m) { return m.left && m.owner.who == who && m.rect.HasIntersection(r); });
 }
 
-/// La lumière quitte r, que le modèle montre déjà éteint : send_fades l'enverra en quatre fois. Faux : à redessiner tout
-/// de suite (pas d'animation, ou plus de place)
-inline bool fade(Owner owner, Rect16 r) {
-    detail::Engine &e = detail::engine;
-    if (!e.on || r.IsEmpty()) {
-        return false;
-    }
-    auto f = std::ranges::find_if(e.fades, [&](const detail::Fade &k) { return k.due && k.owner.who == owner.who && k.rect == r; });
-    if (f == e.fades.end()) {
-        f = std::ranges::find(e.fades, 0, &detail::Fade::due);
-    }
-    if (f == e.fades.end()) {
-        return false;
-    }
-    *f = { .owner = owner, .rect = r, .start = e.last, .sent = 0, .due = 1 };
-    return true;
-}
-
-/// Dans le dessin de who : les lignes dues, par send(rect, sink), qui rend rect d'un flux par sink. Ce qui coupe keep_out
-/// (un dialogue ouvert) attend
-template <class Send>
-void send_fades(const void *who, Rect16 keep_out, ui::Sink out, Send &&send) {
-    static uint8_t from, to;
-    static ui::Sink screen;
-    for (detail::Fade &f : detail::engine.fades) {
-        if (f.owner.who != who || f.sent >= f.due || f.rect.HasIntersection(keep_out)) {
-            continue;
-        }
-        from = f.sent;
-        to = f.sent = f.due;
-        screen = out;
-        send(f.rect, from == 0 && to == comb ? out : ui::Sink([](Rect16 r, ui::BandFill fill, const void *ctx) {
-            static constexpr uint8_t order[comb] = { 0, 2, 1, 3 }; // une ligne sur deux dès le deuxième envoi
-            for (uint8_t k = from; k < to; ++k) {
-                for (int y = r.Top() + order[k]; y <= r.Bottom(); y += comb) {
-                    screen(Rect16(r.Left(), int16_t(y), r.Width(), 1), fill, ctx);
-                }
-            }
-        }));
-        if (f.sent == comb) {
-            f = {};
-        }
-    }
-}
-
 /// La bobine de la carte card tourne (way : +1 se charge, -1 se décharge) ; 0 : celle de owner s'arrête. À rappeler à
 /// chaque LOOP
 inline void turn(Owner owner, Rect16 card, int way) {
@@ -306,18 +251,12 @@ inline void finish() {
             detail::go(m, 256);
         }
     }
-    for (detail::Fade &f : detail::engine.fades) {
-        if (f.due) {
-            detail::engine.owed = detail::engine.owed || f.due < comb;
-            f.due = comb;
-        }
-    }
 }
 
 /// À chaque tour de l'interface, hors d'un dessin. Vrai : une image est due (à dessiner tout de suite)
 inline bool step(uint32_t now) {
     detail::Engine &e = detail::engine;
-    bool drew = std::exchange(e.owed, false);
+    bool drew = false;
     if (detail::Turn &t = e.turn; e.on && t.way && !t.spool.IsEmpty() && now - t.last >= turn_ms) {
         t.last = now;
         t.step = uint8_t((t.step + turn_steps + t.way) % turn_steps);
@@ -344,15 +283,6 @@ inline bool step(uint32_t now) {
         detail::go(m, int(std::min<uint32_t>((now - m.start) * 256 / m.ms, 256)));
         drew = true;
     }
-    for (detail::Fade &f : e.fades) {
-        if (!f.due || f.due == comb) {
-            continue;
-        }
-        if (const uint8_t due = uint8_t(1 + std::min<uint32_t>((now - f.start) * (comb - 1) / quick, comb - 1)); due != f.due) {
-            f.due = due;
-            drew = true;
-        }
-    }
     return drew;
 }
 
@@ -371,8 +301,7 @@ inline bool on() {
 /// Il reste une image à dessiner
 inline bool busy() {
     const detail::Engine &e = detail::engine;
-    return e.turn.way || std::ranges::any_of(e.moves, [](const detail::Move &m) { return m.left != 0; })
-        || std::ranges::any_of(e.fades, [](const detail::Fade &f) { return f.due && f.due < comb; });
+    return e.turn.way || std::ranges::any_of(e.moves, [](const detail::Move &m) { return m.left != 0; });
 }
 
 /// who va être détruit. Vrai : il laisse un mouvement au milieu à l'écran
@@ -387,11 +316,6 @@ inline bool forget(const void *who) {
             } else {
                 m = {};
             }
-        }
-    }
-    for (detail::Fade &f : e.fades) {
-        if (f.owner.who == who) {
-            f = {};
         }
     }
     if (e.turn.owner.who == who) {

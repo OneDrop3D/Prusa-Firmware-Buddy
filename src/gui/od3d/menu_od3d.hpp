@@ -128,8 +128,7 @@ private:
     IWindowMenu *list = nullptr;
     uint8_t drawn_rows = 0;
     int8_t pressed = -1; ///< ligne éclairée sous le doigt
-    uint16_t drawn_lit = 0; ///< lignes éclairées au dernier dessin, un bit par place
-    static constexpr int max_rows = 16; ///< lignes entières, au plus (les bits de drawn_lit)
+    static constexpr int max_rows = 16; ///< lignes entières, au plus
     std::array<int16_t, max_rows> drawn_w {}; ///< la largeur de leurs valeurs au dernier dessin (text_w)
     int8_t finger_slot = -1; ///< ligne sous le doigt au LOOP d'avant
     bool knob_hidden; ///< le repère de la molette au LOOP d'avant (knob_marker_od3d.hpp)

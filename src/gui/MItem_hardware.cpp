@@ -12,6 +12,10 @@
 #include <common/nozzle_diameter.hpp>
 #include <common/printer_model_data.hpp>
 #include <common/extended_printer_type.hpp>
+#include <option/has_od3d_ui.h>
+#if HAS_OD3D_UI()
+    #include <gui/od3d/screen_printer_model_od3d.hpp>
+#endif
 #include <option/has_print_fan_type.h>
 
 #if HAS_CHAMBER_VENTS()
@@ -135,9 +139,19 @@ bool MI_EXTENDED_PRINTER_TYPE::on_item_selected(const OnItemSelectedArgs &args) 
 
 #if HAS_PRINTER_VARIANT()
 MI_PRINTER_VARIANT::MI_PRINTER_VARIANT()
+    #if HAS_OD3D_UI()
+    : MenuItemSelectMenu(_("Model")) {
+    #else
     : MenuItemSelectMenu(_("Edition")) {
+    #endif
     // The selection is derived from the feature flags in Loop(), which the menu fires right after creation.
 }
+
+    #if HAS_OD3D_UI()
+void MI_PRINTER_VARIANT::click(IWindowMenu &) {
+    od3d::open_screen<od3d::ScreenPrinterModel>();
+}
+    #endif
 
 void MI_PRINTER_VARIANT::Loop() {
     // The current edition is derived from the feature flags (config store is the source of truth).
@@ -163,7 +177,11 @@ string_view_utf8 MI_PRINTER_VARIANT::build_item_text(int index, [[maybe_unused]]
         return string_view_utf8::MakeCPUFLASH(printer_variant_names[mapping.pos_in_section]);
 
     case Item::custom:
+    #if HAS_OD3D_UI()
+        return string_view_utf8::MakeCPUFLASH(printer_variant_names[od3d::fitted_printer_variant()]);
+    #else
         return _("Custom");
+    #endif
     }
 
     bsod_unreachable();

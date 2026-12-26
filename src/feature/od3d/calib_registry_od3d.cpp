@@ -1,5 +1,6 @@
 /// @file
 #include "calib_registry_od3d.hpp"
+#include "sort_od3d.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -112,7 +113,7 @@ std::array<uint8_t, 8> spool_order(std::span<const int16_t> bed, std::span<const
         }
         return (int32_t(bed[slot]) * 1024 + int32_t(nozzle[slot])) * 2 + (loaded == slot ? 0 : 1);
     };
-    std::stable_sort(order.begin(), order.end(), [&](uint8_t a, uint8_t b) { return key(a) < key(b); });
+    insertion_sort(std::span(order.data(), order.size()), [&](uint8_t a, uint8_t b) { return key(a) < key(b); });
     return order;
 }
 

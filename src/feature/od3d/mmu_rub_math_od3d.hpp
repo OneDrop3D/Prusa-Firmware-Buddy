@@ -8,6 +8,7 @@
 #pragma once
 
 #include "mmu_speed_od3d.hpp"
+#include "sort_od3d.hpp"
 #include "../../../lib/Prusa-Firmware-MMU/src/logic/error_codes.h" // comme src/mmu2/mmu2_error_converter.cpp
 
 #include <algorithm>
@@ -249,7 +250,7 @@ inline PhaseStats stats_of(std::span<uint16_t> v, uint16_t threshold) {
     if (v.empty()) {
         return s;
     }
-    std::ranges::sort(v);
+    insertion_sort(v);
     const size_t n = v.size();
     s.min = v.front();
     s.max = v.back();

@@ -1,5 +1,6 @@
 /// @file
 #include "speed_map_math_od3d.hpp"
+#include "sort_od3d.hpp"
 
 #include <algorithm>
 #include <array>
@@ -74,7 +75,7 @@ float median(std::span<const float> values) {
     if (n == 0) {
         return 0.f;
     }
-    std::sort(buf.begin(), buf.begin() + n);
+    insertion_sort(std::span(buf.data(), n));
     return n % 2 ? buf[n / 2] : (buf[n / 2 - 1] + buf[n / 2]) / 2.f;
 }
 
@@ -104,7 +105,7 @@ size_t find_critical(std::span<const float> values, float factor, float min_valu
         }
     }
     // Du plus fort au plus faible (à valeur égale, la vitesse la plus basse d'abord)
-    std::stable_sort(peaks.begin(), peaks.begin() + count, [&](uint8_t a, uint8_t b) { return values[a] > values[b]; });
+    insertion_sort(std::span(peaks.data(), count), [&](uint8_t a, uint8_t b) { return values[a] > values[b]; });
     count = std::min(count, out.size());
     std::copy_n(peaks.begin(), count, out.begin());
     return count;
@@ -118,7 +119,7 @@ void format_speeds(std::span<const uint8_t> indices, float start, float step, ch
     std::array<uint8_t, 16> sorted {};
     const size_t n = std::min(indices.size(), sorted.size());
     std::copy_n(indices.begin(), n, sorted.begin());
-    std::sort(sorted.begin(), sorted.begin() + n);
+    insertion_sort(std::span(sorted.data(), n));
     size_t used = 0;
     for (size_t i = 0; i < n && used + 1 < size; ++i) {
         const int written = snprintf(out + used, size - used, i ? ", %d" : "%d", int(std::lround(start + float(sorted[i]) * step)));

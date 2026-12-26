@@ -113,6 +113,9 @@ size_t string_view_utf8::copyBytesToRAM(char *dst, size_t buffer_size) const {
 }
 
 void FormatBuilder::add_param_impl([[maybe_unused]] const size_t unused, ...) {
+    if (params.original.is_same_ref(string_view_utf8::MakeCPUFLASH(od3d::texts::unreadable))) {
+        return; // OneDrop3D: no format to look for, and no BSOD
+    }
     int result_specifiers = -1;
     while (reader.find_format_specifier() && (result_specifiers = reader.read_format_specifier(format_specifier, sizeof(format_specifier))) == 0)
         ; // Find and extract a format specifier, that is not "%%" (ret == 0)

@@ -122,4 +122,6 @@ TEST_CASE("texts : fichier absent ou d'un autre firmware", "[od3d][texts]") {
     CHECK(text(missing.GetText("Settings")) == "Settings");
     CHECK(text(missing.GetText(address(0))) == "?");
     CHECK(text(plain.GetText(address(0))) == "?"); // un .mo sans nos places
+    StringViewUtf8Parameters<16> params;
+    CHECK(text(missing.GetText(address(0)).formatted(params, 5, "x")) == "?"); // formatted() arrête sinon le firmware : pas de « % »
 }

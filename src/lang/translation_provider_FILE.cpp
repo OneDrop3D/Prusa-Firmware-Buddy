@@ -26,7 +26,7 @@ static string_view_utf8 original(const FILETranslationProvider *language, const 
     if (!od3d::texts::in_files(key)) {
         return string_view_utf8::MakeCPUFLASH(key);
     }
-    return language == &en ? string_view_utf8::MakeCPUFLASH("?") : en.GetText(key);
+    return language == &en ? string_view_utf8::MakeCPUFLASH(od3d::texts::unreadable) : en.GetText(key);
 }
 
 string_view_utf8 FILETranslationProvider::GetText(const char *key) const {

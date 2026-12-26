@@ -1,4 +1,6 @@
 #include "string_view_utf8.hpp"
+#include "gettext_string_hash.hpp"
+#include "texts_od3d.hpp"
 
 #include <stdarg.h>
 #include <algorithm>
@@ -21,12 +23,57 @@ unichar string_view_utf8::getFirstUtf8Char() const {
     return reader.getUtf8Char();
 }
 
+namespace {
+/// OneDrop3D: the short texts of the files, once read: the same pages come back (gettext_string_hash.hpp)
+struct Kept {
+    FILE *file;
+    uint32_t offset;
+    char text[16];
+} kept_texts[64];
+
+Kept &kept_text(uint32_t offset) { return kept_texts[offset * 2654435761u >> 26]; }
+} // namespace
+
+bool od3d::texts::is_kept(FILE *file, uint32_t offset) {
+    const Kept &kept = kept_text(offset);
+    return kept.file == file && kept.offset == offset;
+}
+
+void od3d::texts::forget() {
+    memset(kept_texts, 0, sizeof(kept_texts));
+}
+
+string_view_utf8 string_view_utf8::loaded(char *dst, size_t size) const {
+    if (type() != Type::file_string) {
+        return *this;
+    }
+    FILE *file = reinterpret_cast<FILE *>(magical_value);
+    const od3d::texts::FileLock lock(file);
+    Kept &kept = kept_text(file_offset);
+    size_t length = 0;
+    if (od3d::texts::is_kept(file, file_offset)) {
+        for (; length < size && kept.text[length]; ++length) {
+            dst[length] = kept.text[length];
+        }
+    } else if (fseek(file, file_offset, SEEK_SET) == 0) {
+        int c = EOF;
+        for (; length < size && (c = getc_unlocked(file)) > 0; ++length) {
+            dst[length] = char(c);
+        }
+        if (c == 0 && length < sizeof(kept.text)) {
+            kept = { file, file_offset, {} };
+            memcpy(kept.text, dst, length);
+        }
+    }
+    return MakeRAM(std::string_view(dst, length));
+}
+
 size_t string_view_utf8::copyToRAM(char *dst, size_t max_size) const {
     if (max_size == 0) {
         return 0;
     }
     char *dst_start = dst;
-    StringReaderUtf8 reader(*this);
+    StringReaderUtf8 reader(loaded(dst, max_size));
     for (size_t i = 0; i < max_size; ++i) {
         *dst = reader.getbyte();
         if (*dst == 0) {
@@ -49,7 +96,7 @@ size_t string_view_utf8::copyBytesToRAM(char *dst, size_t buffer_size) const {
     if (buffer_size == 0) {
         return 0;
     }
-    StringReaderUtf8 reader(*this);
+    StringReaderUtf8 reader(loaded(dst, buffer_size));
     char *dst_start = dst;
     for (size_t i = 0; i < buffer_size; ++i) {
         *dst = reader.getbyte();
@@ -66,6 +113,9 @@ size_t string_view_utf8::copyBytesToRAM(char *dst, size_t buffer_size) const {
 }
 
 void FormatBuilder::add_param_impl([[maybe_unused]] const size_t unused, ...) {
+    if (params.original.is_same_ref(string_view_utf8::MakeCPUFLASH(od3d::texts::unreadable))) {
+        return; // OneDrop3D: no format to look for, and no BSOD
+    }
     int result_specifiers = -1;
     while (reader.find_format_specifier() && (result_specifiers = reader.read_format_specifier(format_specifier, sizeof(format_specifier))) == 0)
         ; // Find and extract a format specifier, that is not "%%" (ret == 0)

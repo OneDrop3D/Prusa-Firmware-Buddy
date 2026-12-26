@@ -31,9 +31,9 @@ static const constexpr Rect16 scan_me_rect = GuiDefaults::EnableDialogBigLayout 
 static const constexpr Rect16 debug_info_rect = GuiDefaults::EnableDialogBigLayout ? Rect16(30, 290, 420, 20) : Rect16(10, 285, 220, 13);
 static const constexpr Rect16 bsod_msg_rect = GuiDefaults::EnableDialogBigLayout ? od3d::error_layout::crash_message : Rect16(10, GuiDefaults::RedscreenDescriptionRect.Top(), GuiDefaults::RedscreenDescriptionRect.Width(), 26);
 
-static constexpr const char *const txt_error = N_("ERROR");
-static constexpr const char *const txt_help = N_("More details at");
-static constexpr const char *const txt_scanme = N_("Scan me");
+static constexpr const char *const txt_error = od3d::texts::InFlash(N_("ERROR"));
+static constexpr const char *const txt_help = od3d::texts::InFlash(N_("More details at"));
+static constexpr const char *const txt_scanme = od3d::texts::InFlash(N_("Scan me"));
 
 ScreenError::ScreenError()
     : screen_t(nullptr, win_type_t::normal, is_closed_on_timeout_t::no, is_closed_on_printing_t::no)

@@ -185,7 +185,7 @@ public:
     inline bool has_error() const { return error_str_; } ///< Returns whether there is an (unrecoverable) error detected. The error message can then be obtained using error_str
     inline const char *error_str() const { return error_str_; } ///< If there is any reportable error, returns it. Otherwise returns nullptr.
 
-    inline void set_error(const char *error) {
+    inline void set_error(od3d::texts::InFlash error) { // OneDrop3D: only written in the log
         debug_assert(error);
         error_str_ = error;
     }

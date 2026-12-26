@@ -30,7 +30,7 @@ static_assert(crash_description.Bottom() < crash_message.Top() && crash_message.
 // style-fin
 static_assert(help.Right() < version.Left() && link.Right() < model.Left() && description.Right() < scan_me.Left());
 
-inline constexpr const char *txt_crash = N_("The firmware crashed. The heaters are off. Press reset, or turn the printer off and on again.");
-inline constexpr const char *txt_mute = N_("Knob: mute the sound");
+inline constexpr const char *txt_crash = texts::InFlash(N_("The firmware crashed. The heaters are off. Press reset, or turn the printer off and on again."));
+inline constexpr const char *txt_mute = texts::InFlash(N_("Knob: mute the sound"));
 
 } // namespace od3d::error_layout

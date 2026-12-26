@@ -1,21 +1,29 @@
 #!/usr/bin/env python3
-"""OneDrop3D (25/12) : un .mo de msgfmt, préparé pour la mémoire externe de l'imprimante. Il reste un .mo ordinaire.
+"""OneDrop3D : un .mo de msgfmt, préparé pour la mémoire externe de l'imprimante. Il reste un .mo ordinaire.
 
-Chaque texte affiché se cherchait par 6 à 7 lectures au hasard (table de hachage, texte anglais, table des traductions,
-texte) ; une page en affiche 20 à 30. Ici :
-  - les traductions sont rangées dans l'ordre où le firmware contient leurs textes anglais (--binary) : celles d'une même
-    page se suivent, une lecture en ramène plusieurs ;
-  - une table est ajoutée à la fin : empreinte du texte anglais (FNV-1a, 32 bits) et position de sa traduction, à adressage
-    ouvert ; une seule lecture donne la position (gettext_string_hash.cpp). Deux textes anglais de même empreinte : erreur.
+    mo_rapide.py fr.mo                                      # réécrit le fichier : la table rapide seulement
+    mo_rapide.py fr.mo --binary firmware.bin --po fr.po     # et les textes qui ne sont pas dans le firmware
+    mo_rapide.py en.mo --binary firmware.bin                # écrit le fichier de l'anglais
 
-    mo_rapide.py fr.mo                         # réécrit le fichier
-    mo_rapide.py fr.mo --binary firmware.bin   # dans l'ordre du firmware
+Ajouté à la fin du .mo :
+  - une table pour les textes restés dans le firmware : empreinte du texte anglais (FNV-1a, 32 bits) et position de sa
+    traduction, à adressage ouvert ; une seule lecture donne la position (gettext_string_hash.cpp). Deux textes anglais de
+    même empreinte : erreur ;
+  - les textes que le firmware ne connaît que par leur adresse (src/lang/texts_od3d.hpp ; firmware.bin.texts les donne dans
+    l'ordre des adresses). La place d'une traduction se calcule depuis l'adresse, sans rien lire : elle a une fois et demie
+    la longueur de l'anglais. Une traduction plus longue est après les autres, et sa place porte 1 puis sa position. Un
+    texte sans traduction y est en anglais. Les textes d'une même page se suivent : une lecture en ramène plusieurs ;
+  - la fin : marque, position et nombre de places de la table, position des textes, octets du fichier pour 2 d'adresse.
 """
 import argparse
 import struct
 from pathlib import Path
 
-FIN = b'OD3T'  # 12 derniers octets du fichier : cette marque, position de la table, nombre de places
+import polib
+
+FIN = b'OD3U'
+BLOC = 512  # une lecture de la mémoire externe
+VIDE = struct.pack('<7I', 0x950412DE, 0, 0, 28, 28, 0, 28)  # un .mo sans texte
 
 
 def empreinte(texte):
@@ -25,51 +33,68 @@ def empreinte(texte):
     return h
 
 
-def prepare(mo, binaire=b''):
+def table_rapide(mo):
+    """empreinte -> position, en autant de places qu'une puissance de 2"""
     magie, _, n, originaux, traductions = struct.unpack_from('<5I', mo)
-    assert magie == 0x950412DE and mo[-12:-8] != FIN, 'pas un .mo de msgfmt'
-    lignes = lambda table: [struct.unpack_from('<2I', mo, table + 8 * i) for i in range(n)]
-    anglais = [mo[p:p + t] for t, p in lignes(originaux)]
-    textes = lignes(traductions)
-    sortie = bytearray(mo)
-
-    # Les traductions, dans la même zone du fichier, dans l'ordre du firmware ; l'en-tête du .mo (texte vide) reste devant
-    debut = min(p for _, p in textes)
-    rang = lambda i: (anglais[i] != b'', binaire.find(anglais[i]) if anglais[i] else 0, i)
-    zone = bytearray()
-    places = [0] * n
-    for i in sorted(range(n), key=rang):
-        t, p = textes[i]
-        places[i] = debut + len(zone)
-        zone += mo[p:p + t] + b'\0'
-        struct.pack_into('<2I', sortie, traductions + 8 * i, t, places[i])
-    assert debut + len(zone) == len(mo), 'les traductions ne finissent pas le fichier'
-    sortie[debut:] = zone
-
+    assert magie == 0x950412DE and FIN not in mo[-20:], 'pas un .mo de msgfmt'
     taille = 1
     while 3 * taille < 4 * n:
         taille *= 2
     table = [(0, 0)] * taille
     vues = {}
     for i in range(n):
-        if not anglais[i]:
+        t, p = struct.unpack_from('<2I', mo, originaux + 8 * i)
+        anglais = mo[p:p + t]
+        if not anglais:  # l'en-tête du .mo
             continue
-        h = empreinte(anglais[i])
-        assert vues.setdefault(h, anglais[i]) == anglais[i], f'même empreinte : {vues[h]} et {anglais[i]}'
+        h = empreinte(anglais)
+        assert vues.setdefault(h, anglais) == anglais, f'même empreinte : {vues[h]} et {anglais}'
         k = h % taille
         while table[k][1]:
             k = (k + 1) % taille
-        table[k] = (h, places[i])
-    sortie += b'\0' * (-len(sortie) % 512)  # au bord d'un bloc de lecture
-    position = len(sortie)
-    for h, p in table:
-        sortie += struct.pack('<2I', h, p)
-    return bytes(sortie + FIN + struct.pack('<2I', position, taille))
+        table[k] = (h, struct.unpack_from('<2I', mo, traductions + 8 * i)[1])
+    return b''.join(struct.pack('<2I', *place) for place in table), taille
+
+
+def lire_textes(section):
+    """(décalage, texte) : des textes finis par un zéro, chacun à une adresse multiple de 4"""
+    p = 0
+    while p < len(section):
+        fin = section.index(b'\0', p)
+        yield p, section[p:fin]
+        p = fin // 4 * 4 + 4
+
+
+def ranger(section, traduire, debut):
+    """les textes du fichier, qui commencent à la position `debut`, et leur échelle"""
+    textes = [(p, traduire(t) + b'\0', len(t) // 4 * 4 + 4) for p, t in lire_textes(section)]
+    assert not any(t[0] == 1 for _, t, _ in textes)
+    echelle = 2 if all(len(t) <= place for _, t, place in textes) else 3
+    sortie = bytearray((len(section) + 3) // 4 * 4 * echelle // 2)
+    for p, t, place in textes:
+        if len(t) > place * echelle // 2:
+            sortie += t
+            t = struct.pack('<I', 1 | debut + len(sortie) - len(t) << 8)
+        sortie[p * echelle // 2:p * echelle // 2 + len(t)] = t
+    return sortie, echelle
+
+
+def prepare(mo, section=b'', traduire=lambda anglais: anglais):
+    table, taille = table_rapide(mo)
+    au_bord = lambda b: b + b'\0' * (-len(b) % BLOC)
+    mo = au_bord(mo)
+    avant = au_bord(mo + table)
+    textes, echelle = ranger(section, traduire, len(avant))
+    return bytes(avant + textes + FIN + struct.pack('<4I', len(mo), taille, len(avant), echelle))
 
 
 if __name__ == '__main__':
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('mo', type=Path)
     a.add_argument('--binary', type=Path)
+    a.add_argument('--po', type=Path)
     a = a.parse_args()
-    a.mo.write_bytes(prepare(a.mo.read_bytes(), a.binary.read_bytes() if a.binary else b''))
+    section = Path(f'{a.binary}.texts').read_bytes() if a.binary else b''
+    traductions = {e.msgid.encode(): e.msgstr.encode() for e in (polib.pofile(str(a.po)) if a.po else []) if not e.obsolete and 'fuzzy' not in e.flags}
+    mo = VIDE if a.binary and not a.po else a.mo.read_bytes()
+    a.mo.write_bytes(prepare(mo, section, lambda t: traductions.get(t) or t))

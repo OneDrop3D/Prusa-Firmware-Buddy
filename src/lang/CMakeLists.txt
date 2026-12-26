@@ -5,5 +5,6 @@ add_library(
 
 target_link_libraries(lang sysbase::sysbase bsod)
 target_include_directories(lang PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/include")
+target_include_directories(lang PRIVATE "${CMAKE_SOURCE_DIR}/include") # OneDrop3D : resources/bootstrap.hpp
 
 add_library(Buddy::Lang ALIAS lang)

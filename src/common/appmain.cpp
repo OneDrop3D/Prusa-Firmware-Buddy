@@ -214,7 +214,7 @@ void app_run(void) {
 #if HAS_GUI()
     LangEEPROM::getInstance();
     Translations::Instance().gettext_hook = []([[maybe_unused]] const char *f) {
-        debug_assert(IS_FLASH_ADDRESS(reinterpret_cast<uintptr_t>(f)));
+        debug_assert(IS_FLASH_ADDRESS(reinterpret_cast<uintptr_t>(f)) || od3d::texts::in_files(f));
     };
 #endif
 

@@ -54,7 +54,8 @@ Le vérifier : `git merge-base --is-ancestor v9.1.0 vX.Y.Z && echo oui`.
 6. Notre côté n'est qu'un correctif de Prusa repris plus tôt : prendre le côté de Prusa.
 7. Notre côté est un crochet OneDrop3D : le garder, et l'adapter à la nouvelle API de Prusa.
 8. Compter les accolades. Une accolade de trop a déjà fermé un `switch`.
-9. Sous-dépôts (`lib/Prusa-Error-Codes`) : prendre la version de Prusa.
+9. Sous-dépôts (`lib/Prusa-Error-Codes`) : prendre la version de Prusa, puis remettre `InFlash` dans
+   `generate_buddy_headers.py` (sans lui, le texte d'une erreur fatale serait illisible ; l'essai `fatal_texts_od3d_test` le dit).
 10. `README.md` : le nôtre. `version.txt` : la version de Prusa.
 11. Commit : « Fusion de Prusa vX.Y.Z (…) ». Lister chaque conflit et le choix fait, comme 9c155e3f4.
 12. La suite, en commits séparés « X.Y : … », comme f08483f60 et 9acacb0c5.
@@ -71,6 +72,8 @@ Le vérifier : `git merge-base --is-ancestor v9.1.0 vX.Y.Z && echo oui`.
 8. `python3 utils/od3d/surface_prusa.py ecrire vX.Y.Z` : la liste se compare maintenant à cette étiquette (la CI la lit là ;
    une alpha s'écrit en entier : `v9.2.1-alpha`, alors que `version.txt` dit `9.2.1`).
 9. Relire le diff de `doc/od3d/surface_prusa.txt`. Un fichier qui sort de la liste : Prusa a repris notre changement.
+10. Relire chaque `N_("…")` ajouté par Prusa : lu sans passer par `_()` (`log_*`, `SERIAL_ECHO`, `strlen`, `%s`), il
+   donnerait des octets au hasard. Il lui faut `od3d::texts::InFlash(N_("…"))` (STYLE.md §5).
 
 ## 5. Compiler et tester sur GitHub
 

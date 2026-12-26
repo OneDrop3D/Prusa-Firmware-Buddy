@@ -148,7 +148,7 @@ void GcodeReaderCommon::update_validity(const char *filename) {
                 return arg;
 
             } else if constexpr (std::is_same_v<T, Transfer::Error>) {
-                set_error(arg.msg ?: N_("File read error"));
+                set_error(arg.msg ? od3d::texts::InFlash(arg.msg) : N_("File read error"));
                 // State saying "nothing available"
                 return PartialFile::State();
 

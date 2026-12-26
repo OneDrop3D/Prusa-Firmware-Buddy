@@ -6,6 +6,15 @@
 #include <stdio.h>
 #include <stdint.h>
 
+namespace od3d::texts {
+/// OneDrop3D: a text that no file gives; formatted() leaves it as it is
+inline constexpr char unreadable[] = "?";
+
+/// OneDrop3D: the short texts already read in the files are kept in RAM (string_view_utf8.cpp)
+bool is_kept(FILE *file, uint32_t offset);
+void forget(); ///< a file is opened again
+} // namespace od3d::texts
+
 class gettext_hash_table {
 public:
     gettext_hash_table() = default;
@@ -65,4 +74,12 @@ private:
     } fastTable;
 
     int32_t getFastOffset(const char *key) const;
+
+    /// OneDrop3D: where the file has the texts that are not in the firmware (texts_od3d.hpp)
+    struct Places {
+        uint32_t offset = 0;
+        uint32_t scale = 0; ///< bytes of the file for 2 bytes of address; 0: none, or not those of this firmware
+    } places;
+
+    int32_t getPlace(const char *key) const;
 };

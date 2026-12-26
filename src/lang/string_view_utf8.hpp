@@ -79,6 +79,9 @@ private:
         StringViewUtf8ParamBase const *formatted_string_params;
     };
 
+    /// OneDrop3D: the text of a file, read at once into \p dst, without the end if it is longer; any other text as it is
+    string_view_utf8 loaded(char *dst, size_t size) const;
+
 public:
     string_view_utf8() = default;
     string_view_utf8(const string_view_utf8 &) = default;

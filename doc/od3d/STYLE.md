@@ -202,6 +202,11 @@ Textes (`ui::Text`) : `ui::tr(N_("Files"))` (un libellé, traduit une fois par d
 mise en forme par l'écran : « 47 % », un nom de fichier, terminée par '\0'), `ui::of(string_view_utf8)` (libellé d'un
 élément de Prusa). Deux `Text` se comparent (`==`) : même msgid, même tampon. Lignes séparées par `'\n'`.
 
+Un texte marqué (`N_`, `_`) n'est pas dans le firmware : son adresse n'est qu'un numéro, ses caractères sont dans les
+fichiers de langue, l'anglais compris (`src/lang/texts_od3d.hpp`). Jamais de `strlen`, `strcmp`, `%s`, `std::string_view`
+ni `MakeCPUFLASH` dessus : le traduire d'abord (`_(texte).copyToRAM(…)`). S'il doit être lu directement, ou montré quand
+la mémoire externe peut manquer (plantage, réinitialisation d'usine) : `od3d::texts::InFlash(N_("…"))`.
+
 ## 6. Les composants (`od3d::ui`, `ui_od3d.hpp`)
 
 Règles : un composant reçoit un rectangle (le **corps**, sans l'anneau ; la cible tactile est le corps + 2 px), une

@@ -104,6 +104,12 @@ SECTIONS
     _etext = .;        /* define a global symbols at end of code */
   } >FLASH
 
+  /* OneDrop3D: the translatable texts are not in the firmware, their addresses are only keys (src/lang/texts_od3d.hpp) */
+  .od3d_texts 0x00100000 (INFO) :
+  {
+    *(.rodata._ZN19TranslatableStringTI*)
+  }
+
   /* Constant data goes into FLASH */
   .rodata :
   {

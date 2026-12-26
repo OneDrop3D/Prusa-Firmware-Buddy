@@ -3,7 +3,11 @@
 //
 
 #include "gettext_string_hash.hpp"
+#include "texts_od3d.hpp"
 #include <string.h>
+#ifdef OD3D_TEXTS_IN_FILES
+    #include <resources/bootstrap.hpp>
+#endif
 
 uint32_t gettext_hash_table::hash_string(const char *key) {
     static constexpr uint32_t HASHWORDBITS = 32U;
@@ -164,13 +168,21 @@ bool gettext_hash_table::Init(FILE *file) {
         return false;
     }
 
-    // OneDrop3D: "OD3T", offset and size of the fast table close the file
+    // OneDrop3D: "OD3U", the fast table and the places close the file
     struct {
         char mark[4];
         FastTable table;
+        Places places;
     } end;
-    const bool has_table = fseek(m_File, -long(sizeof(end)), SEEK_END) == 0 && fread(&end, sizeof(end), 1, m_File) == 1 && memcmp(end.mark, "OD3T", 4) == 0;
-    fastTable = has_table ? end.table : FastTable {};
+    const bool ours = fseek(m_File, -long(sizeof(end)), SEEK_END) == 0 && fread(&end, sizeof(end), 1, m_File) == 1 && memcmp(end.mark, "OD3U", 4) == 0;
+    fastTable = ours ? end.table : FastTable {};
+    places = ours ? end.places : Places {};
+#ifdef OD3D_TEXTS_IN_FILES
+    // After an update, the error screen comes before the new files: the places of the old ones are other texts
+    if (!buddy::resources::has_resources(buddy::resources::revision::standard)) {
+        places.scale = 0;
+    }
+#endif
     return true;
 }
 
@@ -197,7 +209,29 @@ int32_t gettext_hash_table::getFastOffset(const char *key) const {
     return TranslationNotFound;
 }
 
+int32_t gettext_hash_table::getPlace(const char *key) const {
+    const uint32_t offset = places.offset + (uintptr_t(key) - od3d::texts::first) * places.scale / 2;
+    if (places.scale <= 2) { // 2: every text fits in its place, nothing to read (English)
+        return places.scale ? offset : TranslationNotFound;
+    }
+    if (od3d::texts::is_kept(m_File, offset)) {
+        return offset;
+    }
+    const od3d::texts::FileLock lock(m_File);
+    uint32_t start = 0;
+    if (fseek(m_File, offset, SEEK_SET) != 0 || fread(&start, sizeof(start), 1, m_File) != 1) {
+        return FileErrorOccurred;
+    }
+    return uint8_t(start) == 1 ? start >> 8 : offset; // 1: the translation is too long for its place, here is where it is
+}
+
 int32_t gettext_hash_table::GetOffset(const char *key) const {
+    if (od3d::texts::in_files(key)) {
+        return getPlace(key);
+    }
+    if (fastTable.size == 1) { // OneDrop3D: English translates nothing
+        return TranslationNotFound;
+    }
     if (fastTable.size) {
         return getFastOffset(key);
     }

@@ -3,6 +3,10 @@
 
 #include <iterator>
 
+// OneDrop3D: only written to the serial line, without _() : they stay in the firmware (lang/texts_od3d.hpp)
+#undef N_
+#define N_(text) text
+
 namespace MMU2 {
 // clang-format off
                                                        //01234567890123456789

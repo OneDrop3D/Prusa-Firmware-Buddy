@@ -48,15 +48,23 @@
 ///
 ///     string_view_utf8 s;
 ///     size_t glyphs = s.computeNumUtf8CharsAndRewind(); // beware - this modifies the internal read "pointer" of the string view
+///
+/// OneDrop3D: on the printer, the characters of a text marked with _() or N_() are not in the firmware. Only _() can read them,
+/// not strlen(), snprintf(), std::string_view or MakeCPUFLASH(): see texts_od3d.hpp
 
 #pragma once
 
 #include "string_view_utf8.hpp"
+#include "texts_od3d.hpp"
 #include "translator.hpp"
 
 /// Translate the surrounded text. Does not alter the content. Provides proper translation at the output.
 /// If translation not available, returns the same text.
-#define _(String) gettext(String)
+#ifdef OD3D_TEXTS_IN_FILES
+    #define _(String) gettext(OD3D_TEXT_KEY(String))
+#else
+    #define _(String) gettext(String)
+#endif
 
 /// Class that is guaranteed to hold a constexpr string that is marked as translatable
 class TranslatableString {
@@ -78,7 +86,7 @@ private:
 
 template <char... chars>
 struct TranslatableStringT {
-    static constexpr inline const char str[] = { chars..., '\0' };
+    alignas(4) static constexpr inline const char str[] = { chars..., '\0' };
 
     constexpr inline operator const char *() const {
         return str;

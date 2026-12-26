@@ -20,25 +20,28 @@ FilamentType FilamentType::from_name(const std::string_view &name) {
 }
 
 std::expected<void, const char *> FilamentType::can_be_renamed_to(const std::string_view &new_name) const {
+    // OneDrop3D: M865 writes the reason to the serial line without _(): it stays in the firmware (lang/texts_od3d.hpp)
+    const auto refused = [](od3d::texts::InFlash reason) { return std::unexpected<const char *>(reason); };
+
     if (!is_customizable()) {
-        return std::unexpected(N_("Filament is not customizable"));
+        return refused(N_("Filament is not customizable"));
     }
 
     // Name must not be empty
     if (new_name.size() == 0) {
-        return std::unexpected(N_("Name must not be empty"));
+        return refused(N_("Name must not be empty"));
     }
 
     // Name must not be "---"
     if (new_name == "---") {
-        return std::unexpected(N_("Name must not be '---'"));
+        return refused(N_("Name must not be '---'"));
     }
 
     // Check for valid symbols
     if (!std::ranges::all_of(new_name, [](char ch) {
             return (isalnum(ch)) || strchr("_-", ch);
         })) {
-        return std::unexpected(N_("Name must contain only 'a-zA-Z0-9_-' characters"));
+        return refused(N_("Name must contain only 'a-zA-Z0-9_-' characters"));
     }
 
     // Check for name collisions
@@ -51,7 +54,7 @@ std::expected<void, const char *> FilamentType::can_be_renamed_to(const std::str
            })
 
     ) {
-        return std::unexpected(N_("Filament with this name already exists"));
+        return refused(N_("Filament with this name already exists"));
     }
 
     return {};

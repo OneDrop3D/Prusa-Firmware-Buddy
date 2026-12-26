@@ -120,8 +120,9 @@ Rect16 Rect16::Intersection(Rect16 const &r) const {
 
     top_left.x = std::max(TopLeft().x, r.TopLeft().x);
     top_left.y = std::max(TopLeft().y, r.TopLeft().y);
-    bot_right.x = std::min(BottomRight().x, r.BottomRight().x);
-    bot_right.y = std::min(BottomRight().y, r.BottomRight().y);
+    const point_i16_t end = BottomRight(), r_end = r.BottomRight(); // OneDrop3D: once each, every drawn component comes here
+    bot_right.x = std::min(end.x, r_end.x);
+    bot_right.y = std::min(end.y, r_end.y);
 
     if (top_left.x > bot_right.x || top_left.y > bot_right.y) {
         return Rect16();

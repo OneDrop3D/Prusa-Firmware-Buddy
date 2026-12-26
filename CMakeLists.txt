@@ -430,7 +430,10 @@ if(RESOURCES)
     POST_BUILD
     COMMAND "${CMAKE_OBJCOPY}" -O binary -S "$<TARGET_FILE:firmware>"
             "${firmware_without_digest_bin}"
-    BYPRODUCTS "${firmware_without_digest_bin}"
+    # OneDrop3D : les textes, pour les fichiers de langue (src/lang/texts_od3d.hpp)
+    COMMAND "${CMAKE_OBJCOPY}" -O binary --only-section=.od3d_texts --set-section-flags
+            .od3d_texts=alloc,contents,load "$<TARGET_FILE:firmware>" "${firmware_without_digest_bin}.texts"
+    BYPRODUCTS "${firmware_without_digest_bin}" "${firmware_without_digest_bin}.texts"
     VERBATIM
     )
 endif()
@@ -460,6 +463,9 @@ target_link_options(firmware PRIVATE -Wno-psabi)
 # G-codes lourds (débordement de la pile de Marlin en 8.0.2.23 et .24) ; ne change pas le code produit. À l'édition des
 # liens seulement : à la compilation, ccache refuse -fstack-usage et les objets LTO n'ont pas de .su utile
 target_link_options(firmware PRIVATE -fstack-usage)
+# OneDrop3D : avec LTO, une section par donnée aussi : l'éditeur de liens range à part les textes (src/lang/texts_od3d.hpp),
+# et les données par alignement (400 octets de RAM perdus entre elles sinon)
+target_link_options(firmware PRIVATE -fdata-sections -Wl,--sort-section=alignment)
 
 if(ENABLE_HW_STD_RAND)
   # Wrap rand and replace the implementation with one using HW RNG

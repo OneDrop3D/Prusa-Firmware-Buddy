@@ -34,10 +34,11 @@ def main():
                         str(args.output)],
                        check=True)
 
-    # OneDrop3D: fewer reads of the external flash per translated string
+    # OneDrop3D: the texts that are not in the binary, with few reads of the external flash
     od3d = Path(__file__).resolve().parents[1] / 'od3d' / 'mo_rapide.py'
     subprocess.run([sys.executable, od3d, args.output] +
-                   (['--binary', args.binary] if args.binary else []),
+                   (['--binary', args.binary, '--po', args.input]
+                    if args.binary else []),
                    check=True)
 
 

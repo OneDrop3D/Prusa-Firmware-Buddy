@@ -1411,15 +1411,16 @@ void gui_step() {
     seen = serial;
     StringViewUtf8Parameters<16> params;
     char text[72];
-    switch (param_count(msgid)) {
+    const string_view_utf8 translated = _(msgid);
+    translated.copyToRAM(text, sizeof(text));
+    switch (param_count(text)) { // pas dans msgid : ses caractères ne sont pas dans le firmware (texts_od3d.hpp)
     case 0:
-        _(msgid).copyToRAM(text, sizeof(text));
         break;
     case 1:
-        _(msgid).formatted(params, n).copyToRAM(text, sizeof(text)); // toujours « %d » (tell)
+        translated.formatted(params, n).copyToRAM(text, sizeof(text)); // toujours « %d » (tell)
         break;
     default:
-        _(msgid).formatted(params, n, k.data()).copyToRAM(text, sizeof(text)); // « %d … %s »
+        translated.formatted(params, n, k.data()).copyToRAM(text, sizeof(text)); // « %d … %s »
         break;
     }
     if (char *copy = strdup(text)) {

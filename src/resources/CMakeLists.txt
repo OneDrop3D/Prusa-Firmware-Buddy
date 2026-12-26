@@ -128,6 +128,16 @@ if(${TRANSLATIONS_ENABLED})
   endforeach()
 endif()
 
+# OneDrop3D : l'anglais aussi est un fichier (src/lang/texts_od3d.hpp)
+set(MO_FILE "${CMAKE_CURRENT_BINARY_DIR}/en.mo")
+add_custom_command(
+  OUTPUT ${MO_FILE}
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/utils/od3d/mo_rapide.py" ${MO_FILE} --binary "${firmware_without_digest_bin}"
+  DEPENDS "${CMAKE_SOURCE_DIR}/utils/od3d/mo_rapide.py" "${firmware_without_digest_bin}"
+  VERBATIM
+  )
+add_resource("${MO_FILE}" "/lang/en.mo")
+
 # Quite OK images
 add_resource("${qoi_data_file}" "/qoi.data")
 

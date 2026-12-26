@@ -60,7 +60,7 @@ GCodeInfo::GCodeInfo() {
 
 bool GCodeInfo::check_still_valid() {
     if (!transfers::is_valid_file_or_transfer(GetGcodeFilepath())) {
-        error_str_ = N_("File removed or transfer aborted");
+        set_error(N_("File removed or transfer aborted")); // OneDrop3D: kept in the firmware
         is_printable_ = false;
         return false;
     }

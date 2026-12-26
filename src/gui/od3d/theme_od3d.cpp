@@ -394,8 +394,7 @@ namespace {
 
     // ---- Vignettes (tiles.art) ----
     int tiles_fd = -1;
-    std::array<uint32_t, size_t(Id::count) + 1> tile_at {}; ///< position de chaque vignette, lue à l'ouverture
-    constexpr uint32_t tile_max = 32 * 1024; ///< une vignette au plus (contrôle d'un fichier abîmé)
+    constexpr size_t tiles_header = 10; ///< avant les positions des vignettes
 
     bool open_tiles() {
         if (tiles_fd >= 0) {
@@ -404,12 +403,11 @@ namespace {
         char path[96];
         snprintf(path, sizeof path, "%s/tiles.art", art_dir);
         tiles_fd = ::open(path, O_RDONLY);
-        uint8_t head[10];
-        bool ok = tiles_fd >= 0 && ::read(tiles_fd, head, sizeof head) == ssize_t(sizeof head) && memcmp(head, "OD3V", 4) == 0 && head[4] == 1
-            && head[5] == uint8_t(Id::count) && (head[6] | head[7] << 8) == tile_w && (head[8] | head[9] << 8) == tile_h
-            && ::read(tiles_fd, tile_at.data(), sizeof tile_at) == ssize_t(sizeof tile_at);
-        reads.count += 2;
-        reads.bytes += sizeof head + sizeof tile_at;
+        uint8_t head[tiles_header];
+        const bool ok = tiles_fd >= 0 && ::read(tiles_fd, head, sizeof head) == ssize_t(sizeof head) && memcmp(head, "OD3V", 4) == 0 && head[4] == 1
+            && head[5] == uint8_t(Id::count) && (head[6] | head[7] << 8) == tile_w && (head[8] | head[9] << 8) == tile_h;
+        ++reads.count;
+        reads.bytes += sizeof head;
         if (!ok && tiles_fd >= 0) {
             ::close(tiles_fd);
             tiles_fd = -1;
@@ -422,12 +420,6 @@ namespace {
             ::close(tiles_fd);
             tiles_fd = -1;
         }
-    }
-
-    uint32_t u32_at(const uint8_t *p) {
-        uint32_t v;
-        memcpy(&v, p, sizeof v);
-        return v;
     }
 
     // ---- Lettres posées sur une couleur clé (note_glyphs) ----
@@ -455,12 +447,17 @@ namespace {
 
 size_t Unpack::feed(const uint8_t *in, size_t n) {
     size_t i = 0;
-    for (; i < n && x < w; ++i) {
-        const uint8_t c = in[i];
-        if (literal) {
-            out[x++] = c;
-            --literal;
-        } else if (repeat) {
+    while (i < n && x < w) {
+        if (literal) { // d'un coup, pas octet par octet
+            const size_t k = std::min({ size_t(literal), w - x, n - i });
+            memcpy(out + x, in + i, k);
+            x += k;
+            i += k;
+            literal -= uint16_t(k);
+            continue;
+        }
+        const uint8_t c = in[i++];
+        if (repeat) {
             const size_t k = std::min<size_t>(repeat, w - x);
             memset(out + x, c, k);
             x += k;
@@ -490,38 +487,46 @@ size_t unpack_row(const uint8_t *in, size_t n, uint8_t *out, size_t w) {
 
 Tile::Tile(Id id) {
     const size_t i = size_t(id);
-    if (i >= size_t(Id::count) || !open_tiles()) {
-        return;
+    uint32_t at[2]; // sa position et celle de la suivante
+    if (i < size_t(Id::count) && open_tiles() && ::lseek(tiles_fd, off_t(tiles_header + sizeof at[0] * i), SEEK_SET) >= 0
+        && ::read(tiles_fd, at, sizeof at) == ssize_t(sizeof at)) {
+        load(tiles_fd, at[0], at[1]);
     }
-    load(tiles_fd, tile_at[i], tile_at[i + 1]);
 }
 
 Tile::Tile(const char *path, uint32_t from, uint32_t size) {
-    if (!size) {
-        return;
-    }
-    const int fd = ::open(path, O_RDONLY);
-    if (fd >= 0) {
-        load(fd, from, from + size);
-        ::close(fd);
+    if (size) {
+        own_fd = ::open(path, O_RDONLY);
+        load(own_fd, from, from + size);
     }
 }
 
-void Tile::load(int fd, uint32_t from, uint32_t to) {
-    if (to <= from || to - from > tile_max || to - from < header_size || heap_free() < to - from + heap_reserve) {
+void Tile::load(int file, uint32_t from, uint32_t to) {
+    if (file < 0 || to <= from || to - from < header_size || heap_free() < sizeof(Block) + (transfer_running() ? heap_reserve : transient_reserve)) {
         return; // Classique (pas de vignette), fichier abîmé, ou pas de place
     }
-    size = to - from;
-    block = static_cast<uint8_t *>(malloc_fallible(size));
-    ++reads.count;
-    reads.bytes += size;
-    const uint8_t *h = block;
-    colors = block && ::lseek(fd, off_t(from), SEEK_SET) >= 0 && ::read(fd, block, size) == ssize_t(size) ? uint16_t(h[10] | h[11] << 8) : 0;
-    const uint32_t table = header_size + 3 * uint32_t(colors), data = table + 4 * (tile_h + 1);
-    bool ok = colors && colors <= 256 && memcmp(h, "OD3A", 4) == 0 && h[4] == 2 && h[5] == 8 && (h[6] | h[7] << 8) == tile_w && (h[8] | h[9] << 8) == tile_h
-        && data <= size && u32_at(block + table) == 0 && u32_at(block + table + 4 * tile_h) <= size - data; // UI-27 : sans débordement sur 32 bits
+    void *const room = malloc_fallible(sizeof(Block));
+    if (!room) {
+        return;
+    }
+    fd = file;
+    block = new (room) Block;
+    Block &b = *block;
+    const auto read = [this](void *out, size_t n) {
+        ++reads.count;
+        reads.bytes += n;
+        return ::read(fd, out, n) == ssize_t(n);
+    };
+    uint8_t h[header_size] {};
+    bool ok = ::lseek(fd, off_t(from), SEEK_SET) >= 0 && read(h, sizeof h) && memcmp(h, "OD3A", 4) == 0 && h[4] == 2 && h[5] == 8 && (h[6] | h[7] << 8) == tile_w
+        && (h[8] | h[9] << 8) == tile_h;
+    b.colors = uint16_t(h[10] | h[11] << 8);
+    const uint32_t size = to - from, data = header_size + 3 * uint32_t(b.colors) + sizeof b.rows;
+    b.data = from + data;
+    ok = ok && b.colors && b.colors <= 256 && data <= size && read(b.rgb.data(), 3 * size_t(b.colors)) && read(b.rows.data(), sizeof b.rows)
+        && b.rows[0] == 0 && b.rows[tile_h] == size - data; // UI-27 : la taille annoncée, sans débordement sur 32 bits
     for (int y = 0; ok && y < tile_h; ++y) {
-        ok = u32_at(block + table + 4 * y) <= u32_at(block + table + 4 * (y + 1));
+        ok = b.rows[y] <= b.rows[y + 1] && b.rows[y + 1] - b.rows[y] <= tile_w + (tile_w + 127) / 128; // au pire, tout en indices tels quels
     }
     if (!ok) {
         free(block);
@@ -531,20 +536,34 @@ void Tile::load(int fd, uint32_t from, uint32_t to) {
 
 Tile::~Tile() {
     free(block);
+    if (own_fd >= 0) {
+        ::close(own_fd);
+    }
 }
 
-Color Tile::at(int x, int y) {
-    if (!block || x < 0 || x >= tile_w || y < 0 || y >= tile_h) {
-        return current->palette.surface;
+void Tile::read_line(int y) {
+    Block &b = *block;
+    const uint32_t start = b.rows[y], end = b.rows[y + 1];
+    if (start < b.from || end > b.to) { // la fenêtre repart de cette ligne ; ce qu'elle en a déjà n'est pas relu
+        const uint32_t kept = start >= b.from && start < b.to ? b.to - start : 0, next = start + kept;
+        uint32_t n = std::min<uint32_t>(b.window.size() - kept, b.rows[tile_h] - next);
+        if (next + n < b.rows[tile_h]) {
+            n -= (b.data + next + n) % 512; // au bord d'un bloc de littlefs : aucun n'est lu deux fois, même entre deux vignettes
+        }
+        memmove(b.window.data(), b.window.data() + (b.to - b.from - kept), kept);
+        ++reads.count;
+        reads.bytes += n;
+        if (::lseek(fd, off_t(b.data + next), SEEK_SET) < 0 || ::read(fd, b.window.data() + kept, n) != ssize_t(n)) {
+            memset(b.window.data() + kept, 0, n); // illisible : la première couleur
+        }
+        b.from = start;
+        b.to = next + n;
     }
-    const uint32_t table = header_size + 3 * uint32_t(colors), data = table + 4 * (tile_h + 1);
-    if (line_y != y) {
-        const uint32_t a = u32_at(block + table + 4 * y), b = u32_at(block + table + 4 * (y + 1));
-        unpack_row(block + data + a, b - a, line.data(), tile_w);
-        line_y = int16_t(y);
+    unpack_row(b.window.data() + (start - b.from), end - start, b.line.data(), tile_w);
+    for (int x = 0; b.colors < 256 && x < tile_w; ++x) {
+        b.line[x] = b.line[x] < b.colors ? b.line[x] : 0; // hors de la palette (fichier abîmé) : la première couleur
     }
-    const uint8_t *c = block + header_size + 3 * (line[x] < colors ? line[x] : 0);
-    return Color::from_rgb(c[0], c[1], c[2]);
+    b.line_y = int16_t(y);
 }
 
 const Theme &get(Id id) {

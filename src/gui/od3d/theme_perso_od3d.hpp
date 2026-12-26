@@ -126,6 +126,9 @@ Error check_file(const char *path, Header &out);
 /// En-tête et palette de l'emplacement slot (sans relire tout le fichier) ; false : vide ou abîmé
 bool read_slot(uint8_t slot, Header &out);
 
+/// Un bit par emplacement qui a un fichier
+uint32_t stored_slots();
+
 /// Vérifie path (un fichier écrit à côté), puis le range à la place du thème de même nom et même catégorie, sinon dans
 /// un emplacement libre (renommage : jamais de thème à moitié écrit). path est effacé dans tous les cas. keep : un
 /// emplacement qui ne doit pas changer (UI-28 : le thème en place pendant une impression) ; le remplacer : Error::busy

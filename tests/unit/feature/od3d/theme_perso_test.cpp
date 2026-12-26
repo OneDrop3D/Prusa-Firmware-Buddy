@@ -189,7 +189,9 @@ TEST_CASE("od3d theme perso: rangement, remplacement, budget, retrait", "[od3d][
     CHECK_FALSE(theme::boot_art(false));
     theme::release();
 
+    CHECK(tp::stored_slots() == 0b11);
     CHECK(tp::remove(1) == tp::Error::ok);
+    CHECK(tp::stored_slots() == 0b01);
     CHECK(tp::remove(1) == tp::Error::not_found);
     CHECK(tp::remove(200) == tp::Error::not_found);
     tp::used(&count);

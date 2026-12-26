@@ -191,7 +191,8 @@ c.icon(at, img::xxx, tint);                      // teintée : une icône blanch
 c.spool(at, spool::Look, d, ring);               // bobine, anneau de 2 px autour
 c.ring(box, width, track, arc, from_deg, sweep); // anneau
 c.line(a, b, width, color);                      // trait de a à b, bouts ronds, lissé (chevrons, courbes)
-c.pixels(r, fn, ctx);                            // point par point : fn(ctx, x, y, dessous) (dessin propre)
+c.pixels(r, fn, ctx);                            // point par point : fn(ctx, x, y, dessous) (petit dessin propre)
+c.rows(r, fn, ctx);                              // une image, rangée par rangée : fn(ctx, octets, x0, x1, y), 4 fois plus rapide
 c.within(r);                                     // le même Canvas coupé à r (encoche, page sous une feuille)
 ```
 `ui::render(rect, paint, model, sink)` envoie rect d'un flux ; `ui::render(rect, paint, model, sink, ui::Holes{rects,
@@ -336,8 +337,8 @@ ScreenSettings::ScreenSettings(…)
   trous : bandes coupées à ses bords, morceaux de gauche à droite) et elle s'y peint à son tour, de haut en bas : rien
   n'est envoyé dessous avant son image (ni l'aplat du puits, ni l'icône d'attente). Pas prête : la page peint dessous et
   elle vient ensuite. Gardée mais illisible à l'instant (`covered` faux) : la page est peinte dans
-  le trou juste après. Exemples : `Thumb` (grille, accueil, « Avant l'impression »), `PrintThumb` (Impression), `ThemeThumb` (choix du
-  thème). 12 trous au plus par rectangle recomposé (`ui::max_holes`, la grille du thème).
+  le trou juste après. Exemples : `Thumb` (grille, accueil, « Avant l'impression »), `PrintThumb` (Impression), `ObjectMap` (le
+  plan de « Annuler des objets »). 12 trous au plus par rectangle recomposé (`ui::max_holes`).
 - **Image d'un G-code : `Thumb` (`thumb_od3d.hpp`)**, préparée d'avance en mémoire externe (`thumb_prep`), dessinée dans le
   flux de la page. `show(chemin, date)`, puis `refresh()` à chaque LOOP : vrai, la page fait `mark()` de la carte entière.
   La page peint le puits **vide** tant que `waiting()` ; l'icône est un état final (pas de vignette, fichier illisible).

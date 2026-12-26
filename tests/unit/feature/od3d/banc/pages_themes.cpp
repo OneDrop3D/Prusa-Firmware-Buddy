@@ -162,7 +162,7 @@ std::function<banc::Draw()> drawing(void (*draw)(ui::Canvas &, const Model &), M
 
 // ---- Le choix du thème ----
 
-/// Une case d'aperçu : la vignette décodée (vide : les couleurs du thème), comme ThemeThumb sur l'imprimante
+/// Une case d'aperçu : la vignette décodée (vide : les couleurs du thème), comme ThemesView sur l'imprimante
 struct Preview {
     Rect16 rect;
     std::vector<Color> px;
@@ -178,9 +178,11 @@ struct Choice {
 
 Color preview_point(const void *ctx, int x, int y, Color under) {
     const Preview &p = *static_cast<const Preview *>(ctx);
-    const ThemesSource s = themes_source(p.rect, x, y, p.center);
-    const Color image = !p.px.empty() && s.x >= 0 ? p.px[size_t(s.y) * theme_tile_w + size_t(s.x)] : themes_mock(p.rect, x, y, p.screen, p.surface, p.accent);
-    // Coins arrondis comme ThemeThumb (radius_small), lissés sur ce qui est dessous
+    const ThemesCrop crop(p.rect, p.center);
+    const int sx = crop.x(x - p.rect.Left()), sy = crop.y(y - p.rect.Top());
+    const bool in = sx >= 0 && sx < theme_tile_w && sy >= 0 && sy < theme_tile_h;
+    const Color image = !p.px.empty() && in ? p.px[size_t(sy) * theme_tile_w + size_t(sx)] : ThemesMock(p.rect).at({ int16_t(x), int16_t(y) }, p.screen, p.surface, p.accent);
+    // Coins arrondis comme ThemesView (radius_small), lissés sur ce qui est dessous
     constexpr int rad = style::radius_small;
     const int lx = x - p.rect.Left(), ly = y - p.rect.Top(), w = p.rect.Width(), h = p.rect.Height();
     const int cx = lx < rad ? lx : (lx >= w - rad ? w - 1 - lx : -1);
@@ -342,7 +344,7 @@ Choice example_import(bool fifth) {
     return finish(std::move(e), 4);
 }
 
-/// Les vignettes (ThemeThumb, toujours prêtes) : des trous du flux (vérification 8), jusqu'à 12
+/// Les cases d'aperçu comme des fenêtres directes prêtes : jusqu'à 12 trous du flux (vérification 8)
 std::vector<Rect16> thumbs(const Choice &e) {
     std::vector<Rect16> out;
     for (const Preview &p : e.previews) {

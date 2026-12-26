@@ -123,34 +123,39 @@ constexpr Rect16 themes_text(Rect16 body, int16_t word_w) {
 
 // ---- La vignette (fenêtre directe de l'écran, et le banc d'images) ----
 
-/// Le point de la vignette montré en (x, y) (absolus) de la case r : la vignette réduite juste assez pour couvrir la case
-/// (jamais agrandie), coupée autour de center (theme::Theme) ; hors d'elle (case plus grande) : x = -1, les couleurs du thème
-struct ThemesSource {
-    int16_t x, y;
-};
 inline constexpr int themes_unit = 256; ///< échelle en 1/256
-constexpr ThemesSource themes_source(Rect16 r, int x, int y, int center = theme_tile_w / 2) {
-    const int scale = std::min(themes_unit, std::max(r.Width() * themes_unit / theme_tile_w, r.Height() * themes_unit / theme_tile_h));
-    const int shown = r.Width() * themes_unit / scale; // ce que la case montre de la largeur de la vignette
-    const int left = shown < theme_tile_w ? std::clamp(center - shown / 2, 0, theme_tile_w - shown) : (theme_tile_w - shown) / 2;
-    const int sx = left + (x - r.Left()) * themes_unit / scale;
-    const int sy = (theme_tile_h - r.Height() * themes_unit / scale) / 2 + (y - r.Top()) * themes_unit / scale;
-    const bool in = sx >= 0 && sx < theme_tile_w && sy >= 0 && sy < theme_tile_h;
-    return in ? ThemesSource { int16_t(sx), int16_t(sy) } : ThemesSource { -1, -1 };
-}
-static_assert(themes_source(Rect16(0, 0, theme_tile_w, theme_tile_h), theme_tile_w - 1, theme_tile_h - 1).x == theme_tile_w - 1);
-static_assert(themes_source(Rect16(0, 0, theme_tile_w / 2, theme_tile_h / 2), 0, 0).x == 0, "réduite de moitié : toute la vignette");
-static_assert(themes_source(Rect16(0, 0, theme_tile_w + 2 * style::gap, theme_tile_h), 0, 0).x == -1, "jamais agrandie : bord du thème");
-static_assert(themes_source(Rect16(0, 0, 60, theme_tile_h), 30, 0, 150).x == 150 && themes_source(Rect16(0, 0, 60, theme_tile_h), 59, 0, 210).x == theme_tile_w - 1, "autour du sujet, sans sortir de la vignette");
+
+/// Ce qu'une case montre de la vignette, calculé une fois par case : la vignette réduite juste assez pour la couvrir (jamais
+/// agrandie), coupée autour de center (theme::Theme)
+struct ThemesCrop {
+    int scale, left = 0, top;
+    constexpr explicit ThemesCrop(Rect16 r, int center = theme_tile_w / 2)
+        : scale(std::min(themes_unit, std::max(r.Width() * themes_unit / theme_tile_w, r.Height() * themes_unit / theme_tile_h)))
+        , top((theme_tile_h - r.Height() * themes_unit / scale) / 2) {
+        const int shown = r.Width() * themes_unit / scale; // ce que la case montre de la largeur de la vignette
+        left = shown < theme_tile_w ? std::clamp(center - shown / 2, 0, theme_tile_w - shown) : (theme_tile_w - shown) / 2;
+    }
+    /// Le point de la vignette montré en (x, y) de la case ; hors d'elle (case plus grande) : les couleurs du thème
+    constexpr int x(int at) const { return left + at * themes_unit / scale; }
+    constexpr int y(int at) const { return top + at * themes_unit / scale; }
+};
+static_assert(ThemesCrop(Rect16(0, 0, theme_tile_w, theme_tile_h)).x(theme_tile_w - 1) == theme_tile_w - 1);
+static_assert(ThemesCrop(Rect16(0, 0, theme_tile_w / 2, theme_tile_h / 2)).x(0) == 0, "réduite de moitié : toute la vignette");
+static_assert(ThemesCrop(Rect16(0, 0, theme_tile_w + 2 * style::gap, theme_tile_h)).x(0) < 0, "jamais agrandie : bord du thème");
+static_assert(ThemesCrop(Rect16(0, 0, 60, theme_tile_h), 150).x(30) == 150 && ThemesCrop(Rect16(0, 0, 60, theme_tile_h), 210).x(59) == theme_tile_w - 1, "autour du sujet, sans sortir de la vignette");
 
 /// Sans vignette (Classique, thème personnel qui n'en a pas) : le fond du thème, une carte, un trait de son accent
-constexpr Color themes_mock(Rect16 r, int x, int y, Color screen, Color surface, Color accent) {
-    const int16_t edge = r.Width() < style::h_tile ? style::gap_s : style::pad_s; // une case étroite garde son trait
-    const Rect16 card = layout::inset(r, edge);
-    const Rect16 bar = layout::left(layout::bottom(layout::inset(card, edge), style::marker_h), card.Width() / 2);
-    const auto inside = [x, y](Rect16 b) { return x >= b.Left() && x <= b.Right() && y >= b.Top() && y <= b.Bottom(); };
-    return inside(bar) ? accent : inside(card) ? surface : screen;
-}
+struct ThemesMock {
+    Rect16 card, bar;
+    constexpr explicit ThemesMock(Rect16 r) {
+        const int16_t edge = r.Width() < style::h_tile ? style::gap_s : style::pad_s; // une case étroite garde son trait
+        card = layout::inset(r, edge);
+        bar = layout::left(layout::bottom(layout::inset(card, edge), style::marker_h), card.Width() / 2);
+    }
+    constexpr Color at(point_i16_t p, Color screen, Color surface, Color accent) const {
+        return bar.Contain(p) ? accent : card.Contain(p) ? surface : screen;
+    }
+};
 
 /// La coche du thème en place, posée par la vignette dans le coin bas droit de sa case : une pastille de l'accent (en
 /// haut, elle cachait une étoile du palmarès d'un pilote)

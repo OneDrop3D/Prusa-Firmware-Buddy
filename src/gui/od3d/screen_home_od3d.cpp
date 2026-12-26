@@ -225,7 +225,7 @@ namespace {
         if (end.tm_yday != today.tm_yday) {
             FormatMsgPrintWillEnd::DayOfWeek(out.data(), out.size(), &end, h24);
         } else {
-            strftime(out.data(), out.size(), h24 ? "%H:%M" : "%I:%M %p", &end);
+            time_tools::format_hour_minute(out.data(), out.size(), end, h24);
         }
         return true;
     }

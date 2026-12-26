@@ -1,5 +1,6 @@
 #include "time_tools.hpp"
 #include <config_store/store_instance.hpp>
+#include <cstdio>
 
 namespace time_tools {
 
@@ -66,6 +67,12 @@ time_t get_local_time() {
     return t;
 }
 
+bool format_hour_minute(char *out, size_t size, const tm &time, bool h24) {
+    const int hour = h24 ? time.tm_hour : (time.tm_hour + 11) % 12 + 1;
+    const int length = snprintf(out, size, h24 ? "%02d:%02d" : "%02d:%02d %s", hour, time.tm_min, time.tm_hour < 12 ? "AM" : "PM");
+    return length > 0 && static_cast<size_t>(length) < size;
+}
+
 bool update_time() {
     CachedTime new_time {
         .format = config_store().time_format.get()
@@ -89,8 +96,7 @@ bool update_time() {
         const char *fmt = cached_time.format == TimeFormat::_12h ? "--:-- --" : "--:--";
         strlcpy(text_buffer, fmt, sizeof(text_buffer));
     } else {
-        const char *format_str = (cached_time.format == TimeFormat::_24h) ? "%H:%M" : "%I:%M %p";
-        strftime(text_buffer, std::size(text_buffer), format_str, &now);
+        format_hour_minute(text_buffer, std::size(text_buffer), now, cached_time.format == TimeFormat::_24h);
     }
 
     // Time changed and was printed

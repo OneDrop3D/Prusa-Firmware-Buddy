@@ -611,6 +611,7 @@ bool Transfer::store_transfer_index(const char *path) {
         return false;
     }
 
-    return fprintf(index.get(), "%s\n", path) > 0; // Returns negative on error
+    // OneDrop3D : sans le printf de newlib
+    return fputs(path, index.get()) >= 0 && fputc('\n', index.get()) != EOF;
     // auto-closed by unique_file_ptr
 }

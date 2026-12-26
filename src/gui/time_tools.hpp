@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <ctime>
 #include <array>
@@ -67,5 +68,9 @@ bool update_time();
  * @return string with printed time
  */
 const char *get_time();
+
+/// OneDrop3D : « 14:05 » ou « 02:05 PM », comme strftime("%H:%M" / "%I:%M %p") qui coûtait 4 Ko de mémoire avec son printf de newlib
+/// @return false si le texte ne tient pas
+bool format_hour_minute(char *out, size_t size, const tm &time, bool h24);
 
 } // namespace time_tools

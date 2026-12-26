@@ -155,7 +155,7 @@ namespace {
             n = std::min(n, out.size() - 1);
         }
         const bool h24 = time_tools::get_time_format() == time_tools::TimeFormat::_24h;
-        return strftime(out.data() + n, out.size() - n, h24 ? "%H:%M" : "%I:%M %p", &tm) > 0; // les formats de time_tools.cpp
+        return time_tools::format_hour_minute(out.data() + n, out.size() - n, tm, h24);
     }
 
     /// Prise d'origine ou palpage en cours (« Patientez »). Live Z s'arrête : un micro-pas pendant un contact fausse la mesure

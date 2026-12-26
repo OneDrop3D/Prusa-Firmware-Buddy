@@ -19,7 +19,8 @@ size_t FormatMsgPrintWillEnd::AppendStrftime(char *ptr, size_t maxsize, const tm
     if (hours24) {
         return snprintf(ptr, maxsize, " %02d:%02d", timeptr->tm_hour, timeptr->tm_min);
     } else {
-        return strftime(ptr, maxsize, " %I:%M %p", timeptr);
+        // OneDrop3D : comme strftime(" %I:%M %p"), sans son printf de newlib
+        return snprintf(ptr, maxsize, " %02d:%02d %s", (timeptr->tm_hour + 11) % 12 + 1, timeptr->tm_min, timeptr->tm_hour < 12 ? "AM" : "PM");
     }
 }
 

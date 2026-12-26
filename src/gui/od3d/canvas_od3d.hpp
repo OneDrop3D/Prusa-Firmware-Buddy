@@ -181,6 +181,10 @@ public:
     /// Dessin calculé point par point (bloc « dessin propre » d'une page) : under est le point déjà dans la bande
     using PixelFn = Color (*)(const void *ctx, int x, int y, Color under);
     void pixels(Rect16 r, PixelFn fn, const void *ctx);
+    /// Une image, rangée par rangée : fn écrit les points [x0, x1] de la rangée y dans out, qui a déjà ceux du dessous (bleu, vert,
+    /// rouge). Pour une grande image : pixels() fait un appel de fonction par point
+    using RowFn = void (*)(const void *ctx, uint8_t *out, int x0, int x1, int y);
+    void rows(Rect16 r, RowFn fn, const void *ctx);
 
 private:
     uint8_t *at(int x, int y) const { return px_ + 3 * ((y - band_.Top()) * band_.Width() + (x - band_.Left())); }
@@ -214,8 +218,7 @@ struct Holes {
     HoleFn paint = nullptr;
     void *ctx = nullptr;
 };
-/// Au-delà, un trou est recomposé comme le reste. 12 : la plus grande grille de vignettes (choix du thème, 4 rangées de 3) ;
-/// à 4, les autres se peignaient après le flux et les onglets (T135)
+/// Au-delà, un trou est recomposé comme le reste ; à 4, les autres se peignaient après le flux et les onglets (T135)
 inline constexpr size_t max_holes = 12;
 /// Comme render, sauf sous les trous : rien n'y est envoyé (ni aplat, ni icône d'attente). Le reste part de haut en bas,
 /// un flux par morceau (bandes coupées aux bords des trous, morceaux de gauche à droite) ; holes.paint(ctx, i) peint le

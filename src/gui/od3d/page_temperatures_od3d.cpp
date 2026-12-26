@@ -2,6 +2,7 @@
 #include "page_temperatures_od3d.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace od3d {
 
@@ -9,42 +10,7 @@ namespace {
 
     using M = TemperaturesModel;
 
-    // style-debut: courbe de la dernière minute calculée point par point (trait accent de 2 px, cible en trait plein de
-    // 1 px : plus de pointillés, D1)
-    struct Curve {
-        const int16_t *values;
-        int16_t lo, hi;
-        int target_y; ///< -1 : pas de cible
-        Rect16 r;
-        Color line, target;
-    };
-
-    Color curve_point(const void *ctx, int x, int y, Color under) {
-        const Curve &k = *static_cast<const Curve *>(ctx);
-        constexpr int n = M::samples;
-        const int w = k.r.Width(), h = k.r.Height() - 2;
-        const int lx = x - k.r.Left(), ly = y - k.r.Top();
-        const auto y_of = [&](int16_t v) { return h - (v - k.lo) * h / (k.hi - k.lo); };
-        const auto x_of = [&](int i) { return i * (w - 1) / (n - 1); };
-        // Haut et bas de la courbe dans la colonne lx : les segments qui la couvrent (comme draw_line)
-        int top = h + 2, bottom = -1;
-        const int guess = lx * (n - 1) / (w - 1);
-        for (int i = std::max(1, guess); i <= std::min(n - 1, guess + 2); ++i) {
-            const int xa = x_of(i - 1), xb = x_of(i);
-            if (lx < xa || lx > xb) {
-                continue;
-            }
-            const int ya = y_of(k.values[i - 1]), yb = y_of(k.values[i]);
-            const auto y_at = [&](int px) { return xb == xa ? yb : ya + (yb - ya) * (std::min(px, xb) - xa) / (xb - xa); };
-            top = std::min({ top, y_at(lx), y_at(lx + 1) });
-            bottom = std::max({ bottom, y_at(lx), y_at(lx + 1) });
-        }
-        if (ly >= top && ly <= bottom + 1) {
-            return k.line; // 2 px d'épaisseur
-        }
-        return ly == k.target_y ? k.target : under;
-    }
-
+    // style-debut: courbe de la dernière minute (trait accent de 2 px, cible en trait plein de 1 px : plus de pointillés, D1)
     void curve(ui::Canvas &c, Rect16 r, const M::Heater &h, bool on) {
         if (!c.touches(r)) {
             return;
@@ -63,9 +29,21 @@ namespace {
             lo = mid - 5;
             hi = mid + 5;
         }
-        const int ch = r.Height() - 2;
-        Curve k { h.history.data(), lo, hi, h.target_c > 0 ? ch - (h.target_c - lo) * ch / (hi - lo) : -1, r, on ? style::accent : style::text_faint, style::target };
-        c.pixels(r, curve_point, &k);
+        const int left = r.Left(), top = r.Top(), w = r.Width() - 1, ch = r.Height() - 2;
+        const auto y_of = [&](int16_t v) { return top + ch - (v - lo) * ch / (hi - lo); };
+        if (h.target_c > 0) {
+            c.fill(Rect16(r.Left(), int16_t(y_of(h.target_c)), r.Width(), style::line_w), style::target);
+        }
+        // Par colonne, pas par point : le calcul de chaque point prenait 40 ms par page
+        const Color line = on ? style::accent : style::text_faint;
+        for (int i = 1; i < M::samples; ++i) {
+            const int xa = (i - 1) * w / (M::samples - 1), xb = i * w / (M::samples - 1), ya = y_of(h.history[i - 1]), yb = y_of(h.history[i]);
+            for (int x = xa, from = ya; x <= xb; ++x) {
+                const int to = x < xb ? ya + (yb - ya) * (x + 1 - xa) / (xb - xa) : yb;
+                c.fill(Rect16(int16_t(left + x), int16_t(std::min(from, to)), 1, uint16_t(std::abs(to - from) + 2)), line);
+                from = to;
+            }
+        }
     }
     // style-fin
 

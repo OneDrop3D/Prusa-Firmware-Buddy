@@ -808,6 +808,18 @@ void Canvas::pixels(Rect16 r, PixelFn fn, const void *ctx) {
     wrote(v.Width() * v.Height());
 }
 
+void Canvas::rows(Rect16 r, RowFn fn, const void *ctx) {
+    const Rect16 v = r.Intersection(clip_);
+    if (v.IsEmpty() || !px_) {
+        return;
+    }
+    const auto [left, top, right, bottom] = Edges(v);
+    for (int y = top; y <= bottom; ++y) {
+        fn(ctx, at(left, y), left, right, y);
+    }
+    wrote(v.Width() * v.Height());
+}
+
 // ---- Rendu ----
 
 namespace {

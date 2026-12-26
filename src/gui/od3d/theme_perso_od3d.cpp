@@ -556,10 +556,24 @@ bool read_slot(uint8_t slot, Header &out) {
     char path[96];
     slot_path(slot, path);
     const uint32_t size = file_size(path);
+    if (size < header_size) {
+        return false; // vide : pas cherché une seconde fois pour l'ouvrir
+    }
     File f(path);
     std::array<uint8_t, header_size> h;
     th::External theme;
-    return f && size >= header_size && f.read_at(0, h.data(), h.size()) && parse_header(h, size, out) == Error::ok && make_theme(out, theme) == Error::ok;
+    return f && f.read_at(0, h.data(), h.size()) && parse_header(h, size, out) == Error::ok && make_theme(out, theme) == Error::ok;
+}
+
+uint32_t stored_slots() {
+    static_assert(slots <= 32);
+    uint32_t mask = 0;
+    for (uint8_t s = 0; s < slots; ++s) {
+        char path[96];
+        slot_path(s, path);
+        mask |= uint32_t(file_size(path) != 0) << s;
+    }
+    return mask;
 }
 
 std::optional<uint8_t> find(uint32_t id) {

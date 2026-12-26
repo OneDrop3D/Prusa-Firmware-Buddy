@@ -24,7 +24,7 @@ void draw_objects(ui::Canvas &c, const ObjectsModel &m) {
     using M = ObjectsModel;
     c.background(ui::Ground::page);
     const Rect16 map = objects::map(m.bed_x, m.bed_y);
-    ui::body(c, map, ui::skin(ui::Look::well, {}, c.ground())); // sous le plan : il est peint après le flux
+    ui::body(c, map, ui::skin(ui::Look::well, {}, c.ground())); // sous le plan, qui se peint dans son trou du flux
 
     // L'objet choisi : son nom (gras s'il tient) ; sous un trait, les couleurs du plan, la sienne en clair ; en bas, comment en
     // choisir un autre

@@ -148,8 +148,8 @@ private:
 /// puis n + 1 positions u32 (une vignette va de la sienne à la suivante ; vide : pas de vignette, Classique)
 inline constexpr uint16_t tile_w = 220, tile_h = 94;
 
-/// Une vignette, lue d'un bloc le temps de son dessin (le fichier reste ouvert jusqu'à release() : une page de tuiles
-/// l'ouvre une fois). Sans fichier ni place au tas : !ok(), l'appelant montre les couleurs du thème.
+/// Une vignette, lue au fil de son dessin : 2,7 Ko du tas au lieu de ses 6 à 20 Ko (le fichier reste ouvert jusqu'à release() : une
+/// page de tuiles l'ouvre une fois). Sans fichier ni place au tas : !ok(), l'appelant montre les couleurs du thème.
 class Tile {
 public:
     explicit Tile(Id id);
@@ -162,17 +162,45 @@ public:
     bool ok() const {
         return block != nullptr;
     }
+    /// Elle est là, et le point (x, y) est dedans
+    bool has(int x, int y) const {
+        return block && x >= 0 && x < tile_w && y >= 0 && y < tile_h;
+    }
 
-    /// Pixel (x < tile_w, y < tile_h) ; une ligne décodée à la fois : aller de haut en bas
-    Color at(int x, int y);
+    /// La ligne y, qu'elle a (has) : la couleur de chaque point, en indice de palette() ; une ligne décodée à la fois : aller de haut
+    /// en bas
+    const uint8_t *row(int y) {
+        if (block->line_y != y) {
+            read_line(y);
+        }
+        return block->line.data();
+    }
+    /// Ses couleurs : rouge, vert, bleu
+    const uint8_t *palette() const {
+        return block->rgb.data();
+    }
+    /// Le point (x, y), qu'elle a
+    Color at(int x, int y) {
+        const uint8_t *const c = palette() + 3 * row(y)[x];
+        return Color::from_rgb(c[0], c[1], c[2]);
+    }
 
 private:
-    void load(int fd, uint32_t from, uint32_t to);
-    uint8_t *block = nullptr;
-    uint32_t size = 0;
-    uint16_t colors = 0;
-    int16_t line_y = -1;
-    std::array<uint8_t, tile_w> line;
+    struct Block {
+        uint32_t data; ///< début des lignes codées dans le fichier
+        uint32_t from = 0, to = 0; ///< octets des lignes codées présents dans window
+        uint16_t colors;
+        int16_t line_y = -1;
+        std::array<uint32_t, tile_h + 1> rows; ///< début de chaque ligne codée, puis leur taille totale
+        std::array<uint8_t, 3 * 256> rgb;
+        std::array<uint8_t, tile_w> line; ///< indices de la ligne line_y
+        std::array<uint8_t, 1280> window; ///< un ou deux blocs de 512 octets, après la fin de la ligne d'avant
+    };
+    void load(int file, uint32_t from, uint32_t to);
+    void read_line(int y);
+    Block *block = nullptr;
+    int fd = -1;
+    int own_fd = -1; ///< le fichier d'un thème personnel, refermé avec elle
 };
 
 #ifdef UNITTESTS

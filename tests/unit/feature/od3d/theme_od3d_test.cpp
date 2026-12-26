@@ -500,6 +500,20 @@ TEST_CASE("od3d theme: vignettes du choix du thème, un seul fichier", "[od3d][t
         CHECK(tile.at(0, 0) == pal[test_index(0, 0)]);
         CHECK(tile.at(219, 5) == pal[test_index(219, 5)]);
         CHECK(tile.at(3, 93) == pal[test_index(3, 93)]);
+        // Lue au fil du dessin : de haut en bas, une ligne sur deux, de bas en haut, avec une voisine ouverte dans le même fichier
+        theme::Tile other(theme::Id::legend);
+        int wrong = 0;
+        for (int pass = 0; pass < 3; ++pass) {
+            for (int k = 0; k < theme::tile_h; k += pass == 1 ? 2 : 1) {
+                const int y = pass == 2 ? theme::tile_h - 1 - k : k;
+                for (int x = 0; x < theme::tile_w; ++x) {
+                    wrong += tile.at(x, y) != pal[test_index(x, y)];
+                    wrong += other.at(x, theme::tile_h - 1 - y) != pal[test_index(x, theme::tile_h - 1 - y)];
+                }
+            }
+        }
+        CHECK(wrong == 0);
+        CHECK_FALSE((tile.has(-1, 0) || tile.has(theme::tile_w, 0) || tile.has(0, theme::tile_h)));
     }
     CHECK_FALSE(theme::Tile(theme::Id::classic).ok()); // pas de vignette : les couleurs du thème
     CHECK_FALSE(theme::Tile(theme::Id::ferrari).ok());

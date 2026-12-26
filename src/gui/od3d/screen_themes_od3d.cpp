@@ -7,7 +7,6 @@
 #include "menu_od3d.hpp"
 #include "screen_files_od3d.hpp"
 #include "spool_draw.hpp" // coins lissés
-#include "thumbnail_od3d.hpp"
 #include "why_od3d.hpp"
 
 #include <ScreenHandler.hpp>
@@ -121,11 +120,26 @@ namespace {
     };
     Chosen chosen;
 
+    /// Un bit par emplacement pris, cherchés au démarrage puis quand un thème est rangé ou retiré : chercher 32 fichiers absents prend
+    /// 10 ms, et chaque ouverture le faisait deux fois
+    uint32_t taken_slots() {
+        static uint32_t seen = UINT32_MAX, taken = 0;
+        if (const uint32_t now = tp::changes; now != seen) {
+            seen = now;
+            taken = tp::stored_slots();
+        }
+        return taken;
+    }
+
+    bool stored_theme(uint8_t slot, tp::Header &h) {
+        return taken_slots() >> slot & 1 && tp::read_slot(slot, h);
+    }
+
     void scan_perso_categories() {
         perso_categories = {};
         tp::Header h;
         for (uint8_t s = 0; s < tp::slots; ++s) {
-            if (tp::read_slot(s, h)) {
+            if (stored_theme(s, h)) {
                 perso_categories.add(h.category);
             }
         }
@@ -184,7 +198,7 @@ namespace {
         }
         tp::Header h;
         for (uint8_t s = 0; s < tp::slots; ++s) {
-            if (!tp::read_slot(s, h)) {
+            if (!stored_theme(s, h)) {
                 continue;
             }
             const size_t i = perso_categories.tile_of(h.category.data());
@@ -284,7 +298,7 @@ namespace {
         const size_t mine = perso_categories.tile_of(chosen.name.data());
         tp::Header h;
         for (uint8_t s = 0; s < tp::slots && p.n < p.tiles.size(); ++s) {
-            if (tp::read_slot(s, h) && perso_categories.tile_of(h.category.data()) == mine) {
+            if (stored_theme(s, h) && perso_categories.tile_of(h.category.data()) == mine) {
                 p.tiles[p.n++] = info_of(s, h);
             }
         }
@@ -447,6 +461,7 @@ bool apply_perso_theme(uint8_t slot) {
 }
 
 void apply_stored_theme() {
+    (void)taken_slots(); // au démarrage, pas à la première ouverture du choix
     if (const auto slot = current_slot()) {
         if (put_perso(*slot)) {
             return;
@@ -473,72 +488,134 @@ void follow_theme_changes() {
     }
 }
 
-// ---- Vignette ----
+// ---- Vignettes ----
 
-ThemeThumb::ThemeThumb(ui::PageScreen *screen, Rect16 rect, const ThemeTileInfo &info, bool checks, const ui::Zone &zone)
-    : ui::Direct(screen, rect)
-    , info(info)
-    , checks(checks)
-    , zone(zone) {}
-
-void ThemeThumb::unconditionalDraw() {
-    // style-debut: vignette d'un thème (fenêtre directe) : lue d'un bloc dans la flash externe, réduite pour couvrir sa case
-    const Rect16 r = GetRect();
-    char path[96] = "";
-    if (info.kind == Kind::perso) {
-        tp::slot_path(info.slot, path);
+theme::Tile &ThemeTiles::of(uint8_t i, const ThemeTileInfo &info) {
+    const size_t k = i % tiles.size();
+    if (!tiles[k] || which[k] != i) {
+        which[k] = i;
+        if (info.kind == Kind::perso) {
+            char path[96];
+            tp::slot_path(info.slot, path);
+            tiles[k].emplace(path, info.tile_at, info.tile_size);
+        } else {
+            tiles[k].emplace(info.kind == Kind::builtin ? info.id : theme::Id::classic);
+        }
     }
-    theme::Tile tile = info.kind == Kind::perso ? theme::Tile(path, info.tile_at, info.tile_size) : theme::Tile(info.kind == Kind::builtin ? info.id : theme::Id::classic);
-    const int center = info.kind == Kind::builtin ? theme::get(info.id).center : theme_tile_w / 2;
-    const bool check = checks && info.current;
-    const Rect16 badge = themes_check(r);
-    // Coins arrondis comme le puits que la page peint dessous (radius_small), lissés sur la tuile telle qu'elle est peinte
-    const Color tile_fill = ui::skin(info.current ? ui::Look::selected : ui::Look::card, { .focused = zone.IsFocused() }, ui::Ground::page).fill;
-    constexpr int rad = style::radius_small;
-    const int w = r.Width(), h = r.Height();
-    draw_pixels(r, [&](int x, int y) {
-        const int ax = r.Left() + x, ay = r.Top() + y;
-        const ThemesSource s = themes_source(r, ax, ay, center);
-        Color image = tile.ok() && s.x >= 0 ? tile.at(s.x, s.y) : themes_mock(r, ax, ay, info.screen, info.surface, info.accent);
-        const int cx = x < rad ? x : (x >= w - rad ? w - 1 - x : -1);
-        const int cy = y < rad ? y : (y >= h - rad ? h - 1 - y : -1);
-        if (cx >= 0 && cy >= 0) {
-            image = spool::mix_quarters(image, tile_fill, spool::corner_beyond_quarters(cx, cy, rad));
-        }
-        if (!check || ax < badge.Left() || ax > badge.Right() || ay < badge.Top() || ay > badge.Bottom()) {
-            return image;
-        }
-        // La pastille de l'accent, lissée sur 4 sous-points (en quarts de point, depuis son centre)
-        int cover = 0;
-        for (int k = 0; k < 4; ++k) {
-            const int dx = 4 * (ax - badge.Left()) + 1 + 2 * (k & 1) - 2 * badge.Width();
-            const int dy = 4 * (ay - badge.Top()) + 1 + 2 * (k >> 1) - 2 * badge.Height();
-            cover += dx * dx + dy * dy <= (2 * badge.Width() + 3) * (2 * badge.Width() + 3); // un peu plus large que le disque : les coins de la coche (16 px) y tiennent
-        }
-        return Color::mix(image, style::accent, uint8_t(cover * 255 / 4));
-    });
-    if (check) {
-        draw_icon(point_i16_t { int16_t(badge.Left() + style::ring), int16_t(badge.Top() + style::ring) }, img::ok_16x16, style::accent,
-            ropfn { .swap_bw = style::on_accent != style::text_strong ? has_swapped_bw::yes : has_swapped_bw::no });
-    }
-    covered = true;
-    // style-fin
+    return *tiles[k];
 }
+
+ThemesView::ThemesView(const ThemeTilePlan &plan, const ThemesModel &model, bool checks)
+    : plan(plan)
+    , model(model)
+    , checks(checks) {
+    for (uint8_t i = 0; i < model.count; ++i) {
+        if (model.tiles[i].kind != ThemesModel::Tile::Kind::tool) {
+            previews[i] = themes_preview(themes_tile(i, model.count), model.word_w);
+        }
+    }
+}
+
+namespace {
+    /// Ce qu'une vignette montre
+    struct ThumbModel {
+        Rect16 r;
+        const ThemeTileInfo &info;
+        ThemeTiles *tiles;
+        uint8_t i; ///< sa tuile
+        ThemesCrop crop;
+        Color around; ///< la tuile telle qu'elle est peinte autour de ses coins
+        bool check;
+    };
+
+    void draw_theme_thumb(ui::Canvas &c, const ThumbModel &model) {
+        // style-debut: vignette d'un thème : lue au fil du dessin dans la flash externe, réduite pour couvrir sa case
+        const Rect16 r = model.r;
+        const ThemesMock mock(r);
+        c.fill(r, model.info.screen);
+        c.fill(mock.card, model.info.surface);
+        c.fill(mock.bar, model.info.accent);
+        if (model.tiles) {
+            c.rows(
+                r, [](const void *ctx, uint8_t *out, int x0, int x1, int y) {
+                    const ThumbModel &m = *static_cast<const ThumbModel *>(ctx);
+                    theme::Tile &tile = m.tiles->of(m.i, m.info); // ici seulement : pas pour un repérage, qui regarde des lignes d'avance
+                    const ThemesCrop crop = m.crop; // une copie : relue à chaque point sinon
+                    const int left = m.r.Left(), sy = crop.y(y - m.r.Top());
+                    if (!tile.has(0, sy)) {
+                        return;
+                    }
+                    const uint8_t *const index = tile.row(sy), *const palette = tile.palette();
+                    uint8_t *p = out;
+                    for (int x = x0 - left; x <= x1 - left; ++x, p += 3) {
+                        if (const int sx = crop.x(x); sx >= 0 && sx < theme_tile_w) {
+                            const uint8_t *const rgb = palette + 3 * index[sx];
+                            p[0] = rgb[2];
+                            p[1] = rgb[1];
+                            p[2] = rgb[0];
+                        }
+                    }
+                    theme::finish(out, Rect16(int16_t(x0), int16_t(y), uint16_t(x1 - x0 + 1), 1)); // un point tombé sur une couleur clé : ce qu'elle montre là
+                },
+                &model);
+        }
+        // Coins arrondis comme le puits que la page peint dessous, lissés sur la tuile
+        constexpr int rad = style::radius_small;
+        for (int k = 0; k < 4; ++k) {
+            const Rect16 corner(int16_t(r.Left() + (k & 1 ? r.Width() - rad : 0)), int16_t(r.Top() + (k & 2 ? r.Height() - rad : 0)), rad, rad);
+            c.pixels(
+                corner, [](const void *ctx, int x, int y, Color under) {
+                    const ThumbModel &m = *static_cast<const ThumbModel *>(ctx);
+                    const int lx = x - m.r.Left(), ly = y - m.r.Top();
+                    return spool::mix_quarters(under, m.around, spool::corner_beyond_quarters(lx < rad ? lx : m.r.Width() - 1 - lx, ly < rad ? ly : m.r.Height() - 1 - ly, rad));
+                },
+                &model);
+        }
+        if (model.check) { // la pastille de l'accent, lissée sur 4 sous-points (en quarts de point, depuis son centre)
+            const Rect16 badge = themes_check(r);
+            c.pixels(
+                badge, [](const void *ctx, int x, int y, Color under) {
+                    const Rect16 &b = *static_cast<const Rect16 *>(ctx);
+                    int cover = 0;
+                    for (int k = 0; k < 4; ++k) {
+                        const int dx = 4 * (x - b.Left()) + 1 + 2 * (k & 1) - 2 * b.Width();
+                        const int dy = 4 * (y - b.Top()) + 1 + 2 * (k >> 1) - 2 * b.Height();
+                        cover += dx * dx + dy * dy <= (2 * b.Width() + 3) * (2 * b.Width() + 3); // un peu plus large que le disque : les coins de la coche (16 px) y tiennent
+                    }
+                    return Color::mix(under, style::accent, uint8_t(cover * 255 / 4));
+                },
+                &badge);
+            c.icon(point_i16_t { int16_t(badge.Left() + style::ring), int16_t(badge.Top() + style::ring) }, img::ok_16x16,
+                style::on_accent == style::text_strong ? ui::IconLook::plain : ui::IconLook::black);
+        }
+        // style-fin
+    }
+
+    void draw_theme_page(ui::Canvas &c, const void *view) {
+        const ThemesView &v = *static_cast<const ThemesView *>(view);
+        draw_themes(c, v.model);
+        for (uint8_t i = 0; i < v.model.count; ++i) {
+            if (!c.touches(v.previews[i])) {
+                continue;
+            }
+            const ThemeTileInfo &info = v.plan.tiles[i];
+            const ThemesModel::Tile &t = v.model.tiles[i];
+            const ui::Skin skin = ui::skin(t.current ? ui::Look::selected : ui::Look::card, ui::state(v.model.chrome.focus, i, !t.off), c.ground());
+            draw_theme_thumb(c, { v.previews[i], info, v.tiles, i, ThemesCrop(v.previews[i], info.kind == Kind::builtin ? theme::get(info.id).center : theme_tile_w / 2), skin.fill, v.checks && info.current });
+        }
+    }
+} // namespace
 
 // ---- Écrans ----
 
 namespace {
-    /// Cibles et vignettes au-delà des tuiles de la page : cachées ; un outil n'a pas de vignette. La tuile du thème en
-    /// place (ou de sa catégorie) en premier sous la molette
-    template <class Zones, class Thumbs>
-    void show_tiles(const ThemesModel &model, Zones &zones, Thumbs &thumbs) {
+    /// Cibles au-delà des tuiles de la page : cachées. La tuile du thème en place (ou de sa catégorie) en premier sous la molette
+    template <class Zones>
+    void show_tiles(const ThemesModel &model, Zones &zones) {
         size_t focus = 0;
         for (size_t i = 0; i < ThemesModel::max_tiles; ++i) {
             if (i >= model.count) {
                 zones[i].Hide();
-            }
-            if (i >= model.count || model.tiles[i].kind == ThemesModel::Tile::Kind::tool) {
-                thumbs[i].Hide();
             }
             focus = i < model.count && model.tiles[i].current && !model.tiles[focus].current ? i : focus;
         }
@@ -565,15 +642,15 @@ ScreenThemeCategories::ScreenThemeCategories()
 
 template <size_t... I>
 ScreenThemeCategories::ScreenThemeCategories(std::index_sequence<I...>)
-    : ui::PageScreen(true, ui::paint<ThemesModel, draw_themes>, &model, &model.chrome, style::page_area)
+    : ui::PageScreen(true, draw_theme_page, &view, &model.chrome, style::page_area)
     , changes(tp::changes)
     , plan(plan_categories())
     , model(model_of(plan, false))
+    , view(plan, model, false)
     , header(this, _("Theme"), true)
     , zones { ui::Zone(this, themes_tile(I, model.count), I)... }
-    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_w), plan.tiles[I], false, zones[I])... }
     , tabs(this, section_tab()) {
-    show_tiles(model, zones, thumbs);
+    show_tiles(model, zones);
     lock_import(model, plan, zones);
 }
 
@@ -582,16 +659,30 @@ ScreenThemeList::ScreenThemeList()
 
 template <size_t... I>
 ScreenThemeList::ScreenThemeList(std::index_sequence<I...>)
-    : ui::PageScreen(true, ui::paint<ThemesModel, draw_themes>, &model, &model.chrome, style::page_area)
+    : ui::PageScreen(true, draw_theme_page, &view, &model.chrome, style::page_area)
     , changes(tp::changes)
     , plan(plan_list())
     , model(model_of(plan, true))
+    , view(plan, model, true)
     , header(this, chosen.kind == Kind::import ? _("Import from USB") : chosen.kind == Kind::builtin ? _(categories[size_t(chosen.category)].name) : chosen.name[0] ? string_view_utf8::MakeRAM(chosen.name.data()) : _("My themes"), true)
     , zones { ui::Zone(this, themes_tile(I, model.count), I)... }
-    , thumbs { ThemeThumb(this, themes_preview(themes_tile(I, model.count), model.word_w), plan.tiles[I], true, zones[I])... }
     , tabs(this, section_tab()) {
-    show_tiles(model, zones, thumbs);
+    show_tiles(model, zones);
     lock_import(model, plan, zones);
+}
+
+void ScreenThemeCategories::draw() {
+    ThemeTiles tiles;
+    view.tiles = &tiles;
+    ui::PageScreen::draw();
+    view.tiles = nullptr;
+}
+
+void ScreenThemeList::draw() {
+    ThemeTiles tiles;
+    view.tiles = &tiles;
+    ui::PageScreen::draw();
+    view.tiles = nullptr;
 }
 
 void ScreenThemeCategories::windowEvent(window_t *sender, GUI_event_t event, void *param) {

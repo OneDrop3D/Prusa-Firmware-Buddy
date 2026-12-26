@@ -6,6 +6,7 @@
 #include <img_resources.hpp>
 #include "timing.h"
 #include <bsod/bsod.h>
+#include <gui/od3d/widgets_od3d.hpp> // OneDrop3D
 
 using namespace dialog_text_input;
 
@@ -62,7 +63,8 @@ constexpr EnumArray<SpecialButton, std::variant<const char *, const img::Resourc
 } // namespace
 
 DialogTextInput::DialogTextInput(const string_view_utf8 &prompt, std::span<char> buffer)
-    : buffer_(buffer) {
+    : IDialog(od3d::Header::below(GuiDefaults::RectScreenNoHeader)) // OneDrop3D : sous l'en-tête, haut ou compact
+    , buffer_(buffer) {
     ui.txt_prompt.SetText(prompt);
     setup_ui();
     set_keyboard_layout(layout_text_lowercase);
@@ -123,7 +125,7 @@ void DialogTextInput::setup_ui() {
         constexpr uint16_t h = 24;
 
         auto &wnd = ui.txt_prompt;
-        wnd.SetRect(Rect16::fromLTRB(buttons_rect.Left() + button_padding, y, buttons_rect.Right() - button_padding, y + h));
+        wnd.SetRect(Rect16::fromLTRB(buttons_rect.Left() + button_padding, y, buttons_rect.Right() - 18, y + h)); // OneDrop3D : au bord de ce qu'on tape, dessous
         wnd.SetTextColor(COLOR_WHITE);
         wnd.set_font(prompt_font);
         wnd.SetAlignment(Align_t::Right());

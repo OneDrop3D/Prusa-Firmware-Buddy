@@ -54,6 +54,7 @@ struct ConfirmModel {
     style::Tone tone = style::Tone::neutral; ///< danger : « Oui » en rouge ; neutral : « Oui » est l'action principale
     std::array<ui::Text, 3> buttons { ui::tr(N_("Yes")), ui::tr(N_("No")) }; ///< leurs mots ; le 1er agit
     uint8_t count = 2;
+    uint8_t primary = 0; ///< le bouton en couleur ; un message : celui que Prusa propose d'abord
     bool message = false; ///< un message : son 1er bouton n'est jamais rouge
     bool must_answer() const { return message && count > 1; } ///< comme chez Prusa : seul un bouton la ferme
     uint8_t focus = ui::no_focus; ///< le bouton de la molette

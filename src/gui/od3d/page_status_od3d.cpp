@@ -55,7 +55,7 @@ void draw_confirm(ui::Canvas &c, const ConfirmModel &m) {
     const ui::Look first = m.count == 1 || m.tone == style::Tone::neutral ? ui::Look::primary : m.tone == style::Tone::danger && !m.message ? ui::Look::danger
                                                                                                                                              : ui::Look::raised;
     for (uint8_t i = 0; i < m.count; ++i) {
-        ui::button(c, status_sheet_button(i, m.count), { .label = m.buttons[i], .look = i ? ui::Look::outline : first }, ui::state(m.focus, i));
+        ui::button(c, status_sheet_button(i, m.count), { .label = m.buttons[i], .look = i == m.primary ? first : ui::Look::outline }, ui::state(m.focus, i));
     }
 }
 

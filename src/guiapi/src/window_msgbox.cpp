@@ -10,6 +10,7 @@
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
     #include <gui/od3d/confirm_od3d.hpp>
+    #include <gui/od3d/widgets_od3d.hpp>
 #endif
 
 /*****************************************************************************/
@@ -338,6 +339,8 @@ Response MsgBoxBuilder::exec() const {
     if (const auto response = od3d::message(*this)) { // OneDrop3D : dans une de nos feuilles
         return *response;
     }
+    // OneDrop3D : sous l'en-tête de l'écran, haut ou compact (une bande de la page restait entre les deux)
+    const Rect16 rect = this->rect == GuiDefaults::DialogFrameRect ? od3d::Header::below(GuiDefaults::RectScreenNoHeader) : this->rect;
 #endif
     const MsgBoxImplicitConfig &implicit_config = msb_box_implicit_configs[static_cast<size_t>(type)];
     const img::Resource *used_icon = icon ?: implicit_config.icon;

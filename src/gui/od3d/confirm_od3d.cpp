@@ -141,7 +141,8 @@ std::optional<Response> message(const MsgBoxBuilder &box) {
         model.buttons[i] = ui::raw(labels[i].data());
     }
     // Un seul bouton : comme nos feuilles, elle s'efface aussi quand une machine de Prusa ouvre son écran
-    const int8_t answer = ask(model, std::min<uint8_t>(uint8_t(box.default_button), n - 1), n > 1 || box.loop_callback ? &box.loop_callback : nullptr);
+    model.primary = std::min<uint8_t>(uint8_t(box.default_button), n - 1);
+    const int8_t answer = ask(model, model.primary, n > 1 || box.loop_callback ? &box.loop_callback : nullptr);
     return answer >= 0 ? box.responses[answer] : n == 1 && !box.loop_callback ? box.responses[0] : Response::_none;
 }
 

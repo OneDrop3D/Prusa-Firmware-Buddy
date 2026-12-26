@@ -21,9 +21,9 @@
 
 namespace od3d {
 
-/// Plan du plateau (fenêtre directe, peinte après le flux de la page sur son puits), point par point d'une passe (rien
-/// ne clignote quand l'objet en cours change) ; le numéro des objets assez grands par-dessus
-class ObjectMap : public window_t {
+/// Plan du plateau (fenêtre directe, dans un trou du flux de la page), d'une passe (rien ne clignote quand l'objet en cours
+/// change) ; le numéro des objets assez grands par-dessus
+class ObjectMap final : public ui::Direct {
 public:
     struct Item {
         object_map::Px rect; ///< sur le plan ; w == 0 : pas de place connue
@@ -37,7 +37,7 @@ public:
         bool operator==(const View &) const = default;
     };
 
-    explicit ObjectMap(window_t *parent);
+    explicit ObjectMap(ui::PageScreen *screen);
 
     /// Ce qu'il faut dessiner ; ne redessine que si ça change
     void set(const View &view);
@@ -47,6 +47,7 @@ public:
 
 protected:
     void unconditionalDraw() override;
+    bool ready() override { return true; } ///< elle couvre toujours tout son rectangle
 
 private:
     View view;

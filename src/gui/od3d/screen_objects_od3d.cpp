@@ -4,8 +4,6 @@
 
 #include "menu_od3d.hpp" // section_tab
 
-#include "spool_draw.hpp"
-#include "thumbnail_od3d.hpp" // draw_pixels
 
 #include <algorithm>
 #include <common/marlin_vars.hpp>
@@ -39,6 +37,7 @@ namespace {
     constexpr int plan_h = map_rect.Height() - 2 * pad;
     constexpr int min_side = 10; ///< un petit objet se voit et se touche
     constexpr int reach = 12; ///< un toucher à côté d'un objet le choisit encore
+    constexpr Rect16 plan(map_rect.Left() + pad, map_rect.Top() + pad, plan_w, plan_h);
     // style-fin
     static_assert(map_rect.Height() <= style::page.Height() && map_rect.Width() > 0);
 
@@ -46,24 +45,6 @@ namespace {
     const Color &map_back = style::thumb_back; ///< comme la carte de Déplacer les axes
     const Color &map_grid = style::grid;
     constexpr Color selected_ring = style::text_strong;
-
-    /// Grille tous les 50 mm en X et 55 mm en Y, comme la carte de Déplacer les axes
-    constexpr bool grid_x(int px) {
-        for (int mm = 50; mm < bed_x; mm += 50) {
-            if (px == int(mm * plan_w / bed_x + 0.5f)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    constexpr bool grid_y(int py) {
-        for (int mm = 55; mm < bed_y; mm += 55) {
-            if (py == plan_h - int(mm * plan_h / bed_y + 0.5f)) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     /// Les deux diagonales d'un objet, 2 px
     constexpr bool crossed(const om::Px &o, int px, int py) {
@@ -130,8 +111,8 @@ namespace {
 
 // ---- Plan ----
 
-ObjectMap::ObjectMap(window_t *parent)
-    : window_t(parent, map_rect) {}
+ObjectMap::ObjectMap(ui::PageScreen *screen)
+    : ui::Direct(screen, map_rect) {}
 
 void ObjectMap::set(const View &v) {
     if (v == view) {
@@ -149,80 +130,69 @@ int ObjectMap::hit(point_ui16_t p) const {
     return om::hit(std::span<const om::Px>(rects.data(), view.count), p.x - map_rect.Left() - pad, p.y - map_rect.Top() - pad, reach);
 }
 
-void ObjectMap::unconditionalDraw() {
-    // style-debut: plan du plateau, fenêtre directe peinte point par point sur le puits de la page
-    const int w = map_rect.Width(), h = map_rect.Height();
-    constexpr int r = style::radius;
-    int row = -1;
-    uint32_t row_objects = 0; ///< objets coupés par la ligne en cours : seuls ceux-là sont regardés à chaque pixel
-    draw_pixels(map_rect, [&](int x, int y) {
-        const int px = x - pad, py = y - pad;
-        if (y != row) {
-            row = y;
-            row_objects = 0;
-            for (size_t i = 0; i < view.count; ++i) {
-                const om::Px &o = view.items[i].rect;
-                if (o.w > 0 && py >= o.y && py < o.y + o.h) {
-                    row_objects |= 1u << i;
+namespace {
+    /// Le plateau, sa grille, les objets et leurs numéros
+    void draw_plan(ui::Canvas &c, const ObjectMap::View &v) {
+        using Item = ObjectMap::Item;
+        // style-debut: plan du plateau, à l'échelle, dans une fenêtre directe
+        const auto shown = [](const om::Px &o) { return Rect16(int16_t(plan.Left() + o.x), int16_t(plan.Top() + o.y), uint16_t(o.w), uint16_t(o.h)); };
+        c.background(ui::Ground::page);
+        c.round(map_rect, style::radius, map_back);
+        // Grille tous les 50 mm en X et 55 mm en Y, comme la carte de Déplacer les axes
+        for (int mm = 50; mm < bed_x; mm += 50) {
+            c.fill(Rect16(int16_t(plan.Left() + int(mm * plan_w / bed_x + 0.5f)), plan.Top(), 1, plan_h), map_grid);
+        }
+        for (int mm = 55; mm < bed_y; mm += 55) {
+            c.fill(Rect16(plan.Left(), int16_t(plan.Top() + plan_h - int(mm * plan_h / bed_y + 0.5f)), plan_w, 1), map_grid);
+        }
+        // Les objets qui se recouvrent : l'annulé sur celui à imprimer, celui en cours dessus, le choisi tout dessus ; sinon le premier
+        for (int layer = 0; layer < 8; ++layer) {
+            for (int i = v.count; i-- > 0;) {
+                const Item &it = v.items[i];
+                const bool chosen = i == v.selected;
+                const Rect16 r = shown(it.rect);
+                if (int(it.state) + (chosen ? 4 : 0) != layer || !c.touches(r)) {
+                    continue;
+                }
+                c.fill(r, object_fill(it.state));
+                if (it.state == ObjectState::canceled) { // son brun sombre se perd sur le plan : un contour et une croix (comme la légende)
+                    c.border(r, 0, style::danger, 1);
+                    c.pixels(
+                        r, [](const void *o, int x, int y, Color under) { return crossed(*static_cast<const om::Px *>(o), x - plan.Left(), y - plan.Top()) ? style::danger : under; }, &it.rect);
+                }
+                if (chosen) {
+                    c.border(r, 0, selected_ring, 2);
                 }
             }
         }
-        Color c = map_back;
-        if (px >= 0 && px < plan_w && py >= 0 && py < plan_h && (grid_x(px) || grid_y(py))) {
-            c = map_grid;
-        }
-        // Les objets qui se recouvrent : l'annulé sur celui à imprimer, celui en cours dessus, le choisi tout dessus
-        int top = -1;
-        for (uint32_t m = row_objects; m; m &= m - 1) {
-            const int i = __builtin_ctz(m);
-            const Item &it = view.items[i];
-            if (px < it.rect.x || px >= it.rect.x + it.rect.w) {
+        // Numéros : seulement s'ils tiennent dans l'objet sans toucher un autre objet
+        for (size_t i = 0; i < v.count; ++i) {
+            const Item &it = v.items[i];
+            if (!c.touches(shown(it.rect))) {
                 continue;
             }
-            const bool chosen = i == view.selected;
-            if (const int layer = int(it.state) + (chosen ? 4 : 0); layer > top) {
-                top = layer;
-                const int edge = std::min({ px - it.rect.x, it.rect.x + it.rect.w - 1 - px, py - it.rect.y, it.rect.y + it.rect.h - 1 - py });
-                // L'annulé : son brun sombre se perd sur le plan ; un contour et une croix le montrent (comme la légende)
-                c = chosen && edge < 2 ? selected_ring : it.state == ObjectState::canceled && (edge < 1 || crossed(it.rect, px, py)) ? style::danger : object_fill(it.state);
+            char number[12];
+            snprintf(number, sizeof(number), "%d", int(i + 1));
+            const int16_t tw = int16_t(text::width(number)), th = style::line_h(style::font_body);
+            if (it.rect.w < tw + 6 || it.rect.h < th + 4) {
+                continue;
+            }
+            const om::Px label { int16_t(it.rect.x + (it.rect.w - tw) / 2), int16_t(it.rect.y + (it.rect.h - th) / 2), tw, th };
+            const bool alone = std::none_of(v.items.begin(), v.items.begin() + v.count, [&](const Item &o) {
+                return &o != &it && o.rect.w > 0 && o.rect.x < label.x + label.w && label.x < o.rect.x + o.rect.w && o.rect.y < label.y + label.h && label.y < o.rect.y + o.rect.h;
+            });
+            if (alone) {
+                c.fill(shown(label), object_fill(it.state));
+                c.text(shown(label), ui::raw(number), style::font_body, it.state == ObjectState::printing ? style::on_accent : style::text_strong);
             }
         }
-        // Coins arrondis, lissés sur le fond de l'écran
-        const int cx = x < r ? x : (x >= w - r ? w - 1 - x : -1);
-        const int cy = y < r ? y : (y >= h - r ? h - 1 - y : -1);
-        if (cx >= 0 && cy >= 0) {
-            c = spool::mix_quarters(c, style::screen, spool::corner_beyond_quarters(cx, cy, r));
-        }
-        return c;
-    });
-
-    // Numéros : seulement s'ils tiennent dans l'objet sans toucher un autre objet
-    for (size_t i = 0; i < view.count; ++i) {
-        const Item &it = view.items[i];
-        char number[12];
-        snprintf(number, sizeof(number), "%d", int(i + 1));
-        const int16_t tw = int16_t(text::width(number)), th = style::line_h(style::font_body);
-        if (it.rect.w < tw + 6 || it.rect.h < th + 4) {
-            continue;
-        }
-        const om::Px label { int16_t(it.rect.x + (it.rect.w - tw) / 2), int16_t(it.rect.y + (it.rect.h - th) / 2), tw, th };
-        const bool alone = std::none_of(view.items.begin(), view.items.begin() + view.count, [&](const Item &o) {
-            return &o != &it && o.rect.w > 0 && o.rect.x < label.x + label.w && label.x < o.rect.x + o.rect.w && o.rect.y < label.y + label.h && label.y < o.rect.y + o.rect.h;
-        });
-        if (alone) {
-            struct Number {
-                Rect16 rect;
-                const char *chars;
-                Color fg, bg;
-            } const model { Rect16(map_rect.Left() + pad + label.x, map_rect.Top() + pad + label.y, label.w, label.h), number, it.state == ObjectState::printing ? style::on_accent : style::text_strong, object_fill(it.state) };
-            ui::render(model.rect, [](ui::Canvas &c, const void *m) {
-                const Number &k = *static_cast<const Number *>(m);
-                c.fill(k.rect, k.bg);
-                c.text(k.rect, ui::raw(k.chars), style::font_body, k.fg);
-            }, &model, ui::screen_sink);
-        }
+        // style-fin
     }
-    // style-fin
+} // namespace
+
+void ObjectMap::unconditionalDraw() {
+    ui::render(map_rect, ui::paint<View, draw_plan>, &view, ui::screen_sink);
+    covered = true;
 }
 
 // ---- Écran ----

@@ -236,9 +236,11 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m) {
             line = layout::after(line, style::pad_s, style::gap_s);
         }
         ui::label(c, line, m.values[0].label, style::font_body, s.fg_soft);
-        for (uint8_t i = 1; i < m.values.size(); ++i) { // jamais éteintes : sans mesure, celles de Prusa servent
+        for (uint8_t i = 1; i < m.values.size(); ++i) { // sans mesure, celles de Prusa : estompées, mais lisibles
             const Rect16 row = layout::row(layout::below(all, jump.Height(), 0), 2, uint8_t(i - 1), 0);
-            ui::value_lines(c, row, m.values[i], s, true);
+            ui::ValueSpec value = m.values[i];
+            value.absent = !m.measured;
+            ui::value_lines(c, row, value, s, true);
             c.fill(sides(layout::top(row, style::line_w)), style::line);
         }
     }

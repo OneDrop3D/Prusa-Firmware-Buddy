@@ -148,7 +148,7 @@ PrintExample example_print_no_time() {
 
 PrintExample example_print_busy() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::busy, "Bobine suivante \xC2\xB7 Vers la buse", 60);
+    e.m.status = status_of(Kind::busy, "Changement \xC2\xB7 Vers la buse", 60);
     return e;
 }
 
@@ -200,10 +200,10 @@ PrintExample example_print_done() {
 /// La question de Prusa pendant un changement d'outil, sa feuille ouverte
 PrintExample example_print_ask() {
     PrintExample e = example_print();
-    e.m.status = status_of(Kind::ask, "Bobine suivante \xC2\xB7 Bonne couleur ?");
+    e.m.status = status_of(Kind::ask, "Changement \xC2\xB7 Bonne couleur ?");
     e.sheet = true;
     e.s.tone = Tone::warning;
-    set(e.s.title, "Bobine suivante");
+    set(e.s.title, "Changement");
     ui::translate("The nozzle has just pushed out filament.\nIs it only the new color?").copyToRAM(e.s.text);
     e.s.buttons = { ui::tr(N_("Yes, continue")), ui::tr(N_("Purge again")), ui::tr(N_("Load again")) };
     e.s.looks = { ui::Look::primary, ui::Look::raised, ui::Look::raised };
@@ -259,7 +259,7 @@ PrintExample example_print_failed() {
     e.s.tone = Tone::danger;
     set(e.s.title, "\xC3\x89" "chec : Chargement 3");
     ui::translate("FINDA didn't trigger while loading the filament. Ensure the filament can move and FINDA works.").copyToRAM(e.s.text);
-    std::strcat(e.s.text.data(), "\nPendant : Avance dans le MMU \xC2\xB7 prusa.io/04101\nIndisponible : impression en cours");
+    std::strcat(e.s.text.data(), "\nPendant : Avance dans le MMU \xC2\xB7 prusa.io/04101\nR\xC3\xA9" "essayer \xC2\xB7 apr\xC3\xA8s l'impression");
     e.s.fit();
     e.s.buttons = { ui::tr(N_("Retry")), ui::tr(N_("Close")) };
     e.s.looks = { ui::Look::primary, ui::Look::outline };
@@ -379,7 +379,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("impression-question", print_page, example_print_ask(), thumb);
     banc::page("impression-question-repondue", print_page, example_print_answered(), thumb);
     banc::page("feuille-etape", print_page, example_step("Avance dans le MMU", -1, true), thumb);
-    banc::page("feuille-etape-avancement", print_page, example_step("Mise en temp\xC3\xA9rature", 45, true), thumb);
+    banc::page("feuille-etape-avancement", print_page, example_step("Mise en chauffe", 45, true), thumb);
     banc::page("feuille-etape-annulation", print_page, example_step("Arr\xC3\xAAt...", -1, false), thumb);
     banc::page("patientez", print_page, example_wait(), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);

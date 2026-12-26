@@ -295,7 +295,7 @@ void ScreenMove::update() {
     if (cold) {
         _("too cold").copyToRAM(text, sizeof(text));
     } else {
-        snprintf(text, sizeof(text), "E %.1f mm", static_cast<double>(e_moved)); // au-dessus d'« Extruder » : le filament poussé
+        snprintf(text, sizeof(text), "E %.1f", static_cast<double>(e_moved)); // au-dessus d'« Extruder » : le filament poussé ; « E -100.0 » à côté de « Z 270.0 »
     }
     if (set_text(model.e_text, text) || cold != model.cold) {
         mark(move::value_line(1));

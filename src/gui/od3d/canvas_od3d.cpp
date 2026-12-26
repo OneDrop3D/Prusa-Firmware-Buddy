@@ -625,7 +625,7 @@ void Canvas::icon(point_i16_t at_, const img::Resource &res, IconLook look) {
         if (const int white = themed ? orange(q) : -1; white >= 0) {
             c = white ? Color::mix(style::accent, COLOR_WHITE, uint8_t(255 * white / 9)) : style::accent;
         }
-        mix(at(x, y), c, look == IconLook::dimmed ? p.a / 2 : p.a); // éteinte : à moitié fondue, couleurs comprises
+        mix(at(x, y), c, look == IconLook::dimmed ? p.a / 3 : p.a); // éteinte : presque fondue, couleurs comprises, comme son texte
     });
 }
 

@@ -207,6 +207,7 @@ void shapers() {
     show("calib-input-shaper-mesure", p);
     auto buttons = p.m.foot.buttons;
     buttons[0] = {}; // plus rien à annuler
+    buttons[2].label = ui::tr(N_("Close"));
     p.m.foot = foot(say(N_("Good: already applied.\nVibrations vs before (estimated):\nX %+d%%, Y %+d%%"), -77, -84), damping_lines, Tone::ok);
     p.m.foot.buttons = buttons;
     p.m.axes[0].value = ui::raw("MZV 59.6 Hz");

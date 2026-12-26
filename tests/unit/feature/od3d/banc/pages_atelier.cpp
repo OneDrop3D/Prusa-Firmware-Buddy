@@ -225,13 +225,13 @@ SheetOnShelf example_sheet(bool empty, bool alert) {
     s.look = m.shelf.cards[alert ? 4 : 1].look;
     s.loaded = !alert;
     if (alert) {
-        set(s.name, "Emplacement 5 \xC2\xB7 PLA rouge");
+        set(s.name, "Bobine 5 \xC2\xB7 PLA rouge");
         set(s.status, "Pas charg\xC3\xA9 \xC2\xB7 ~119 g, bient\xC3\xB4t vide");
         s.warning = true;
         a[T::tag_main] = { .label = ui::tr(N_("Load to nozzle")), .icon = &img::nozzle_16x16, .look = ui::Look::primary };
         a[T::tag_calibrate] = { .label = ui::tr(N_("Calibrate PA")), .look = ui::Look::warning };
     } else {
-        set(s.name, "Emplacement 2 \xC2\xB7 PLA blanc");
+        set(s.name, "Bobine 2 \xC2\xB7 PLA blanc");
         set(s.status, "Charg\xC3\xA9 \xC2\xB7 ~640 g \xC2\xB7 215/60\xC2\xB0");
         a[T::tag_main] = { .label = ui::tr(N_("Unload")), .icon = &img::nozzle_16x16, .look = ui::Look::primary };
     }

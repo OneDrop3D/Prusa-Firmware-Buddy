@@ -5,6 +5,7 @@
 /// reste en attente (l'aplat sur lequel la vignette arrive).
 #include "banc.hpp"
 
+#include <gui/od3d/why_od3d.hpp>
 #include <gui/od3d/page_home_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
@@ -161,7 +162,7 @@ HomeModel example_printing() {
 
 TEST_CASE("od3d banc: home while printing (UI-49)") {
     HomeModel touched = example_printing(); // Contrôle touché : la phrase dans l'en-tête, 8 s
-    set(touched.chrome.notice, "Indisponible :\nimpression en cours");
+    ui::translate(ui::why::printing).copyToRAM(touched.chrome.notice.data(), touched.chrome.notice.size());
     banc::page("accueil-impression", home_page, touched);
     HomeModel paused = example_printing();
     paused.scene = false; // Classique : l'aplat et l'icône

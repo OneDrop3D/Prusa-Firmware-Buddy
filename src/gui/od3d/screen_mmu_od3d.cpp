@@ -145,7 +145,7 @@ namespace {
     void turn_spool(ui::PageScreen &screen, const ShelfModel &m, bool pick) {
         const op_status::Sample &op = op_status::now();
         const bool turns = op.active && op.slot < m.tools;
-        motion::turn(screen.moves(), turns ? shelf::card(pick, m.shortcut_count, m.tools, op.slot) : Rect16(), turns ? motion::spool_way(op.phase) : 0);
+        motion::turn(screen.moves(), turns ? shelf::card(pick, m.shortcut_count, m.tools, op.slot, m.pair) : Rect16(), turns ? motion::spool_way(op.phase) : 0);
     }
 
     /// Relit les cartes : celle qui change est repeinte, sa cible suit (inactive : elle passe le focus)
@@ -160,7 +160,7 @@ namespace {
             }
             m.cards[i] = k;
             zones[i].enable(k.enabled, card_why(ready, fits));
-            screen.mark(style::with_ring(shelf::card(pick, m.shortcut_count, m.tools, i)));
+            screen.mark(style::with_ring(shelf::card(pick, m.shortcut_count, m.tools, i, m.pair)));
         }
     }
 
@@ -358,7 +358,7 @@ template <size_t... I>
 ScreenSlotPick::ScreenSlotPick(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ShelfModel, draw_shelf>, &model, &model.chrome, style::page_area)
     , header(this, pick_request.title, true)
-    , zones { ui::Zone(this, shelf::card(true, cut_count, atelier::visible_tools(), I), I)... }
+    , zones { ui::Zone(this, shelf::card(true, cut_count, atelier::visible_tools(), I, pick_request.pair), I)... }
     , tabs(this, section_tab()) {
     model.tools = std::clamp<uint8_t>(atelier::visible_tools(), 1, ShelfModel::max_cards);
     model.shortcut_count = cut_count;

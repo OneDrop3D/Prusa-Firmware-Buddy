@@ -370,7 +370,7 @@ TEST_CASE("od3d banc: pen, nozzle wiper and chamber climate lists") {
         row_of(img::heatbed_16x16, N_("Step length\nMinutes between two steps"), "10 min"),
     };
     banc::page("climat", lines_page, l);
-    l.items[2] = row_of(img::heatbed_16x16, N_("Slow cool-down\nTouch to stop it"), "80\xC2\xB0"
+    l.items[2] = row_of(img::heatbed_16x16, N_("Slow cool-down\nTouch to stop it"), "80 \xC2\xB0"
                                                                                     "C, 3 min");
     banc::page("climat-en-cours", lines_page, l);
 }

@@ -42,7 +42,7 @@ ScreenShaper::ScreenShaper()
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // reste ouvert pendant la mesure
     model.foot.lines = damping_lines;
-    model.foot.buttons[2] = { .label = ui::tr(N_("Close")), .look = ui::Look::outline }; // « Fermer » : un repli, en dernière colonne
+    model.foot.buttons[2] = { .label = ui::tr(N_("Hide")), .look = ui::Look::outline }; // un repli, en dernière colonne ; « Fermer » au 1er update() si rien ne tourne (cancel_shown)
     for (uint8_t a = 0; a < 2; ++a) {
         model.axes[a] = { .label = ui::raw(a == 0 ? "X" : "Y"), .value = ui::raw(value_buf[a].data()), .sub = ui::raw(sub_buf[a].data()), .big = true };
     }

@@ -1088,7 +1088,10 @@ namespace {
             };
             w.label(N_("Print fan rise time:"));
             w.scaled(a[0], 1000, " s");
-            w.add(" (%d RPM)", int(std::lround(fan_response::result().rise.rpm)));
+            w.add(" (");
+            StringViewUtf8Parameters<8> params;
+            w.view(_("%d RPM").formatted(params, int(std::lround(fan_response::result().rise.rpm))));
+            w.add(")");
             w.label(N_("Fan lead applied:"));
             lead(a[1]);
             if (b[1] != none) {

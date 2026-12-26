@@ -10246,7 +10246,7 @@ msgstr "%s bleu"
 #: src/gui/od3d/spool_sheet_od3d.cpp
 #, c-format
 msgid "Slot %d · %s"
-msgstr "Emplacement %d · %s"
+msgstr "Bobine %d · %s"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 msgid "In the nozzle"
@@ -11465,7 +11465,7 @@ msgstr "retour"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Nozzle expansion"
-msgstr "Dilatation de la buse"
+msgstr "Dilatation"
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 msgid "Measure the expansion\nProbes the bed from 170 to 260°C"
@@ -12036,7 +12036,9 @@ msgstr "Ventilateurs :"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Print fan: no speed read at 100%% (%d RPM). Check that it spins and its cable."
-msgstr "Ventilateur d'impression : aucun régime lu à 100 %% (%d RPM). Vérifiez qu'il tourne et son câble."
+msgstr ""
+"Ventilateur d'impression : aucun régime lu à 100 %% (%d tr/min). Vérifiez "
+"qu'il tourne et son câble."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Print fan rise time: stopped before the end."
@@ -15096,7 +15098,7 @@ msgstr "Échec du test du MMU"
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Changing spool"
-msgstr "Bobine suivante"
+msgstr "Changement"
 
 #: src/gui/od3d/page_files_od3d.cpp
 msgid "Previous folder"
@@ -16022,7 +16024,7 @@ msgid ""
 "Keep the accelerometer off the nozzle for now. Start homes the printer "
 "first."
 msgstr ""
-"Ne fixez pas encore l'accéléromètre.\n"
+"Retirez l'accéléromètre s'il est sur la buse.\n"
 "Démarrer cherche d'abord l'origine."
 
 #: src/gui/od3d/page_calibrations_od3d.cpp
@@ -16303,7 +16305,7 @@ msgid ""
 "Fan lead: from %s to %s."
 msgstr ""
 "C'est bon : déjà appliqué.\n"
-"Ventilation anticipée : de %s à %s."
+"Avant : %s. Maintenant : %s."
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid ""
@@ -17657,7 +17659,7 @@ msgstr "Essai court"
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
 msgid "Slot %d · Min. temp"
-msgstr "Bobine %d · Temp."
+msgstr "Bobine %d · Mini"
 
 #: src/gui/od3d/screen_themes_od3d.cpp
 msgid ""

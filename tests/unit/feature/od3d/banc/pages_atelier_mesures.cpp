@@ -317,10 +317,7 @@ List example_tube() {
 List example_filaments(bool load) {
     List l { .chrome = chrome_of(ui::tr(load ? N_("Material to load") : N_("Filaments")), load ? ui::no_tab : uint8_t(3)) };
     const ui::Accessory a = load ? ui::Accessory::none : ui::Accessory::chevron;
-    l.items = { line(&img::arrow_left_16x16, ui::tr(N_("Return")), ui::Accessory::none) };
-    if (!load) {
-        l.items.push_back(section(N_("Materials")));
-    }
+    l.items = { load ? line(&img::arrow_left_16x16, ui::tr(N_("Return")), ui::Accessory::none) : section(N_("Materials")) };
     static constexpr const char *full[] = { "PLA \xC2\xB7 modifi\xC3\xA9\nBuse 215\xC2\xB0 \xC2\xB7 plateau 60\xC2\xB0 \xC2\xB7 chambre 20\xC2\xB0", "PETG\nBuse 230\xC2\xB0 \xC2\xB7 plateau 85\xC2\xB0", "ASA\nBuse 260\xC2\xB0 \xC2\xB7 plateau 100\xC2\xB0 \xC2\xB7 chambre 45\xC2\xB0" };
     static constexpr const char *brief[] = { "PLA\nBuse 215\xC2\xB0 \xC2\xB7 plateau 60\xC2\xB0", "PETG\nBuse 230\xC2\xB0 \xC2\xB7 plateau 85\xC2\xB0", "ASA\nBuse 260\xC2\xB0 \xC2\xB7 plateau 100\xC2\xB0" };
     for (int i = 0; i < 3; ++i) {
@@ -347,9 +344,9 @@ List example_preheat() {
 List example_preset() {
     List l { .chrome = chrome_of(ui::raw("Filament PLA"), 3) };
     using A = ui::Accessory;
-    l.items = { section(N_("Nozzle")), line(&img::nozzle_16x16, ui::raw("Temp\xC3\xA9rature\nmodifi\xC3\xA9 \xC2\xB7 Prusa 215\xC2\xB0" "C"), A::none, "220\xC2\xB0" "C"),
-        line(&img::print_16x16, ui::tr(N_("Nozzle has priority\nOff: the file decides")), A::toggle_on), line(&img::nozzle_16x16, ui::raw("Buse en attente\nValeur Prusa"), A::none, "170\xC2\xB0" "C"),
-        section(N_("Bed")), line(&img::heatbed_16x16, ui::raw("Temp\xC3\xA9rature\nValeur Prusa"), A::none, "60\xC2\xB0" "C"), line(&img::print_16x16, ui::tr(N_("Bed has priority\nOff: the file decides")), A::toggle_off),
+    l.items = { section(N_("Nozzle")), line(&img::nozzle_16x16, ui::raw("Temp\xC3\xA9rature\nmodifi\xC3\xA9 \xC2\xB7 Prusa 215 \xC2\xB0" "C"), A::none, "220 \xC2\xB0" "C"),
+        line(&img::print_16x16, ui::tr(N_("Nozzle has priority\nOff: the file decides")), A::toggle_on), line(&img::nozzle_16x16, ui::raw("Buse en attente\nValeur Prusa"), A::none, "170 \xC2\xB0" "C"),
+        section(N_("Bed")), line(&img::heatbed_16x16, ui::raw("Temp\xC3\xA9rature\nValeur Prusa"), A::none, "60 \xC2\xB0" "C"), line(&img::print_16x16, ui::tr(N_("Bed has priority\nOff: the file decides")), A::toggle_off),
         line(&img::print_16x16, ui::tr(N_("Chamber has priority\nOff: the file decides")), A::toggle_off) };
     l.focus = 3;
     return l;

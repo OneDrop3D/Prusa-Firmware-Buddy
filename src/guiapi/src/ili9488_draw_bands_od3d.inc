@@ -5,6 +5,11 @@ void ili9488_forget_tiles() {
 }
 
 void ili9488_draw_bands(Rect16 rect, ili9488_band_fn fill, const void *ctx) {
+    // Hors de l'écran, tiles.note() écrirait à côté de sa table (« Live Adjust Z » de Prusa y trace un trait, 27/12)
+    rect = rect.Intersection(Rect16(0, 0, ILI9488_COLS, ILI9488_ROWS));
+    if (rect.IsEmpty()) {
+        return;
+    }
     debug_assert(!ili9488_buff_borrowed && "Buffer lent to someone");
     debug_assert_correct_task();
 

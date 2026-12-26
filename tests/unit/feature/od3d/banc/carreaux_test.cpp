@@ -179,7 +179,8 @@ Rect16 random_rect(int max_w, int max_h) {
 void something(const Pages &pages, size_t &now) {
     const auto show = [&](Rect16 r) { ui::render(r, paint_page, &pages[now], ili9488_draw_bands); };
     const Rect16 page = style::page_area;
-    const uint32_t raw = dice(4) ? dice(0x1000000) & 0xFCFCFC : dice(2) ? 0 : 0xFCFCFC;
+    const uint32_t raw = dice(4) ? dice(0x1000000) & 0xFCFCFC : dice(2) ? 0
+                                                                        : 0xFCFCFC;
     switch (dice(12)) {
     case 0: // un autre onglet : tout l'écran
         now = dice(uint32_t(pages.size()));
@@ -192,7 +193,8 @@ void something(const Pages &pages, size_t &now) {
         show(page);
         break;
     case 4: // une feuille se pose, puis se referme
-        ui::render(ui::sheet_rect(ui::SheetSize::small), [](ui::Canvas &c, const void *) { c.background(ui::Ground::page); ui::sheet(c, ui::SheetSize::small, {}); }, &now, ili9488_draw_bands);
+        ui::render(
+            ui::sheet_rect(ui::SheetSize::small), [](ui::Canvas &c, const void *) { c.background(ui::Ground::page); ui::sheet(c, ui::SheetSize::small, {}); }, &now, ili9488_draw_bands);
         show(ui::sheet_rect(ui::SheetSize::small));
         break;
     case 5:
@@ -347,6 +349,27 @@ TEST_CASE("od3d carreaux: la même page ne renvoie rien, un envoi refusé est re
     ili9488_forget_tiles();
     show(39 % pages.size());
     CHECK(p.px == good);
+}
+
+TEST_CASE("od3d carreaux: hors de l'écran, rien n'est dessiné ni retenu (« Live Adjust Z », 27/12)") {
+    const Pages pages = demo_pages();
+    Panel p;
+    panel = &p;
+    ili9488_init();
+    ui::render(style::screen_rect, paint_page, &pages[1], ili9488_draw_bands);
+    const std::vector<uint8_t> before = p.px;
+    sent = 0;
+    for (const Rect16 r : { Rect16(180, 367, 11, 1), Rect16(180, 13'741, 11, 1), Rect16(180, -20'000, 11, 1), Rect16(-40, 10, 30, 5), Rect16(480, 0, 10, 320) }) {
+        ili9488_draw_bands(
+            r, [](const void *, uint8_t *out, Rect16 band) { std::fill_n(out, 3 * band.Width() * band.Height(), 0xFC); }, nullptr);
+    }
+    CHECK(sent == 0);
+    CHECK(p.px == before);
+    // À cheval sur le bord : seule la part visible
+    ili9488_draw_bands(
+        Rect16(470, 310, 40, 40), [](const void *, uint8_t *out, Rect16 band) { std::fill_n(out, 3 * band.Width() * band.Height(), 0xFC); }, nullptr);
+    CHECK(p.px[(319 * 480 + 479) * 3] == 0xFC);
+    CHECK(p.px[(309 * 480 + 479) * 3] == before[(309 * 480 + 479) * 3]);
 }
 
 TEST_CASE("od3d carreaux: deux carreaux qui diffèrent n'ont pas la même empreinte") {

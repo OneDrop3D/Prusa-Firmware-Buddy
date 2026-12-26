@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 327 fichiers, +5143 -946 lignes, 1255 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 332 fichiers, +5189 -950 lignes, 1274 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 5	0	2	CMakeLists.txt
@@ -119,7 +119,8 @@
 14	4	6	src/feature/xbuddy_extension/xbuddy_extension.cpp
 3	0	1	src/gui/CMakeLists.txt
 1	1	1	src/gui/MItem_filament.cpp
-3	0	3	src/gui/MItem_hardware.cpp
+21	0	9	src/gui/MItem_hardware.cpp
+5	0	2	src/gui/MItem_hardware.hpp
 2	0	2	src/gui/MItem_input_shaper.cpp
 3	3	3	src/gui/MItem_menus.cpp
 11	8	9	src/gui/MItem_menus.hpp
@@ -152,16 +153,20 @@
 20	1	3	src/gui/menu_item/specific/menu_items_hw_mmu.cpp
 5	0	1	src/gui/menu_item/specific/menu_items_hw_mmu.hpp
 0	1	1	src/gui/numeric_input_config_common.cpp
+12	2	4	src/gui/pseudo_screen_callback.cpp
+11	0	5	src/gui/pseudo_screen_callback.hpp
 11	0	1	src/gui/qoi_decoder.hpp
 6	0	2	src/gui/qr.cpp
 12	0	7	src/gui/res/COREONEL_INDX_used_imgs.txt
 10	0	5	src/gui/res/COREONEL_used_imgs.txt
 12	0	7	src/gui/res/COREONE_INDX_used_imgs.txt
 10	0	5	src/gui/res/COREONE_used_imgs.txt
+0	0	1	src/gui/res/png/error_16x16.png
+0	0	1	src/gui/res/png/warning_16x16.png
 1	1	1	src/gui/screen/filament/screen_filament_management_list.cpp
 1	1	1	src/gui/screen/filament/screen_filaments_reorder.cpp
 2	6	2	src/gui/screen/filament/screen_filaments_visibility.cpp
-5	2	2	src/gui/screen/initial/screen_crash_dump.cpp
+5	4	2	src/gui/screen/initial/screen_crash_dump.cpp
 1	1	1	src/gui/screen/openprinttag/screen_opt_info_private.hpp
 27	15	14	src/gui/screen/print/frame_tool_mapping.cpp
 1	1	1	src/gui/screen/print/frame_tool_mapping.hpp

@@ -29,13 +29,14 @@ void draw_status_sheet(ui::Canvas &c, const StatusSheetModel &m) {
 bool ConfirmModel::fit() {
     const std::string_view all(text.data());
     const std::string_view head = all.substr(0, all.find('\n'));
-    const uint16_t width = confirm_text().Width();
+    const uint16_t room = confirm_text().Width();
     int h = 0;
-    if (text::width(head, style::font_title) <= width) {
+    if (text::width(head, style::font_title) <= room) {
         body = uint8_t(std::min(head.size() + 1, all.size()));
         text[head.size()] = '\0';
         h = style::line_h(style::font_title) + (body < all.size() ? style::gap_s : 0);
     }
+    width = uint16_t(text::balanced(all.substr(body), room));
     h += ui::line_count(all.substr(body), width) * style::line_h(style::font_body);
     size = ui::sheet_fit(h);
     return h <= confirm_text(size).Height();
@@ -49,7 +50,7 @@ void draw_confirm(ui::Canvas &c, const ConfirmModel &m) {
     if (m.body) {
         ui::label(c, layout::top(r, style::line_h(style::font_title)), ui::raw(m.text.data()), style::font_title, style::text_strong);
     }
-    ui::paragraph(c, m.body ? layout::below(r, style::line_h(style::font_title), style::gap_s) : r, ui::raw(m.text.data() + m.body), style::font_body,
+    ui::paragraph(c, layout::left(m.body ? layout::below(r, style::line_h(style::font_title), style::gap_s) : r, int16_t(m.width)), ui::raw(m.text.data() + m.body), style::font_body,
         m.body ? style::text : style::text_strong);
     const ui::Look first = m.count == 1 || m.tone == style::Tone::neutral ? ui::Look::primary : m.tone == style::Tone::danger && !m.message ? ui::Look::danger
                                                                                                                                              : ui::Look::raised;

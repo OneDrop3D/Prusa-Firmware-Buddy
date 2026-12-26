@@ -13,7 +13,9 @@
 #include <timing.h>
 
 #include <algorithm>
+#include <cstring>
 #include <iterator>
+#include <string_view>
 
 namespace od3d {
 
@@ -117,6 +119,15 @@ std::optional<Response> message(const MsgBoxBuilder &box) {
     if (used + box.text.copyToRAM(all.subspan(used)) + 1 >= all.size()) {
         return std::nullopt; // coupé
     }
+    // Prusa commence parfois par une ligne vide, ou en laisse une sous la première : le titre et le texte ont leur écart
+    std::string_view rest(all.data());
+    rest.remove_prefix(std::min(rest.find_first_not_of('\n'), rest.size()));
+    const size_t head = rest.find('\n'), body = rest.find_first_not_of('\n', head);
+    if (head != rest.npos && body != rest.npos) {
+        char *const at = all.data() + (rest.data() - all.data()) + head + 1;
+        memmove(at, rest.data() + body, rest.size() - body + 1);
+    }
+    memmove(all.data(), rest.data(), strlen(rest.data()) + 1);
     text::split_first_sentence(all.data()); // la première phrase en titre
     if (!model.fit()) {
         return std::nullopt;

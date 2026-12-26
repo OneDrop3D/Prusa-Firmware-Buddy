@@ -298,6 +298,15 @@ ConfirmExample example_confirm(const char *question, Tone tone, uint8_t focus, u
     return e;
 }
 
+/// Une boîte de Prusa dans la même feuille (od3d::message) : un, deux ou trois boutons
+ConfirmExample example_message(const char *text, Tone tone, std::initializer_list<const char *> buttons) {
+    ConfirmExample e = example_confirm(text, tone, ui::no_focus);
+    e.m.message = true;
+    e.m.count = uint8_t(buttons.size());
+    std::ranges::transform(buttons, e.m.buttons.begin(), [](const char *b) { return ui::tr(b); });
+    return e;
+}
+
 void confirm_page(ui::Canvas &c, const ConfirmExample &e) {
     ui::Canvas above = c.within(ui::sheet_above(e.m.size));
     print_page(above, e.under);
@@ -374,6 +383,9 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("feuille-etape-annulation", print_page, example_step("Arr\xC3\xAAt...", -1, false), thumb);
     banc::page("patientez", print_page, example_wait(), thumb);
     banc::page("impression-echec", print_page, example_print_failed(), thumb);
+    banc::page("message-ok", confirm_page, example_message("Let the nozzle cool below 50\xC2\xB0" "C, then start again.", Tone::warning, { "OK" }), thumb);
+    banc::page("message-deux", confirm_page, example_message("Is the bed empty?\nAny print left on it would hit the head.", Tone::warning, { "Retry", "Cancel" }), thumb);
+    banc::page("message-trois", confirm_page, example_message("Is the bed empty?\nAny print left on it would hit the head.", Tone::danger, { "Continue", "Retry", "Cancel" }), thumb);
     banc::page("question-arreter", confirm_page, example_confirm("Stop the print?\nIt cannot be resumed.", Tone::danger, 1, ui::tr(N_("Stop the print")), ui::tr(N_("Keep printing"))), thumb);
     banc::page("question-reimprimer", confirm_page, example_confirm("Print again?\nRemove the finished print first.", Tone::warning, 1, ui::tr(N_("Print now")), ui::tr(N_("Not now"))), thumb);
     banc::page("question-lancer", confirm_page, example_confirm("Start the measurement?\nThe sheet must be clean and the front of the bed free. The bed heats up, its front is measured, then lines are printed while the nozzle cools down step by step (8 to 12 min).", Tone::neutral, 0, ui::tr(N_("Start")), ui::tr(N_("Not now"))), thumb);

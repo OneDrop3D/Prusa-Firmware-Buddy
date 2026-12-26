@@ -57,6 +57,7 @@ struct ConfirmModel {
     bool message = false; ///< un message : son 1er bouton n'est jamais rouge
     uint8_t focus = ui::no_focus; ///< le bouton de la molette
     uint8_t body = 0; ///< fit() : où commence l'explication dans text, après le titre et son '\0' ; 0 : pas de titre
+    uint16_t width = 0; ///< fit() : largeur de ses lignes, de longueurs proches (pas un mot seul en bas)
     ui::SheetSize size = ui::SheetSize::small; ///< fit() : à la hauteur du texte
 };
 void draw_confirm(ui::Canvas &c, const ConfirmModel &m);

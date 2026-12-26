@@ -188,7 +188,7 @@ void ScreenMmuRub::show() {
     case View::after: {
         const mr::Report &r = m.report;
         put(model.counts, N_("Cycles %d/%d, errors %d, retries %d"), int(m.done), int(m.cycles), int(m.errors), int(m.retries));
-        put(model.slot, N_("Slot %d"), m.slot + 1); // M10 ; « Emplacement », le mot de la fiche d'une bobine
+        put(model.slot, N_("Slot %d"), m.slot + 1); // M10 ; « Bobine 2 », comme sa fiche
         // C5 : un test arrêté parce que le filament n'est pas revenu, ou par un refus en route, le dit en alerte ; N5 : un
         // refus après le dernier cycle garde le verdict, il est dans la note
         if (m.result == mr::Result::not_back) {

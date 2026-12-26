@@ -343,7 +343,7 @@ int MI_SPOOL_JOIN_TARGET::item_count() const {
 
 string_view_utf8 MI_SPOOL_JOIN_TARGET::build_item_text(int index, StringViewUtf8ParamBase &params) const {
     // REGL-3 : sans règle, les relais automatiques valent encore (même matière et couleur) : pas « ne rien faire »
-    return index == 0 ? _("Auto") : _("Slot %i").formatted(params, index);
+    return index == 0 ? _("Auto") : _("Slot %d").formatted(params, index);
 }
 
 bool MI_SPOOL_JOIN_TARGET::on_item_selected(const OnItemSelectedArgs &args) {

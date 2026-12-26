@@ -102,7 +102,7 @@ void ScreenMmuSpeed::enable(uint8_t tag, bool on, const char *reason) {
 
 void ScreenMmuSpeed::show_slot() {
     StringViewUtf8Parameters<4> params;
-    _("Slot %i").formatted(params, chosen_slot + 1).copyToRAM(model.slot);
+    _("Slot %d").formatted(params, chosen_slot + 1).copyToRAM(model.slot);
     mark(style::with_ring(layout::footer_button(Tag::tag_slot)));
 }
 

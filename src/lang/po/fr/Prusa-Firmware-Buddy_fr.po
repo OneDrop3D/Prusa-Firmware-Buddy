@@ -10050,7 +10050,7 @@ msgstr "Relais de bobine"
 #: src/gui/od3d/screen_menu_od3d.cpp
 #, c-format
 msgid "Slot %i"
-msgstr "Bobine %i"
+msgstr "Emplacement %i"
 
 #: src/gui/od3d/screen_home_od3d.cpp
 msgid "Files"
@@ -10952,12 +10952,12 @@ msgstr ""
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
 msgid "Slot %d PA measured: K = %s"
-msgstr "Emplacement %d : avance PA mesurée, K = %s"
+msgstr "Bobine %d : avance PA mesurée, K = %s"
 
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
 msgid "Slot %d PA not measured, slicer PA kept"
-msgstr "Emplacement %d : avance PA non mesurée, celle du trancheur sert"
+msgstr "Bobine %d : avance PA non mesurée, celle du trancheur sert"
 
 #: src/feature/od3d/pa_od3d.cpp
 msgid "PA not measured: MMU not ready"
@@ -11614,7 +11614,7 @@ msgstr ""
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 #, c-format
 msgid "Filament tip, slot %d"
-msgstr "Pointe du filament, emplacement %d"
+msgstr "Pointe du filament, bobine %d"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "No tool change in a print yet"
@@ -11758,7 +11758,7 @@ msgstr "%d °C maintenus, ventilateur à 100 %% : pertes"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Loading slot %d into the nozzle"
-msgstr "Chargement de l'emplacement %d dans la buse"
+msgstr "Chargement de la bobine %d dans la buse"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Line %d/%d at %d°C, force measured"
@@ -11774,7 +11774,7 @@ msgstr "Chargement + déchargement MMU %d/%d à %d mm/s"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "MMU pushes slot %d to the head sensor and back"
-msgstr "Emplacement %d : filament à la tête, puis retour"
+msgstr "Bobine %d : filament à la tête, puis retour"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan off, then 100%%: spin-up timed"
@@ -12104,7 +12104,7 @@ msgstr ""
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
 msgid "Slot %d PA unsure (K = %s), slicer PA kept"
-msgstr "Emplacement %d : avance PA peu sûre (K = %s), celle du trancheur sert"
+msgstr "Bobine %d : avance PA peu sûre (K = %s), celle du trancheur sert"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Slicer PA used"
@@ -12123,8 +12123,7 @@ msgstr "Avance PA non mesurée : %d couleurs à mesurer, voir leur fiche"
 #: src/feature/od3d/pa_od3d.cpp
 #, c-format
 msgid "PA not measured: slot %d not on the 1st layer, see its sheet"
-msgstr ""
-"Avance PA non mesurée : emplacement %d pas en 1re couche, voir sa fiche"
+msgstr "Avance PA non mesurée : bobine %d pas en 1re couche, voir sa fiche"
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Clean resume\nPrime inside the infill first"
@@ -13833,7 +13832,7 @@ msgstr ""
 #: src/gui/od3d/screen_spool_od3d.cpp
 #, c-format
 msgid "Remove the spool from slot %d"
-msgstr "Retirez la bobine de l'emplacement %d"
+msgstr "Retirez la bobine %d"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid "Start: X and Y, about 2 min."
@@ -13842,7 +13841,7 @@ msgstr "Démarrer : X et Y, 2 min env."
 #: src/gui/od3d/screen_spool_od3d.cpp
 #, c-format
 msgid "Filament %d is still in the nozzle: unload it first."
-msgstr "Le filament de l'emplacement %d est dans la buse : déchargez-le d'abord."
+msgstr "Le filament de la bobine %d est dans la buse : déchargez-le d'abord."
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Probing the bed..."
@@ -15292,7 +15291,7 @@ msgstr "choisissez ci-dessous"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
 msgid "on slot %d"
-msgstr "sur l'emplacement %d"
+msgstr "sur la bobine %d"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "free"
@@ -17459,7 +17458,7 @@ msgid ""
 "Preload the spool of slot %d first. The MMU loads it to the extruder and unloads it, up to 7 times, faster each time."
 msgstr ""
 "Démarrer la mesure ?\n"
-"Préchargez d'abord la bobine de l'emplacement %d. Le MMU l'amène à l'extrudeur et la ramène, 7 fois au plus, de plus en plus vite."
+"Préchargez d'abord la bobine %d. Le MMU l'amène à l'extrudeur et la ramène, 7 fois au plus, de plus en plus vite."
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 #, c-format
@@ -17468,7 +17467,7 @@ msgid ""
 "Preload the spool of slot %d first. The MMU sends it to the extruder and back twice. It slows down after 341 mm: that is normal."
 msgstr ""
 "Démarrer la mesure ?\n"
-"Préchargez d'abord la bobine de l'emplacement %d. Le MMU l'amène 2 fois à l'extrudeur et la ramène. Il ralentit après 341 mm : c'est normal."
+"Préchargez d'abord la bobine %d. Le MMU l'amène 2 fois à l'extrudeur et la ramène. Il ralentit après 341 mm : c'est normal."
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid ""

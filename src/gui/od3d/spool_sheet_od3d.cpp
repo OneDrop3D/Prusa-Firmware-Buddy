@@ -270,7 +270,7 @@ namespace {
         StringViewUtf8Parameters<32> params;
         // INDX (IF-05) : des têtes, pas des emplacements du MMU
         if (!type && !HAS_TOOLCHANGER()) {
-            _("Slot %i").formatted(params, index + 1).copyToRAM(model.name); // « Vide » est écrit dessous
+            _("Slot %i").formatted(params, index + 1).copyToRAM(model.name); // « Emplacement 1 », et « Vide » dessous ; « Slot %d » : « Bobine 1 »
         } else {
             (HAS_TOOLCHANGER() ? _("Head %d · %s") : _("Slot %d · %s")).formatted(params, index + 1, name).copyToRAM(model.name);
         }

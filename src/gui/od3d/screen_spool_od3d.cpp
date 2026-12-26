@@ -242,7 +242,7 @@ template <size_t... I>
 ScreenChangeSpool::ScreenChangeSpool(std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<ChangeSpoolModel, draw_change_spool>, &model, &model.chrome, style::page_area)
     , header(this,
-          _("Slot %i").formatted(header_params, wizard.slot + 1),
+          _("Slot %d").formatted(header_params, wizard.slot + 1),
           true)
     , zones { ui::Zone(this, change_spool::target(I), I)... }
     , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient (Atelier, ou Accueil depuis une bobine de l'accueil)
@@ -542,7 +542,7 @@ template <size_t... I>
 ScreenSpoolUsage::ScreenSpoolUsage(uint8_t slot, std::index_sequence<I...>)
     : ui::PageScreen(true, ui::paint<SpoolUsageModel, draw_spool_usage>, &model, &model.chrome, style::page_area)
     , slot(slot)
-    , header(this, _("Slot %i").formatted(title_params, slot + 1), true)
+    , header(this, _("Slot %d").formatted(title_params, slot + 1), true)
     , zones { ui::Zone(this, spool_usage_page::target(I), I)... }
     , tabs(this, section_tab()) { // O1 : l'onglet d'où l'on vient
     refresh();

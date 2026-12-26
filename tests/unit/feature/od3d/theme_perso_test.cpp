@@ -110,6 +110,10 @@ TEST_CASE("od3d theme perso: palette dérivée comme themes_od3d.py, sons", "[od
     CHECK(p.on_accent == Color::from_raw(0x000000)); // l'accent est clair
     CHECK(t.page_top == Color::from_raw(0x241E2C));
     CHECK(p.screen == Color::from_raw(0x1B1622)); // milieu du dégradé
+    CHECK(p.warning == Color::from_raw(0xF2C14E));
+    h.colors[tp::accent] = Color::from_raw(0xFFD200); // un accent jaune : l'alerte devient orange
+    REQUIRE(tp::make_theme(h, t) == tp::Error::ok);
+    CHECK(p.warning == Color::from_raw(0xFF8C1A));
 
     std::vector<uint8_t> d = load_file(examples + "/aube.od3t");
     tp::Sounds s;

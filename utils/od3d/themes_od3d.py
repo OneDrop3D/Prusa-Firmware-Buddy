@@ -43,6 +43,10 @@ TABS = 160
 TEXT = 0xF2F2F2
 TEXT_STRONG = 0xFFFFFF
 TEXT_MUTED = 0xA9ADB3
+# États et leurs fonds (feuille de style v2) ; l'alerte dépend du thème : alert()
+OK, OK_FILL = 0x5FBF6A, 0x1F4436
+WARNING_FILL = 0x463B1E
+TEXT_DANGER, DANGER_FILL = 0xFF8A73, 0x5A2420
 
 # ---- Zones de texte posé sur l'illustration (miroir de la géométrie du firmware : en-tête et onglets de
 # widgets_od3d.cpp, accueil de screen_home_od3d.cpp). Changer la géométrie là-bas = changer ces zones ici (DESIGN.md,
@@ -136,13 +140,19 @@ def key_of(c: int) -> int:
     return raw_of(r, g, b + 4 if b <= 251 else b - 4)
 
 
+def alert(accent: int) -> int:
+    """L'alerte d'un thème, comme style::alert() : jaune ; orange si son accent est jaune ou doré (teinte de 35 à 85°)"""
+    r, g, b = rgb(accent)
+    return 0xFF8C1A if 12 * (min(r, g) - b) > 7 * (max(r, g) - b) else 0xF2C14E
+
+
 ROLES = ("screen", "tab_bar", "surface", "secondary", "tile", "line", "thumb_back", "accent", "on_accent", "accent_focus",
-         "choice", "grid", "crosshair", "veil", "canvas", "glass", "glass_focus")
+         "choice", "grid", "crosshair", "veil", "canvas", "glass", "glass_focus", "warning")
 KEYS = ("canvas", "glass", "glass_focus", "tab_bar", "screen")  # couleurs clés d'un thème illustré (theme_od3d.cpp)
 
 CLASSIC = dict(screen=0x1B1C1E, tab_bar=0x141517, surface=0x26282B, secondary=0x303337, tile=0x34373C, line=0x3A3D42,
                thumb_back=0x22242A, accent=0xF8651B, on_accent=0x000000, accent_focus=0xFA8B54, choice=0x3A2618,
-               grid=0x2C3036, crosshair=0x824223, veil=0x0C0C0D, canvas=0x1B1C1E, glass=0x26282B, glass_focus=0x34373C)
+               grid=0x2C3036, crosshair=0x824223, veil=0x0C0C0D, canvas=0x1B1C1E, glass=0x26282B, glass_focus=0x34373C, warning=alert(0xF8651B))
 
 
 def derive(screen: int, surface: int, tab_bar: int, accent: int, dark_on_accent: bool) -> dict:
@@ -154,7 +164,7 @@ def derive(screen: int, surface: int, tab_bar: int, accent: int, dark_on_accent:
                 
                 choice=mix(screen, accent, 36), grid=add(thumb_back, 10, 12, 12), crosshair=mix(thumb_back, accent, 115),
                 veil=mix(0x000000, screen, 115), canvas=key_of(screen), glass=key_of(surface),
-                glass_focus=key_of(lighter(surface)))
+                glass_focus=key_of(lighter(surface)), warning=alert(accent))
 
 
 def lighter(c: int) -> int:
@@ -1369,12 +1379,6 @@ def tiles_bytes(tiles) -> bytes:
 # Contrôles de la palette (aussi dans theme_od3d_test.cpp)
 # =====================================================================================================================
 
-# Couleurs constantes de la feuille de style v2 (style_od3d.hpp) : états et leurs fonds
-OK, OK_FILL = 0x5FBF6A, 0x1F4436
-WARNING, WARNING_FILL = 0xF2C14E, 0x463B1E
-TEXT_DANGER, DANGER_FILL = 0xFF8A73, 0x5A2420
-
-
 def contrast_pairs(t: Theme):
     """Chaque texte de la v2 sur chaque fond où il se pose (PLAN_2026-12-10_interface.md §7.13, étape 1), avec le
     contraste demandé : [(texte, encre, fond, couleur du fond, seuil)]. Aussi dans theme_od3d_test.cpp."""
@@ -1387,7 +1391,7 @@ def contrast_pairs(t: Theme):
         out += [(ink_name, ink, g, c, 4.5) for g, c in grounds.items()]
     out += [("accent", p["accent"], g, grounds[g], 4.5) for g in ("surface", "choice", "page_top")]
     out += [("on_accent", p["on_accent"], "accent", p["accent"], 4.5), ("on_accent", p["on_accent"], "accent_focus", p["accent_focus"], 4.5)]
-    for ink_name, ink, fill_name, fill in (("warning", WARNING, "warning_fill", WARNING_FILL), ("text_danger", TEXT_DANGER, "danger_fill", DANGER_FILL),
+    for ink_name, ink, fill_name, fill in (("warning", p["warning"], "warning_fill", WARNING_FILL), ("text_danger", TEXT_DANGER, "danger_fill", DANGER_FILL),
                                            ("ok", OK, "ok_fill", OK_FILL)):
         out += [(ink_name, ink, "surface", p["surface"], 4.5), (ink_name, ink, fill_name, fill, 4.5), ("text_strong", TEXT_STRONG, fill_name, fill, 4.5)]
     return out

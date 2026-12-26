@@ -182,7 +182,7 @@ TEST_CASE("od3d theme: lisible, couleurs clés uniques", "[od3d][theme]") {
         }
         CHECK(contrast(p.on_accent, p.accent) >= 4.5);
         CHECK(contrast(p.on_accent, p.accent_focus) >= 4.5);
-        for (const auto &[ink, fill] : { std::pair { style::warning, style::warning_fill }, std::pair { style::text_danger, style::danger_fill }, std::pair { style::ok, style::ok_fill } }) {
+        for (const auto &[ink, fill] : { std::pair { p.warning, style::warning_fill }, std::pair { style::text_danger, style::danger_fill }, std::pair { style::ok, style::ok_fill } }) {
             CHECK(contrast(ink, p.surface) >= 4.5);
             CHECK(contrast(ink, fill) >= 4.5);
             CHECK(contrast(style::text_strong, fill) >= 4.5);
@@ -208,7 +208,7 @@ TEST_CASE("od3d theme: lisible, couleurs clés uniques", "[od3d][theme]") {
             }
         }
         for (const Color c : { p.surface, p.secondary, p.tile, p.line, p.thumb_back, p.accent, p.on_accent, p.accent_focus, p.choice, p.grid, p.crosshair, p.veil,
-                 style::text, style::text_strong, style::text_muted, style::text_soft, style::text_faint, style::warning, style::danger }) {
+                 style::text, style::text_strong, style::text_muted, style::text_soft, style::text_faint, p.warning, style::danger }) {
             for (const uint32_t k : keys) {
                 CHECK((c.raw & 0xFCFCFC) != k);
             }

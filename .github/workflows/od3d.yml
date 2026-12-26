@@ -66,7 +66,7 @@ jobs:
         run: |
           python3 utils/od3d/themes_od3d.py --check src/gui/od3d/theme_table_od3d.inc
           # Une couleur de palette copiée dans un static ou une globale garde le thème d'avant (doc/od3d/DESIGN.md)
-          if grep -rnE '^\s*(static|inline)\s+(const\s+)?Color\s+[a-z_]+\s*=\s*style::(screen|tab_bar|surface|secondary|tile|line|thumb_back|accent|on_accent|accent_focus|choice|grid|crosshair|veil|canvas|glass)\b' src/gui/od3d; then
+          if grep -rnE '^\s*(static|inline)\s+(const\s+)?Color\s+[a-z_]+\s*=\s*style::(screen|tab_bar|surface|secondary|tile|line|thumb_back|accent|on_accent|accent_focus|choice|grid|crosshair|veil|canvas|glass|warning)\b' src/gui/od3d; then
             echo "::error::Couleur de palette figée : la lire au dessin (const Color &… = style::…)"; exit 1
           fi
       - name: Feuille de style - ni couleur ni cote en dur, pages pures, écrans migrés sans dessin direct (doc/od3d/STYLE.md)

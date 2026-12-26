@@ -30,6 +30,16 @@ double contrast(Color a, Color b) {
     return (x + 0.05) / (y + 0.05);
 }
 
+/// Écart de teinte (0 à 180°) ; 180 si l'une est un gris, un blanc : on ne les confond pas
+int hue_gap(Color a, Color b) {
+    const auto hue = [](Color c) {
+        const int hi = std::max({ c.r, c.g, c.b }), d = hi - std::min({ c.r, c.g, c.b });
+        return 4 * d < hi ? -1 : hi == c.r ? (60 * (c.g - c.b) / d + 360) % 360 : hi == c.g ? 120 + 60 * (c.b - c.r) / d : 240 + 60 * (c.r - c.g) / d;
+    };
+    const int ha = hue(a), hb = hue(b), gap = std::abs(ha - hb);
+    return ha < 0 || hb < 0 ? 180 : std::min(gap, 360 - gap);
+}
+
 /// Une bande de w × h remplie de back, et son Canvas
 struct Band {
     Rect16 rect;
@@ -83,6 +93,8 @@ TEST_CASE("od3d ui: every look reads at 4.5:1 in every theme (3:1 for primary)")
         CHECK(contrast(style::ok, style::ok_fill) >= 3.0);
         CHECK(contrast(style::ok, th.palette.surface) >= 4.5);
         CHECK(contrast(style::warning, th.palette.surface) >= 4.5);
+        // Une alerte n'a pas l'air d'un choix
+        CHECK(hue_gap(style::warning, style::accent) >= 12);
         // La 2e ligne d'une ligne en réglage (accent sur choice)
         CHECK(contrast(th.palette.accent, th.palette.choice) >= 4.5);
     }

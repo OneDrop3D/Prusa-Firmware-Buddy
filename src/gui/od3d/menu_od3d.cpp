@@ -145,8 +145,8 @@ namespace {
             if (select.current_item() < 0) {
                 return -1;
             }
-            StringViewUtf8Parameters<16> params;
             std::array<char, 40> s {};
+            StringViewUtf8Parameters<sizeof(s)> params;
             select.build_item_text(select.current_item(), params).copyToRAM(s);
             return int16_t(text::width(s.data()) + style::pad_s + ui::accessory_w(ui::Accessory::chevron));
         }

@@ -110,7 +110,7 @@ void draw_spool_usage(ui::Canvas &c, const SpoolUsageModel &m) {
     static constexpr const char *labels[] = { N_("Net weight (new)"), N_("Remaining"), N_("Low-spool alert") };
     const img::Resource *const icons[] = { &img::spool_16x16, &img::spool_16x16, &img::warning_16x16 };
     for (uint8_t i = 0; i < std::size(labels); ++i) {
-        const ui::Edge edge = i == 0 ? ui::Edge::first : i + 1 == std::size(labels) ? ui::Edge::last
+        const ui::Edge edge = i == 0 ? ui::Edge::first : i + 1u == std::size(labels) ? ui::Edge::last
                                                                                       : ui::Edge::middle;
         ui::row(c, u::target(i), { .icon = icons[i], .tile = style::tile_filament, .label = ui::tr(labels[i]), .value = ui::raw(m.values[i].data()), .accessory = ui::Accessory::chevron },
             ui::state(m.chrome.focus, i, m.enabled[i]), edge);

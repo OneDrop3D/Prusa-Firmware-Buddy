@@ -486,7 +486,8 @@ void icon_values(Canvas &c, Rect16 r, std::span<const IconValue> items, Color fg
 int16_t value_lines(Canvas &c, Rect16 r, const ValueSpec &spec, const Skin &s, bool centred) {
     const int acc_w = spec.accessory != Accessory::none ? accessory_w(spec.accessory) + style::pad_s : 0;
     const int x = r.Left() + style::pad, w = r.Width() - 2 * style::pad - acc_w;
-    const style::FontRole vf = spec.big ? style::font_value : fit(c, spec.value, uint16_t(std::max(w, 0))); // trop longue en gras : normale, plutôt que coupée
+    const style::FontRole vf = spec.big ? style::font_value : spec.plain ? style::font_body
+                                                                         : fit(c, spec.value, uint16_t(std::max(w, 0))); // trop longue en gras : normale, plutôt que coupée
     const int lh = style::line_h(style::font_body), vh = style::line_h(vf);
     const int label_h = shows(c, spec.label) ? lh - pair : 0, sub_h = shows(c, spec.sub) ? lh : 0;
     const style::FontRole first = label_h ? style::font_body : vf;

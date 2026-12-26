@@ -44,6 +44,9 @@ TEST_CASE("titre : capitales Prusa → casse de la maquette") {
     CHECK(titled("RÉGLAGES WI-FI") == "Réglages Wi-Fi");
     CHECK(titled("PRUSA CONNECT") == "Prusa Connect");
     CHECK(titled("PRUSALINK") == "PrusaLink");
+    CHECK(titled("FONCTIONS PRUSA") == "Fonctions Prusa");
+    CHECK(titled("OK") == "OK");
+    CHECK(titled("DÉTAILS") == "Détails");
     CHECK(titled("MMU") == "MMU");
     CHECK(titled("SYSTÈME") == "Système");
     CHECK(titled("INFOS VERSION") == "Infos version");

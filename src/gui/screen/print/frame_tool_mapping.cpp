@@ -23,6 +23,7 @@
 #include <gui_utils.hpp>
 #include <algorithm_scale.hpp>
 #include <feature/od3d/store_od3d.hpp> // OneDrop3D
+#include <gui/od3d/style_od3d.hpp> // OneDrop3D
 #include <feature/od3d/spool_assign_math_od3d.hpp> // OneDrop3D
 #if HAS_MMU2()
     #include <feature/od3d/spool_join_od3d.hpp> // OneDrop3D (MMU-6)
@@ -956,7 +957,7 @@ void FrameToolMapping::update_status_text(ShowGuide show_guide) {
     }
 
     bottom_status_.SetText(_("Ready to print"));
-    bottom_status_.SetTextColor(COLOR_GREEN);
+    bottom_status_.SetTextColor(od3d::style::ok); // OneDrop3D
 }
 
 void FrameToolMapping::update_scroll() {

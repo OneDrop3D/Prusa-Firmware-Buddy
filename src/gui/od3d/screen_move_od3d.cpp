@@ -261,6 +261,16 @@ void ScreenMove::mark_head() {
 }
 
 void ScreenMove::update() {
+    if (const bool locked = marlin_client::is_printing(); locked != model.locked) { // partie à distance : ce qui bouge s'éteint, un toucher dit pourquoi
+        model.locked = locked;
+        mark(move::map);
+        for (uint8_t tag = 0; tag < MoveModel::tag_count; ++tag) {
+            if (tag < MoveModel::tag_step0 || tag == MoveModel::tag_motors) {
+                zones[tag].enable(!locked, ui::why::printing);
+            }
+        }
+    }
+
     const bool xy_known = known(_BV(X_AXIS) | _BV(Y_AXIS));
     const float x = marlin_vars().native_pos[X_AXIS].get();
     const float y = marlin_vars().native_pos[Y_AXIS].get();

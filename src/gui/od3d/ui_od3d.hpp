@@ -144,6 +144,7 @@ struct ValueSpec {
     std::optional<Color> mark {}; ///< carré de légende avant l'étiquette : la couleur d'une courbe du puits voisin
     Tone tone = Tone::neutral;
     bool big = false; ///< valeur en font_value (sinon font_title)
+    bool plain = false; ///< valeur en font_body, même si elle tient en gras : la même police que sa voisine
     bool absent = false; ///< pas de valeur (« Non mesuré ») : estompée, mais lisible ; le gris des boutons éteints ne l'était pas
     Accessory accessory = Accessory::none;
     Look look = Look::card;

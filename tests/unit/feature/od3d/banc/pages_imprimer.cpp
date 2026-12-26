@@ -236,6 +236,32 @@ PreviewExample example_preview_ready() {
     return p;
 }
 
+/// Une seule bobine, rien à signaler : ses grammes sur sa ligne seulement ; une plaque au nom trop long pour le gras
+PreviewExample example_preview_single() {
+    PreviewExample p = example_preview_no_usb();
+    p.m.layer = ui::raw("0.2 mm");
+    p.m.plate = ui::raw("CryoGrip Frostbite");
+    p.m.alert_count = 0;
+    p.m.can_print = p.m.can_map = true;
+    p.m.chrome.focus = PreviewModel::tag_print;
+    return p;
+}
+
+/// La clé est occupée : rien de lu, des textes vides (l'écran les pose quand même), et pourquoi
+PreviewExample example_preview_unread() {
+    PreviewExample p = example_preview_single();
+    p.m.duration = p.m.grams = p.m.meters = ui::raw("");
+    p.m.slot_count = p.m.slot_rows = 0;
+    p.m.can_print = false;
+    alert(p, "Cl\xC3\xA9 occup\xC3\xA9"
+             "e : impression en cours",
+        false);
+    p.m.alerts[0].info = false;
+    p.m.plate = ui::raw("Prusa");
+    p.m.chrome.focus = PreviewModel::tag_speed;
+    return p;
+}
+
 /// Une impression en cours : ni « Imprimer », ni « Associer les couleurs », ni « Plateau » (PAGES-6)
 PreviewExample example_preview_printing() {
     PreviewExample p = example_preview();
@@ -324,6 +350,13 @@ TEST_CASE("od3d banc: print family (T104)") {
     banc::page("avant-impression-en-cours", preview_page, example_preview_printing());
     banc::page("avant-impression-prete", preview_page, example_preview_ready());
     banc::page("avant-impression-indx", preview_page, example_preview_indx());
+    banc::page("avant-impression-une-bobine", preview_page, example_preview_single());
+    banc::page("avant-impression-deux-bobines", preview_page, [] {
+        PreviewExample p = example_preview_ready();
+        p.m.slot_count = p.m.slot_rows = 2;
+        return p;
+    }());
+    banc::page("avant-impression-cle-occupee", preview_page, example_preview_unread());
     banc::page("objets", objects_page, example_objects(ObjectState::printing, true));
     banc::page("objets-annule", objects_page, example_objects(ObjectState::canceled, true));
     ObjectsExample core_l = example_objects(ObjectState::waiting, false);

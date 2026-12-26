@@ -8,8 +8,7 @@
 #include <client_response_texts.hpp>
 #include <marlin_client.hpp>
 #include <gui/gui_utils.hpp>
-#include <gui/od3d/style_od3d.hpp>
-#include <gui/od3d/text_od3d.hpp>
+#include <gui/od3d/page_screen_od3d.hpp>
 
 #include <algorithm> //find
 
@@ -280,22 +279,23 @@ void IRadioButton::EnableDrawingSelected() {
 }
 
 static void button_draw(Rect16 rc_btn, [[maybe_unused]] Color back_color, Color parent_color, const string_view_utf8 &text, bool is_selected) {
-    // OneDrop3D (interface G) : bouton secondaire ; le choix de la molette prend le focus des écrans G, un ton plus
-    // clair (plus d'orange plein à texte noir). D'une passe : les bouts arrondis, puis le texte qui repeint le milieu
-    // (le corps entier puis le texte faisait clignoter le libellé à chaque cran)
-    namespace style = od3d::style;
-    const Color button_cl = is_selected ? style::focused(style::secondary) : style::secondary;
-    constexpr uint8_t r = style::radius;
-    display::draw_rounded_rect(Rect16(rc_btn.Left(), rc_btn.Top(), r, rc_btn.Height()), parent_color, button_cl, r, MIC_TOP_LEFT | MIC_BOT_LEFT);
-    display::draw_rounded_rect(Rect16(rc_btn.Left() + rc_btn.Width() - r, rc_btn.Top(), r, rc_btn.Height()), parent_color, button_cl, r, MIC_TOP_RIGHT | MIC_BOT_RIGHT);
-    rc_btn += Rect16::Left_t(r);
-    rc_btn -= Rect16::Width_t(2 * r);
-
-    // « ABANDONNER » en « Abandonner », comme nos boutons, et la même taille pour tous
-    std::array<char, 40> label;
-    text.copyToRAM(label);
-    od3d::text::title_case(label.data());
-    render_text_align(rc_btn, string_view_utf8::MakeRAM(label.data()), Font::normal, button_cl, style::text, { 0, 0, 0, 0 }, Align_t::Center());
+    // OneDrop3D (interface G) : notre bouton et notre police, une seule taille pour toute la rangée ; les capitales de Prusa
+    // deviennent « Abandonner », comme les titres ; un ton plus clair : le choix de la molette
+    struct Button {
+        Rect16 rect;
+        Color back;
+        bool selected;
+        std::array<char, 48> label {};
+    } button { rc_btn, parent_color, is_selected };
+    text.copyToRAM(button.label.data(), button.label.size());
+    od3d::text::title_case(button.label.data());
+    od3d::ui::render(
+        rc_btn, [](od3d::ui::Canvas &c, const void *model) {
+            const Button &b = *static_cast<const Button *>(model);
+            c.fill(b.rect, b.back);
+            od3d::ui::button(c, b.rect, { .label = od3d::ui::raw(b.label.data()) }, { .focused = b.selected });
+        },
+        &button, od3d::ui::screen_sink);
 }
 
 bool IRadioButton::IsEnabled(size_t index) const {

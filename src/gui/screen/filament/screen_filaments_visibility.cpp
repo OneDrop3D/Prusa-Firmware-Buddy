@@ -31,15 +31,11 @@ WindowMenuFilamentsVisibility::WindowMenuFilamentsVisibility(window_t *parent, R
 }
 
 int WindowMenuFilamentsVisibility::item_count() const {
-    return filament_list.size() + 1;
+    return filament_list.size(); // OneDrop3D : pas de ligne « Retour », l'en-tête a déjà sa flèche
 }
 
 void WindowMenuFilamentsVisibility::setup_item(ItemVariant &variant, int index) {
-    if (index == 0) {
-        variant.emplace<MI_RETURN>();
-    } else {
-        variant.emplace<MI_FILAMENT>(filament_list[index - 1]);
-    }
+    variant.emplace<MI_FILAMENT>(filament_list[index]);
 }
 
 // * ScreenFilamentsVisibility

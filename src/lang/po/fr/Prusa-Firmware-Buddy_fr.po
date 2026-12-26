@@ -581,7 +581,7 @@ msgstr ""
 
 #: src/common/client_response_texts.hpp:22
 msgid "BACK"
-msgstr "ARRIÈRE"
+msgstr "RETOUR"
 
 #: tmp_error_headers/error_list.hpp:1100
 msgid "BBF ALLOCATION FAILED"
@@ -1626,7 +1626,7 @@ msgstr "DÉSACTIVER"
 
 #: src/common/client_response_texts.hpp:46
 msgid "DISABLE FS"
-msgstr "DÉSACTIVER CF"
+msgstr "COUPER LE CAPTEUR"
 
 #: src/common/client_response_texts.hpp:54
 msgid "DISABLE MMU"

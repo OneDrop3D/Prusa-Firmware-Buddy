@@ -1623,7 +1623,7 @@ msgstr "DISABILITA"
 
 #: src/common/client_response_texts.hpp:46
 msgid "DISABLE FS"
-msgstr "DISABLE FS"
+msgstr "DISATTIVA SENSORE"
 
 #: src/common/client_response_texts.hpp:54
 msgid "DISABLE MMU"

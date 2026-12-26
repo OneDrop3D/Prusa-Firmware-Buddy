@@ -97,7 +97,7 @@ stylo demandée au départ d'une impression 3D) : jamais dans un fichier. M2023 
 | Vitesse Z | 20 mm/s (F1200) ; 12 mm/s en mode silencieux | plafonnée |
 | Accélération X/Y | 1500 mm/s² sans `M204` ; `M204 T` : par axe cartésien, jusqu'à `M201 X` et `M201 Y` (10 000 mm/s², 2 500 en mode silencieux) ; sur une diagonale, jusqu'à √2 fois plus sur la trajectoire si T le demande (14 142, 3 536 en mode silencieux) | ramenée par le planificateur |
 | Stylos | 1 à 8 | refus au départ |
-| Point de calage (`M2021 X Y`, T176) | dans la boîte du dessin, bords compris (le papier est dessous : les barres du cadre restent hors de la boîte) | calage dans la poche (port série : « pen M2021 X Y outside the drawing box ») |
+| Point de calage (`M2021 X Y`, T176) | dans la boîte du dessin, bords compris (le papier est dessous : les barres du cadre restent hors de la boîte) | calage dans la poche (port série : « pen: X Y outside the box ») |
 | Nom d'un stylo (`M2021 N`) | 23 octets UTF-8 au plus (PrintForge coupe là) | coupé à 23 octets, entre deux caractères. L'écran montre les lettres accentuées (police « latin + accents » : é, è, ç, ü, ł…) ; un autre caractère s'affiche « ? » |
 | Porte | ouverte pour l'origine, la mesure du plateau, les échanges et les calages (la vis du stylo dépasse devant) ; pendant le tracé, fermée tant que la buse reste à 138 mm de l'avant (T172, A7, T187e) | voir §4 |
 | Chauffe (`M104`, `M109`, `M140`, `M190`…) | interdite | consigne remise à 0 aussitôt |
@@ -389,7 +389,7 @@ aucun stylo de la consigne n'y touche), **zéro pris pointe en l'air** ; puis un
   calage de ce stylo est refait (à la main, on peut tracer sur un carton). « Arrêter » pendant le toucher arrête d'abord
   la descente, puis revient aussi à « Stylo i sur n » (STYLO-2 : le tracé ne part pas pendant la question « Êtes-vous
   sûr ? »). Pression pas atteinte, cellule agitée ou muette au zéro : celui de la poche reste (port série :
-  `pen paper touch …`), comme pour un fichier sans X Y. R4 : l'atteinte (R5) et le dégagement (R8) sont vérifiés avant
+  `pen: paper touch …`), comme pour un fichier sans X Y. R4 : l'atteinte (R5) et le dégagement (R8) sont vérifiés avant
   le toucher (un stylo trop court y amènerait le carénage contre le cadre), puis R7 à R9 de nouveau avec le dépassement
   de la feuille. Le petit point du toucher est recouvert par le premier trait. Seulement par le capteur (pas à la main
   ni par gravité), et pas pour l'essai sans stylo. Environ 5 s de plus par stylo (0,5 mm de passe fine au lieu de 2).
@@ -799,7 +799,7 @@ en haute précision, puis chaque échantillon frais lu une fois d'après son hor
 cellule qui ne répond plus ne fige pas le guide) ; vivante si ses échantillons ont continué d'arriver pendant 80 % de
 la fenêtre, si on en a lu au moins le quart de 320/s, et s'ils varient (`stylo_math::vie_cellule`, testé). Écartée,
 l'écran dit pourquoi, en petit sous le titre (« 12 échantillons en 500 ms. », « Valeur figée. », « Bruit 9 g pour
-20 g. »), et la même ligne part sur le port série (`pen sensor refused: …`).
+20 g. »), et la même ligne part sur le port série (`pen: sensor too noisy …`).
 
 **Feutres à pointe courte et à cône (remarque de l'utilisateur du 11/12).** Beaucoup de feutres ont une pointe libre de
 1 à 3 mm puis un cône plus large. Au calage X/Y par le capteur, un toucher qui ne sent rien descend désormais juste sous

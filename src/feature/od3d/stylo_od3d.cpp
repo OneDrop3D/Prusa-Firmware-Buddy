@@ -409,7 +409,7 @@ namespace {
     /// de l'arrêt a lieu ; puis « Porte fermée : tracé arrêté. Retirez le stylo. »
     void arreter_porte() {
         if (!arret_porte) {
-            SERIAL_ECHOLNPGM("pen mode: door closed while moving, stop");
+            SERIAL_ECHOLNPGM("pen: door closed, stop");
         }
         arret_porte = true;
         planner.quick_stop();
@@ -697,7 +697,7 @@ namespace {
         }
         SERIAL_ECHOLNPAIR("pen move: end ", int(fin), ", first read after mm ", premiere, ", max gap ms ", ecart_max);
         if (fin == Fin::muet) {
-            SERIAL_ECHOLNPGM("pen move: load cell silent, stop");
+            SERIAL_ECHOLNPGM("pen: load cell silent, stop");
             arret_muet = !arret(); // tous les appelants arrêtent le tracé
         }
         return arret() ? Fin::arret : fin;
@@ -1021,7 +1021,7 @@ namespace {
         if (agitee) {
             st_valeurs[0] = int16_t(std::lround(bruit_g));
             st_valeurs[1] = int16_t(st_pression.load());
-            SERIAL_ECHOLNPAIR("pen sensor refused: too noisy, sigma g ", bruit_g, " for g ", int(st_pression.load()));
+            SERIAL_ECHOLNPAIR("pen: sensor too noisy, g ", bruit_g, " for g ", int(st_pression.load()));
             return attendre(Etape::trop_agite) == Reponse::valider ? Auto::main : Auto::arret;
         }
         st_valeurs[0] = int16_t(vie);
@@ -1075,7 +1075,7 @@ namespace {
                     return Auto::ok;
                 }
             }
-            SERIAL_ECHOLNPGM("pen finger test: push never released in 3 s, test restarted");
+            SERIAL_ECHOLNPGM("pen: finger test restarted");
         }
     }
 
@@ -1195,7 +1195,7 @@ namespace {
                 }
                 const float z = current_position.z;
                 if (contact_impossible(z, dessus, dessus_max, haut)) { // R4 : un contact en l'air, pas le rond
-                    SERIAL_ECHOLNPAIR("pen disc touch: impossible contact at ", z, ", redo ", int(refait));
+                    SERIAL_ECHOLNPAIR("pen: impossible contact at ", z, ", redo ", int(refait));
                     if (refait < toucher_refaits_max) {
                         continue; // aller() remonte d'abord à « haut »
                     }
@@ -1279,7 +1279,7 @@ namespace {
                 return Auto::arret;
             }
             depart = { current_position.x, current_position.y };
-            SERIAL_ECHOLNPAIR("pen disc search restarts from the user's point ", depart.x, " ", depart.y);
+            SERIAL_ECHOLNPAIR("pen: disc search from ", depart.x, " ", depart.y);
         }
         return vers_la_main(true, loin);
     }
@@ -1308,7 +1308,7 @@ namespace {
     /// elle dure 10 min au plus (attente_vis_ms), puis l'impression s'arrête et « Vis du stylo pas retirée : impression
     /// arrêtée. ». Fil de Marlin, dans un G-code (idle() y traite l'arrêt). false : arrêt
     bool retirer_vis() {
-        SERIAL_ECHOLNPGM("pen screw mounted: homing waits for its removal");
+        SERIAL_ECHOLNPGM("pen: screw mounted, homing waits");
         const Etape avant = st_etape;
         const uint32_t debut = ticks_ms();
         st_demande = 0;
@@ -1324,7 +1324,7 @@ namespace {
                 return true;
             }
             if (uint32_t(ticks_diff(ticks_ms(), debut)) >= attente_vis_ms) {
-                SERIAL_ECHOLNPGM("pen screw not removed in 10 min: print stopped");
+                SERIAL_ECHOLNPGM("pen: screw not removed, print stopped");
                 arret_vis = true;
                 marlin_server::print_abort();
                 break;
@@ -1441,7 +1441,7 @@ namespace {
                 relever(remontee);
             }
         }
-        SERIAL_ECHOLNPGM("pen mode: no answer to the stop question");
+        SERIAL_ECHOLNPGM("pen: no answer, stop");
         return true;
     }
 
@@ -1482,7 +1482,7 @@ namespace {
             oublier(false);
             return dire_trop_fort(false) == Reponse::valider ? Calage::e6 : Calage::arret;
         case Sonde::vide: // A6 : rien senti 1 mm sous l'attendu : le stylo est remonté dans la bague, ou la feuille manque
-            SERIAL_ECHOLNPAIR("pen paper touch: nothing felt, pocket ", d);
+            SERIAL_ECHOLNPAIR("pen: no paper contact, pocket ", d);
             st_valeurs[0] = 0;
             st_valeurs[1] = int16_t(std::lround(feuille_course)); // T185 : la borne en clair
             return attendre(Etape::refus_feuille) == Reponse::valider ? Calage::e6 : Calage::arret;
@@ -1494,7 +1494,7 @@ namespace {
         case Sonde::muet:
             break;
         }
-        SERIAL_ECHOLNPAIR("pen paper touch failed: ", int(s), ", pocket kept ", d);
+        SERIAL_ECHOLNPAIR("pen: paper touch failed ", int(s), ", pocket ", d);
         if (voir_demande() == Demande::second) { // STY-6 : « Arrêter » touché pendant la descente, vu seulement après
             st_demande = 0;
             return attendre_reponse(true) ? Calage::e6 : Calage::arret;
@@ -1928,7 +1928,7 @@ void m2021(uint8_t stylo, uint8_t stylos, const char *n, uint32_t couleur, int32
     point_z = { x, y };
     lieu_z = lieu_calage_z(entree.boite, x, y); // T176 : la feuille, ou la poche (anciens fichiers, point faux)
     if (lieu_z == LieuZ::poche && !(std::isnan(x) && std::isnan(y))) {
-        SERIAL_ECHOLNPAIR("pen M2021 X Y outside the drawing box, pocket used: ", x, " ", y);
+        SERIAL_ECHOLNPAIR("pen: X Y outside the box, pocket used: ", x, " ", y);
     }
     soft_endstop = sauve.butees; // nos trajets sortent de la boîte du dessin
     probe_offset.z = 0; // Live Z remis à 0 à chaque stylo, comme Prusa à chaque impression
@@ -2112,7 +2112,7 @@ void step() {
         // (arret()), aucune ligne du fichier ne bouge sans les décalages, et la pause prend entre deux G-codes, puis l'arrêt.
         // Jamais pendant une origine (Prusa l'attend aussi, Aborting_Begin) : au tour suivant
         if (arret_voulu && !marlin_server::aborting_or_aborted() && !planner.draining() && marlin_vars().gcode_command.get() != marlin_server::Cmd::G28) {
-            SERIAL_ECHOLNPGM("pen mode: stop requested while pausing, quick stop");
+            SERIAL_ECHOLNPGM("pen: stop while pausing");
             planner.quick_stop();
         }
     }
@@ -2225,7 +2225,7 @@ bool refuse_origine() {
         // Rien n'a encore bougé (début de G28_no_parser). Seulement dans un G-code de l'impression (en_gcode) ; un appel de
         // la boucle de Prusa (parcage, reprise) est refusé plus bas, comme avant
         if (porte() == DoorSensor::State::door_closed) {
-            SERIAL_ECHOLNPGM("pen mode and door closed: homing waits for the door");
+            SERIAL_ECHOLNPGM("pen: door closed, homing waits");
             if (!attendre_porte(Etape::porte_ouvrir)) {
                 return true; // arrêt pendant l'attente
             }
@@ -2245,9 +2245,9 @@ bool refuse_origine() {
         return false;
     }
     if (monte_) {
-        SERIAL_ECHOLNPGM("pen mounted: homing refused");
+        SERIAL_ECHOLNPGM("pen: homing refused");
     } else {
-        SERIAL_ECHOLNPGM("pen screw and door closed: homing refused");
+        SERIAL_ECHOLNPGM("pen: door closed, homing refused");
         refus_porte = true;
     }
     if (marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
@@ -2314,7 +2314,7 @@ bool refuse_palpage() {
     if (!monte_) {
         return false;
     }
-    SERIAL_ECHOLNPGM("pen mounted: probing refused");
+    SERIAL_ECHOLNPGM("pen: probing refused");
     if (marlin_server::is_printing() && !marlin_server::aborting_or_aborted()) {
         marlin_server::print_abort();
     }

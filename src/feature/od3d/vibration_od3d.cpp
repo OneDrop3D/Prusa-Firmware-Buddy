@@ -191,9 +191,9 @@ namespace {
 
     void write_csv_header() {
         if (FILE *f = fopen(csv_path, "a")) {
-            force_probe::csv_printf(f, "# OneDrop3D M2004 max useful acceleration at X%.1f Y%.1f Z%.1f: ramps of 1/(2 f), f the input shaper frequency of the axis (%d ms without), window %d ms after the stop, %d moves per level\n",
+            force_probe::csv_printf(f, "# M2004 X%.1f Y%.1f Z%.1f: ramps 1/(2 f), f = input shaper (%d ms without), window %d ms, %d moves\n",
                 double(current_position.x), double(current_position.y), double(current_position.z), int(ramp_s * 1000), int(window_s * 1000), int(moves));
-            force_probe::csv_printf(f, "# noise at rest: rms %.5f m/s2\naxis,accel_mm_s2,residual_rms_m_s2\n", double(std::sqrt(measurement.noise)));
+            force_probe::csv_printf(f, "# noise %.5f\naxis,accel_mm_s2,residual_rms_m_s2\n", double(std::sqrt(measurement.noise)));
             fclose(f);
         }
     }
@@ -209,7 +209,7 @@ namespace {
             }
         }
         const Limit &l = measurement.limits[axis];
-        force_probe::csv_printf(f, "# %c: ramp %.2f ms, found %d, reference %u, limit %u mm/s2, residual rose %d, top %u\n", 'X' + axis, double(ramp * 1000.f), int(l.found),
+        force_probe::csv_printf(f, "# %c: ramp %.2f ms, found %d, reference %u, limit %u, rose %d, top %u\n", 'X' + axis, double(ramp * 1000.f), int(l.found),
             unsigned(levels[l.reference]), unsigned(levels[l.last_ok]), int(l.rose), unsigned(measurement.top[axis]));
         fclose(f);
     }
@@ -507,7 +507,7 @@ namespace {
             force_probe::csv_printf(f, "%u,%u,%u,%.2f,%.5f,%.5f,%d\n", unsigned(i + 1), unsigned(fan_pwm[k]), unsigned(r.rpm[k]), double(r.rpm[k] / 60.f),
                 double(r.tones[k].amplitude), double(r.tones[k].noise), int(r.tones[k].detected));
         }
-        force_probe::csv_printf(f, "# fan %u: level %.5f m/s2, detected %d, reference %.5f, verdict %d\n", unsigned(i + 1), double(r.level.value), int(r.level.detected),
+        force_probe::csv_printf(f, "# fan %u: level %.5f, detected %d, reference %.5f, verdict %d\n", unsigned(i + 1), double(r.level.value), int(r.level.detected),
             double(r.reference.value_or(0.f)), int(r.verdict));
         fclose(f);
     }
@@ -555,8 +555,7 @@ namespace {
             return s;
         }
         if (FILE *f = fopen(csv_path, "a")) {
-            force_probe::csv_printf(f, "# OneDrop3D M2001 V fan vibration, each fan alone, motors still; amplitude at the rotation speed (rpm / 60)\n"
-                                       "fan,pwm,rpm,freq_hz,amplitude_m_s2,noise_m_s2,detected\n");
+            force_probe::csv_printf(f, "# M2001 V\nfan,pwm,rpm,freq_hz,amplitude_m_s2,noise_m_s2,detected\n");
             fclose(f);
         }
 
@@ -866,9 +865,8 @@ namespace {
             return; // pas de clé
         }
         const Measurement &m = measurement;
-        force_probe::csv_printf(f, "# OneDrop3D M2005 accelerometer mount at X%.1f Y%.1f Z%.1f: %d mm moves at %d mm/s2\n", double(current_position.x),
-            double(current_position.y), double(current_position.z), int(sweep_mm), int(mount_accel));
-        force_probe::csv_printf(f, "gravity_x,gravity_y,gravity_z,tilt_deg,noise_rms,x_move_x,x_move_y,x_move_z,y_move_x,y_move_y,y_move_z,share_x,share_y,verdict\n");
+        force_probe::csv_printf(f, "# M2005 X%.1f Y%.1f Z%.1f: %d mm, %d mm/s2\ngravity_x,gravity_y,gravity_z,tilt_deg,noise_rms,x_move_x,x_move_y,x_move_z,y_move_x,y_move_y,y_move_z,share_x,share_y,verdict\n",
+            double(current_position.x), double(current_position.y), double(current_position.z), int(sweep_mm), int(mount_accel));
         force_probe::csv_printf(f, "%.3f,%.3f,%.3f,%.2f,%.4f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.3f,%.3f,%d\n", double(m.gravity[0]), double(m.gravity[1]),
             double(m.gravity[2]), double(m.tilt_deg), double(m.noise_rms), double(m.sums[0][0]), double(m.sums[0][1]), double(m.sums[0][2]),
             double(m.sums[1][0]), double(m.sums[1][1]), double(m.sums[1][2]), double(m.share[0]), double(m.share[1]), int(m.verdict));
@@ -1016,9 +1014,8 @@ namespace {
             return;
         }
         const Measurement &m = measurement;
-        force_probe::csv_printf(f, "# OneDrop3D M2006 input shaper check at X%.1f Y%.1f Z%.1f: %d mm/s2, %d moves, noise rms %.5f m/s2\n",
+        force_probe::csv_printf(f, "# M2006 X%.1f Y%.1f Z%.1f: %d mm/s2, %d moves, noise %.5f\naxis,filter,ramp_ms,with_rms_m_s2,without_rms_m_s2,reduction,verdict\n",
             double(current_position.x), double(current_position.y), double(current_position.z), int(m.accel), int(moves), double(std::sqrt(m.noise)));
-        force_probe::csv_printf(f, "axis,filter,ramp_ms,with_rms_m_s2,without_rms_m_s2,reduction,verdict\n");
         for (uint8_t a = 0; a < axis_count; ++a) {
             force_probe::csv_printf(f, "%c,%d,%.2f,%.5f,%.5f,%.3f,%d\n", 'X' + a, int(m.has_filter[a]), double(m.ramp[a] * 1000.f), double(std::sqrt(m.with_filter[a])),
                 double(std::sqrt(m.without_filter[a])), double(m.reduction[a]), int(m.verdict[a]));

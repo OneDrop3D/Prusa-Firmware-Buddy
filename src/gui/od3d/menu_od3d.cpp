@@ -397,7 +397,11 @@ void MenuListBase::release() {
 }
 
 bool MenuListBase::owns(const window_t *w) {
-    return top_list && (w == top_list || w->GetParent() == top_list) && top_list->list->focused_item_index();
+    return top_list && (w == top_list || w->GetParent() == top_list);
+}
+
+bool MenuListBase::aims() {
+    return top_list && top_list->list->focused_item_index();
 }
 
 void MenuListBase::moved(Rect16 r) {

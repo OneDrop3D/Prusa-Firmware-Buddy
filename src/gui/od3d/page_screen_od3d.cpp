@@ -719,9 +719,11 @@ void filter(int32_t &encoder_diff, bool &is_btn, BtnState_t btn) {
     }
     if (marker.wake(ticks_ms())) {
         show(true);
-        if (is_ours(window_t::GetFocusedWindow())) {
-            encoder_diff = 0;
-            no_click = is_btn;
+        if (const window_t *const w = window_t::GetFocusedWindow(); is_ours(w)) {
+            no_click = is_btn; // aussi sans ligne ciblée : la liste en éclaire une à son LOOP, le clic l'ouvrirait en la découvrant
+            if (!MenuListBase::owns(w) || MenuListBase::aims()) {
+                encoder_diff = 0;
+            }
         }
     }
     if (is_btn && btn != BtnState_t::Pressed) {

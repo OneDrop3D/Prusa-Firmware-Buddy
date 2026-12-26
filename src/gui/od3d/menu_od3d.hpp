@@ -107,8 +107,10 @@ public:
 
     /// La ligne que le doigt éclaire s'éteint, avant qu'une feuille ne couvre la liste (ui::Uncovered)
     static void release();
-    /// w, qui a la molette, est la liste du dessus, et une de ses lignes est ciblée (ouverte au doigt : aucune, le 1er cran agit)
+    /// w, qui a la molette, est la liste du dessus
     static bool owns(const window_t *w);
+    /// Une de ses lignes est ciblée ; ouverte ou défilée au doigt : aucune, le 1er cran en cible une
+    static bool aims();
 
 protected:
     MenuListBase(window_t *parent, Rect16 rect);

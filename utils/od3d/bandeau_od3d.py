@@ -11,9 +11,9 @@ texte à 8 px de lui, marge droite de 12 ; chevron 10 + 4.
   mesure     le tableau, par langue
   verifier   échoue si une langue passe sous le plancher (PLANCHERS : la mesure du 25/12, nouvelle police), ou si un mot
              d'un bloc de l'écran Impression est coupé (17/12 : deux lignes au plus, une seule
-             au-dessus d'une valeur), ou un titre d'en-tête (TEST-3, 20/12), ou le nom ou
+             au-dessus d'une valeur), ou un titre d'en-tête (TEST-3, 20/12 ; ceux de Prusa, 26/12), ou le nom ou
              l'étape d'une opération dans la pastille de l'en-tête (GUI-4, 20/12), ou une ligne de texte d'une
-             ligne de menu (DIV-1, 20/12)
+             ligne de menu (DIV-1, 20/12) ou d'une note de liste (26/12)
 """
 
 import re
@@ -113,6 +113,31 @@ def titres_coupes():
                 yield f'{langue} : « {titre} » ({largeur(titre)} px, {TITRE} au plus)'
 
 
+# Titres en capitales des écrans de Prusa, écrits en minuscules par MenuHeader (title_case) ; sans retour, 34 points de plus.
+# Ceux des autres imprimantes, et de l'ancien en-tête de Prusa (screen_opt_*), ne sont pas à nous
+PAS_LES_NOTRES = {'BED LEVEL CORRECTION', 'ENCLOSURE SETTINGS', 'GANTRY SQUARENESS', 'INTERNAL STORAGE', 'MULTITOOL FILAMENT CHANGE',
+                  'NOZZLE CLEANER CALIBRATION', 'SELECT STORAGE', 'TOOL CHANGES', 'TOOL MISMATCH', 'TOOL OFFSETS CALIBRATION', 'TOOLS SETTINGS',
+                  'OPENPRINTTAG DETECTED', 'OPENPRINTTAG REMOVED', 'OPENPRINTTAG READER'}
+SANS_RETOUR = {'FIRST LAYER CALIBRATION', 'PRINTER SETUP', 'Z AXIS MOVE'}  # leur en-tête est dans un autre fichier que leur titre
+
+
+def titres_de_prusa_coupes():
+    vus = {}
+    for f in sorted(p for d in ('gui', 'feature') for p in (RACINE / 'src' / d).rglob('*.[ch]pp') if p.parent.name != 'od3d'):
+        source = f.read_text(encoding='utf-8', errors='replace')
+        for m in re.findall(r'N?_\("([A-Z0-9%][A-Z0-9\' &./%()-]+)"\)', source):
+            vus[m] = vus.get(m) or m in SANS_RETOUR or bool(re.search(r'ScreenFSM|false, true\)', source))
+    assert len(vus) > 80, 'titres de Prusa introuvables'
+    for langue in LANGUES:
+        _ = traducteur(langue)
+        for m, sans_retour in sorted(vus.items()):
+            titre, place = re.sub(r'%[dic]', '2', _(m)), TITRE + 34 * sans_retour
+            if titre == titre.upper():
+                titre = titre.title() if langue == 'de' else titre.capitalize()
+            if m not in PAS_LES_NOTRES and largeur(titre) > place + 1:  # une lettre finit un point avant sa chasse
+                yield f'{langue} : « {titre} » ({largeur(titre)} px, {place} au plus)'
+
+
 # Pastille de l'en-tête (island_od3d.cpp) : 126 px à côté de l'anneau, 15 octets (Chrome::island_text)
 PASTILLE, PASTILLE_OCTETS = 126, 15
 
@@ -143,12 +168,12 @@ ACCESSOIRE = {'WI_ICON_SWITCH_OFF_ON_t': 36, 'MI_SLEEP_SWITCH': 36, 'IWindowMenu
 VALEURS = {
     'Speed limits\nTop speed allowed': ['A bit unlocked', 'No one believes', 'Normal (Prusa)'],
     'Plate on the bed\nCold plates: cooler bed': ['CryoGrip Glacier', 'Bambu 257 mm', 'Prusa'],
-    'Sensitivity\nThresholds 1000 / 600 / 400 g': ['Low', 'Normal', 'High'],
+    'Sensitivity\nThresholds 1000 / 600 / 400 g': ['Low', 'Medium', 'High'],
     'Action\nOn repeated hits': ['Pause the print', 'Warn only'],
     'Interface sounds\nStartup, buttons, alerts, print end': ['Muted', 'Low', 'Normal'],
     'Control\nPID (Prusa) or MPC, experimental': ['PID', 'MPC'],
-    'Automatic PA\nShort test before printing': ['Disabled', 'New spool'],
-    'Reuse bed mesh\nCan be changed before each print': ['Disabled', '%d h max'],
+    'Automatic PA\nShort test before printing': ['Never', 'New spool'],
+    'Reuse bed mesh\nCan be changed before each print': ['Not kept', '%d h max'],
     'Bar animations\nBelow the display': ['Filament color', 'Like Prusa'],
     'Accelerometer available\nIts tests are offered': ['Yes', 'No'],
     'Bed hold (Z motor)\nLower: quieter. Released: it drops': ['100 %', 'Released'],
@@ -201,6 +226,16 @@ def menus_coupes():
         yield f'{langue} : « {k} » tient : à retirer de EN_ATTENTE'.replace('\n', '\\n')
 
 
+# Note d'une liste (MI_NOTE, ui::note) : deux lignes au plus, de x = 52 à 460 ; plus longue, elle se recoupe et perd sa fin
+def notes_coupees():
+    for f in sorted((RACINE / 'src' / 'gui' / 'od3d').glob('*_od3d.[ch]pp')):
+        for brut in re.findall(r'MI_NOTE<N_\("((?:[^"\\]|\\.)*)"\)', f.read_text(encoding='utf-8')):
+            for langue in LANGUES:
+                for ligne in traducteur(langue)(brut.replace('\\n', '\n')).split('\n'):
+                    if largeur(ligne) > 408:
+                        yield f'{langue} : « {ligne} » ({largeur(ligne)} px, 408 au plus)'
+
+
 def mesure():
     lignes = {}
     for langue in LANGUES:
@@ -224,13 +259,13 @@ def main():
         coupes = list(blocs_coupes())
         for b in coupes:
             print(f"::error::Bloc de l'écran Impression coupé : {b}")
-        titres = list(titres_coupes())
+        titres = [*titres_coupes(), *titres_de_prusa_coupes()]
         for t in titres:
             print(f"::error::Titre d'en-tête coupé : {t}")
         pastilles = list(pastilles_coupees())
         for t in pastilles:
             print(f"::error::Pastille de l'en-tête coupée : {t}")
-        menus = list(menus_coupes())
+        menus = [*menus_coupes(), *notes_coupees()]
         for t in menus:
             print(f"::error::Ligne de menu coupée (raccourcir le texte ou la traduction) : {t}")
         if sous or coupes or titres or pastilles or menus:

@@ -54,7 +54,8 @@ Le vérifier : `git merge-base --is-ancestor v9.1.0 vX.Y.Z && echo oui`.
 6. Notre côté n'est qu'un correctif de Prusa repris plus tôt : prendre le côté de Prusa.
 7. Notre côté est un crochet OneDrop3D : le garder, et l'adapter à la nouvelle API de Prusa.
 8. Compter les accolades. Une accolade de trop a déjà fermé un `switch`.
-9. Sous-dépôts (`lib/Prusa-Error-Codes`) : prendre la version de Prusa.
+9. Sous-dépôts (`lib/Prusa-Error-Codes`) : prendre la version de Prusa, puis remettre `InFlash` dans
+   `generate_buddy_headers.py` (sans lui, le texte d'une erreur fatale serait illisible ; l'essai `fatal_texts_od3d_test` le dit).
 10. `README.md` : le nôtre. `version.txt` : la version de Prusa.
 11. Commit : « Fusion de Prusa vX.Y.Z (…) ». Lister chaque conflit et le choix fait, comme 9c155e3f4.
 12. La suite, en commits séparés « X.Y : … », comme f08483f60 et 9acacb0c5.

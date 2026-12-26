@@ -18236,3 +18236,7 @@ msgstr "Scheda di estensione"
 #, c-format
 msgid "Axis %c shaper %3s"
 msgstr "Asse %c, filtro %3s"
+
+#: src/gui/MItem_tools.cpp src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid ": "
+msgstr ": "

@@ -1626,7 +1626,7 @@ msgstr "DÉSACTIVER"
 
 #: src/common/client_response_texts.hpp:46
 msgid "DISABLE FS"
-msgstr "COUPER CAPTEUR"
+msgstr "COUPER LE CAPTEUR"
 
 #: src/common/client_response_texts.hpp:54
 msgid "DISABLE MMU"
@@ -2885,8 +2885,8 @@ msgid ""
 "Select DISABLE FS to disable the filament sensor and continue print."
 msgstr ""
 "Filament non détecté. Charger le filament maintenant ?\n"
-"Sélectionnez NON pour annuler l'impression.\n"
-"Sélectionnez COUPER CAPTEUR pour couper le capteur de filament et continuer l'impression."
+"Choisissez NON pour annuler l'impression.\n"
+"Choisissez COUPER LE CAPTEUR pour imprimer sans lui."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:201
 msgid "Filament not loaded"
@@ -17880,3 +17880,7 @@ msgstr "Carte d'extension"
 #, c-format
 msgid "Axis %c shaper %3s"
 msgstr "Axe %c, filtre %3s"
+
+#: src/gui/MItem_tools.cpp src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid ": "
+msgstr " : "

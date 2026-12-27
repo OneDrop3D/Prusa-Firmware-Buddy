@@ -1,4 +1,4 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 399 fichiers, +6297 -1326 lignes, 1514 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 399 fichiers, +6301 -1327 lignes, 1516 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 16	1	5	CMakeLists.txt
@@ -36,7 +36,7 @@
 6	0	1	lib/Marlin/Marlin/src/feature/prusa/e-stall_detector.h
 4	0	4	lib/Marlin/Marlin/src/gcode/bedlevel/ubl/G29.cpp
 2	0	2	lib/Marlin/Marlin/src/gcode/calibrate/G28.cpp
-14	3	3	lib/Marlin/Marlin/src/gcode/calibrate/M958.cpp
+18	4	5	lib/Marlin/Marlin/src/gcode/calibrate/M958.cpp
 4	0	1	lib/Marlin/Marlin/src/gcode/calibrate/M958.hpp
 11	0	2	lib/Marlin/Marlin/src/gcode/feature/pressure_advance/M572.cpp
 61	0	4	lib/Marlin/Marlin/src/gcode/motion/G0_G1.cpp

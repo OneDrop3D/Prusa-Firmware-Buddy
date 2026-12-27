@@ -11,6 +11,7 @@
 #include <utils/string_builder.hpp>
 #include <gui/menu_item/menu_item_utils.hpp>
 
+#include <option/has_od3d_ui.h>
 #include <option/has_toolchanger.h>
 #include <bsod/bsod.h>
 #if HAS_TOOLCHANGER()
@@ -70,5 +71,8 @@ void MI_M600::Loop() {
             .update_enabled = true,
             .update_icon = true,
             .enabled = marlin_vars().max_printed_z > 0,
+#if HAS_OD3D_UI()
+            .icon = &img::spool_16x16, // OneDrop3D
+#endif
         });
 }

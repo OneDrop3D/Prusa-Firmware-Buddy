@@ -1231,7 +1231,7 @@ namespace {
                     w.add(")");
                 }
             }
-            w.label(N_("Line 0.45 x 0.2 mm, mm/s\xC2\xB2 (estimated):"));
+            w.label(N_("Line 0.45 \xC3\x97 0.2 mm, mm/s\xC2\xB2 (estimated):"));
             for (uint8_t slot = 0; slot < VirtualToolIndex::count; ++slot) {
                 if (a[slot] != none) {
                     w.add("\n %d: ", slot + 1);
@@ -1497,7 +1497,7 @@ namespace {
         // Temps restant : les étapes de cette série, puis les tests pas encore lancés (série « Chauffe » après l'accéléromètre)
         const unsigned left = assistant::remaining_minutes() + calib_registry::minutes(flow.mask & ~flow.started, assistant::context(), redo_tests());
         if (left > 0) {
-            ui::copy_tr(format, N_("~%d min left"));
+            ui::copy_tr(format, N_("About %d min left"));
             w.add("\n");
             w.add(format, int(left));
         }

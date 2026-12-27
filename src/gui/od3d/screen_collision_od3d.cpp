@@ -154,7 +154,7 @@ ScreenCollisionTest::ScreenCollisionTest()
         { .label = ui::tr(N_("Time left")), .value = ui::raw(time_text.data()), .big = true },
     } };
     // Le seuil d'un choc, sous la force : ce qu'il faut dépasser (sensibilité choisie)
-    ui::copy_tr(threshold_text, N_("needs %d g"), int(co::test_status().threshold_g));
+    ui::copy_tr(threshold_text, N_("Needs %d g"), int(co::test_status().threshold_g));
     update();
     if (again.IsEnabled()) {
         again.SetFocus(); // essai déjà fini (rouvert par la pastille) : « Démarrer » sous la molette

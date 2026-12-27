@@ -122,6 +122,9 @@ public:
     void click(IWindowMenu &) override;
 };
 
+/// Le nom du thème en place, traduit
+string_view_utf8 theme_name();
+
 /// Réglages › Interface › « Thème » (demandes du 08/12) : ouvre le choix du thème par catégories (screen_themes_od3d.hpp)
 class MI_THEME final : public MenuLink {
 public:
@@ -129,6 +132,9 @@ public:
 
 protected:
     void click(IWindowMenu &menu) override;
+
+private:
+    std::array<char, 48> label;
 };
 
 } // namespace od3d

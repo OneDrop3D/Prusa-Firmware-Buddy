@@ -12,6 +12,9 @@ struct LoopGCodeInjectMenuItemArgs {
 
     /// If false, the menu item will not get enabled even if the inject queue is empty
     bool enabled : 1 = true;
+
+    /// OneDrop3D: the icon of the item when the inject queue is not occupied
+    const img::Resource *icon = nullptr;
 };
 
 /// To be inserted into Loop() of menu items that inject G-Codes as an action

@@ -139,7 +139,7 @@ ShelfModel example_shelf_indx3() {
 /// Choix d'une bobine : l'aide en haut, l'étagère dessous, ses raccourcis pas peints
 ShelfModel example_slot_pick() {
     ShelfModel m = example_shelf();
-    m.chrome.title = ui::raw("Mesurer le PA");
+    m.chrome.title = ui::raw("Quelle bobine ?");
     m.help = ui::raw("Choisissez la bobine \xC3\xA0 mesurer.");
     m.chrome.focus = ShelfModel::tag_card0 + 1;
     return m;
@@ -154,9 +154,9 @@ void shelf_page(ui::Canvas &c, const ShelfModel &m) {
 SpoolPair example_pair(uint8_t i) {
     const spool::Look looks[] = { { spool::tint::white, 80 }, { spool::tint::blue, 60 }, { spool::tint::green, 40 }, { spool::tint::black, 100 }, { spool::tint::red, 20 } };
     static const char *const tools[] = { "Outil 1 \xC2\xB7 PLA", "Outil 2 \xC2\xB7 PLA", "Outil 3 \xC2\xB7 PETG", "Outil 4 \xC2\xB7 PLA-CF", "Outil 5 \xC2\xB7 PLA" };
-    static const char *const asked[] = { "pas de couleur", "orange", "vert", "noir", "rouge" };
+    static const char *const asked[] = { "Pas de couleur", "Orange", "Vert", "Noir", "Rouge" };
     static const char *const slots[] = { "1 \xC2\xB7 PLA", "3 \xC2\xB7 PLA", "4 \xC2\xB7 PETG", "2 \xC2\xB7 PLA-CF", "5 \xC2\xB7 PLA" };
-    static const char *const names[] = { "blanc", "bleu", "vert", "noir", "rouge" };
+    static const char *const names[] = { "Blanc", "Bleu", "Vert", "Noir", "Rouge" };
     const std::optional<Color> files[] = { std::nullopt, Color::from_raw(0xFF8A00), Color::from_raw(0x00B050), Color::from_raw(0x000000), Color::from_raw(0xE02020) }; // style: couleurs de PrusaSlicer d'exemple
     SpoolPair p { .file = files[i], .look = looks[i], .warn = i == 1 };
     set(p.tool, tools[i]);

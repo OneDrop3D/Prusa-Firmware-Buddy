@@ -25,7 +25,7 @@ struct SpoolCalibModel {
     bool has_temperature = false; ///< sinon la valeur est éteinte
     std::array<char, 32> line {}; ///< le nom de la bobine
     ui::Text curve_title {}; ///< « Force » ; vide : pas de courbe
-    std::array<char, 20> range {}; ///< « 215 à 180° »
+    std::array<char, 20> range {}; ///< « 215-180° »
     bool csv_on = false; ///< la bascule
     bool cancels = false; ///< l'action « Temp. min. » est « Annuler » (mesure en cours, DESIGN-32)
     std::array<char, 96> note {}; ///< tampon de foot.note

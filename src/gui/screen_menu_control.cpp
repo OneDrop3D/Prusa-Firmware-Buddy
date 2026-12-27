@@ -8,6 +8,16 @@
 ScreenMenuControl::ScreenMenuControl()
     : ScreenMenuControlSpec(_(label)) {
     header.SetIcon(&img::calibrate_white_16x16);
+#if HAS_OD3D_UI() // OneDrop3D : une icône par ligne
+    Item<MI_AUTO_HOME>().SetIconId(&img::home_shape_16x16);
+    Item<MI_DISABLE_MOTORS>().SetIconId(&img::power_16x16);
+    #if HAS_COLDPULL()
+    Item<MI_COLD_PULL>().SetIconId(&img::nozzle_16x16);
+    #endif
+    #if HAS_MMU2()
+    Item<MI_MMU_LOAD_TEST_FILAMENT>().SetIconId(&img::load_16x16);
+    #endif
+#endif
 }
 
 void ScreenMenuControl::windowEvent(window_t *sender, GUI_event_t event, void *param) {

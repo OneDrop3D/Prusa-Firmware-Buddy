@@ -46,7 +46,7 @@ namespace {
         case bi::Check::not_qoi:
             return _("This file is not a QOI image. Make it with image-demarrage.html.");
         case bi::Check::wrong_size:
-            return _("The image must be 480 x 320 pixels. Make it with image-demarrage.html.");
+            return _("The image must be 480 \xC3\x97 320 pixels. Make it with image-demarrage.html.");
         case bi::Check::corrupt:
             return _("The image file is damaged. Copy it again to the USB drive.");
         case bi::Check::no_space:
@@ -71,7 +71,7 @@ bool MI_UI_SOUNDS::on_item_selected(const OnItemSelectedArgs &args) {
 }
 
 MI_TOUCH_CLICK::MI_TOUCH_CLICK()
-    : WI_ICON_SWITCH_OFF_ON_t(us::click(od3d_store().od3d_ui_sounds.get()), _("Click on touch\nLight tick at each tap"), &img::settings_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(us::click(od3d_store().od3d_ui_sounds.get()), _("Click on touch\nLight tick at each tap"), &img::touch_16x16) {}
 
 void MI_TOUCH_CLICK::OnChange(size_t) {
     store_setting(us::with_click(od3d_store().od3d_ui_sounds.get(), value()));
@@ -155,7 +155,7 @@ void MI_BOOT_IMAGE_IMPORT::Loop() {
 }
 
 MI_BOOT_IMAGE_PREVIEW::MI_BOOT_IMAGE_PREVIEW()
-    : MenuLink(N_("View\nTouch or press the knob to come back"), &img::info_16x16, expands_t::no) {}
+    : MenuLink(N_("View\nTouch or press the knob to come back"), &img::eye_16x16, expands_t::no) {}
 
 void MI_BOOT_IMAGE_PREVIEW::click(IWindowMenu &) {
     if (!bi::present()) {
@@ -166,7 +166,7 @@ void MI_BOOT_IMAGE_PREVIEW::click(IWindowMenu &) {
 }
 
 MI_BOOT_IMAGE_RESET::MI_BOOT_IMAGE_RESET()
-    : MenuLink(N_("Original image\nRemove the custom image"), &img::cancel_16x16, expands_t::no) {}
+    : MenuLink(N_("Original image\nRemove the custom image"), &img::reset_16x16, expands_t::no) {}
 
 void MI_BOOT_IMAGE_RESET::click(IWindowMenu &) {
     if (!bi::present()) {

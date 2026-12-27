@@ -84,7 +84,7 @@ void ScreenEJump::show_values() {
         snprintf(value_buf[1].data(), value_buf[1].size(), "%ld mm/s\xC2\xB2", std::lround(f));
         snprintf(value_buf[2].data(), value_buf[2].size(), "%ld mm/s\xC2\xB2", std::lround(e_jump::line_accel(f)));
     } else {
-        ui::copy_tr(value_buf[1], N_("set by the file")); // audit du 22/12, n° 39
+        ui::copy_tr(value_buf[1], N_("Set by the file")); // audit du 22/12, n° 39
         strlcpy(value_buf[2].data(), "--", value_buf[2].size());
     }
     model.measured = has;

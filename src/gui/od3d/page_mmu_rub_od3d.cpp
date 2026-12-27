@@ -83,7 +83,7 @@ void draw_mmu_rub(ui::Canvas &c, const MmuRubModel &m) {
     const ui::ButtonSpec action = m.busy ? ui::ButtonSpec { .label = ui::tr(N_("Cancel")), .icon = &img::cancel_16x16, .look = ui::Look::outline }
                                          : ui::ButtonSpec { .label = ui::tr(N_("Start")), .icon = &img::print_16x16, .look = ui::Look::primary };
     ui::button(c, mmu_rub_page::target(T::tag_action, m.speed), action, ui::state(m.chrome.focus, T::tag_action, m.enabled[T::tag_action]));
-    ui::button(c, mmu_rub_page::target(T::tag_cycles, m.speed), ui::raw(m.cycles.data()), ui::Look::raised, ui::state(m.chrome.focus, T::tag_cycles, m.enabled[T::tag_cycles]), &img::cycle_16x16);
+    ui::button(c, mmu_rub_page::target(T::tag_cycles, m.speed), ui::raw(m.cycles.data()), ui::Look::raised, ui::state(m.chrome.focus, T::tag_cycles, m.enabled[T::tag_cycles]), &img::refresh_16x16);
     if (m.speed) {
         ui::button(c, mmu_rub_page::target(T::tag_speed, true), ui::tr(N_("Pulley speed")), ui::Look::raised, ui::state(m.chrome.focus, T::tag_speed), &img::speed_16x16);
     }

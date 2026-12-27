@@ -145,7 +145,7 @@ MeasureFoot with_prusa(MeasureFoot f, bool active) {
 void fans() {
     const char *not_measured = say(N_("Not measured"));
     show("calib-ventilateur", fan(not_measured, "0.4 s", "", with_start(foot(say(N_("Runs the print fan at full speed for about 8 s, without heating.\nThen sets the fan lead.")), fan_lines)), 0));
-    show("calib-ventilateur-mesure", fan(not_measured, "0.4 s", "", with_start(busy(say(N_("Measuring the print fan... %d%%"), 45), fan_lines, 45)), 0.45f));
+    show("calib-ventilateur-mesure", fan(not_measured, "0.4 s", "", with_start(busy(say(N_("Measuring the print fan: %d%%"), 45), fan_lines, 45)), 0.45f));
     show("calib-ventilateur-fini", fan("0.42 s", "0.7 s", keep(say(N_("%d RPM"), 6850)), with_start(foot(say(N_("Good: already applied.\nFan lead: from %s to %s."), "0.4 s", "0.7 s"), fan_lines, Tone::ok)), 1));
     show("calib-ventilateur-echec", fan(not_measured, "0.4 s", "", with_start(foot(say(N_("No fan speed read: fan lead unchanged.\nCheck that the fan turns, then start again.")), fan_lines, Tone::danger)), 0));
 }
@@ -196,7 +196,7 @@ void dampings() {
 
 /// Input shaper (18/12) : la même page, en mesure puis au bilan
 void shapers() {
-    DampingPage p = damping(true, with_start(busy(say(N_("Measuring %c axis... %d%%"), 'Y', 40), damping_lines, 40)));
+    DampingPage p = damping(true, with_start(busy(say(N_("Measuring %c axis: %d%%"), 'Y', 40), damping_lines, 40)));
     p.m.chrome = chrome_of("Input Shaper");
     p.m.range = ui::raw("30-99 Hz");
     p.m.axes = { {
@@ -489,7 +489,7 @@ void foot(AssistantModel &m, const char *a, const char *b, const char *c, ui::Lo
 
 /// La série en cours, dans le pied
 void status(AssistantModel &m, int step, int count, int8_t percent, int minutes) {
-    m.foot.note = ui::raw(keep(said(N_("Test %d of %d"), step, count) + "\n" + said(N_("~%d min left"), minutes)));
+    m.foot.note = ui::raw(keep(said(N_("Test %d of %d"), step, count) + "\n" + said(N_("About %d min left"), minutes)));
     m.foot.busy = true;
     m.foot.percent = percent;
 }

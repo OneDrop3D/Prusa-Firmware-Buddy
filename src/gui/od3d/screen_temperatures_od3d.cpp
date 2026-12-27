@@ -239,25 +239,25 @@ void ScreenTemperatures::update(bool first) {
         degrees(value, r.current);
         strlcpy(h.value.data(), value, h.value.size());
         if (r.target > 0) {
-            ui::copy_tr(h.target, r.preset ? N_("preset %d°C") : N_("target %d°C"), r.target);
+            ui::copy_tr(h.target, r.preset ? N_("Preset %d°C") : N_("Target %d°C"), r.target);
         } else {
-            ui::copy_tr(h.target, i == M::tag_chamber ? N_("no target") : N_("turned off"));
+            ui::copy_tr(h.target, i == M::tag_chamber ? N_("No target") : N_("Turned off"));
         }
         h.target_c = r.target;
         h.state = {};
         h.state_tone = style::Tone::accent;
         if (r.current >= 0 && r.target > 0) {
             if (std::abs(r.current - r.target) <= 1) {
-                h.state = ui::tr(N_("stable"));
+                h.state = ui::tr(N_("Stable"));
                 h.state_tone = style::Tone::neutral;
             } else {
-                h.state = r.current < r.target ? ui::tr(N_("heating")) : ui::tr(N_("cooling"));
+                h.state = r.current < r.target ? ui::tr(N_("Heats up")) : ui::tr(N_("Cools down"));
             }
         } else if (i != M::tag_chamber && r.current > 45) {
-            h.state = ui::tr(N_("cooling")); // chauffe arrêtée, encore chaud
+            h.state = ui::tr(N_("Cools down")); // chauffe arrêtée, encore chaud
         }
         if (r.slow) {
-            h.state = ui::tr(N_("slow cooling")); // F29 : paliers de la descente douce (Refroidir l'arrête) ; 12 car. au plus
+            h.state = ui::tr(N_("Slow cooling")); // F29 : paliers de la descente douce (Refroidir l'arrête) ; 12 car. au plus
             h.state_tone = style::Tone::accent;
         }
         mark(style::with_ring(temps::heater(i)));

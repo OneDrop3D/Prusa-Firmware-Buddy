@@ -122,7 +122,7 @@ class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")
 #if HAS_OD3D_STYLO()
                                     MI_SECTION<N_("Unlock the printer")>, MI_SPEED_LIMITS,
 #endif
-                                    MI_SECTION<N_("Prusa functions")>, MI_PRINTER_FUNCTIONS> {
+                                    MI_SECTION<N_("Machine")>, MI_PRINTER_FUNCTIONS> {
 public:
     ScreenSetPrinting();
 
@@ -154,7 +154,7 @@ class ScreenSetMMU final : public BasicScreenMenu<MI_SECTION<N_("Operation")>, M
     #if HAS_TOOL_MAPPING()
                                MI_TOOL_MAPPING_PRESET,
     #endif
-                               MI_SECTION<N_("Hardware")>, MI_HW_MMU, MI_MMU_USB, MI_MMU_USB_FRONT, MI_MMU_BOOTLOADER_RESULT> {
+                               MI_SECTION<N_("Hardware")>, MI_HW_MMU, MI_MMU_USB_FRONT, MI_MMU_USB, MI_MMU_BOOTLOADER_RESULT> {
 public:
     ScreenSetMMU();
 

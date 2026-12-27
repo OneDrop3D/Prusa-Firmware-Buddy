@@ -91,5 +91,28 @@ public:
         : ScreenMenuPrinterFunctions_ {
             _("PRINTER FUNCTIONS"),
             &img::settings_16x16,
-        } {}
+        } {
+#if HAS_OD3D_UI() // OneDrop3D : une icône par ligne
+        Item<MI_STEALTH_MODE>().SetIconId(&img::speaker_16x16);
+        Item<MI_FS_AUTOLOAD>().SetIconId(&img::load_16x16);
+    #if HAS_SWITCHABLE_AUTO_RETRACT()
+        Item<MI_AUTO_RETRACT_ENABLE>().SetIconId(&img::nozzle_16x16);
+    #endif
+    #if HAS_AUTO_RETRACT()
+        Item<MI_PRE_NOZZLE_CLEANING_RETRACT>().SetIconId(&img::brush_16x16);
+    #endif
+    #if HAS_LOADCELL() && !HAS_INDX()
+        Item<MI_STUCK_FILAMENT_DETECTION>().SetIconId(&img::warning_16x16);
+    #endif
+    #if HAS_CRASH_DETECTION()
+        Item<MI_GCODE_INTERRUPTS>().SetIconId(&img::spool_16x16);
+    #endif
+    #if HAS_EMERGENCY_STOP()
+        Item<MI_EMERGENCY_STOP_ENABLE>().SetIconId(&img::enclosure_16x16);
+    #endif
+        Item<MI_GCODE_CHECKS>().SetIconId(&img::print_16x16);
+        Item<MI_GCODE_VERIFY>().SetIconId(&img::folder_full_16x16);
+        Item<MI_FAN_CHECK>().SetIconId(&img::fan_16x16);
+#endif
+    }
 };

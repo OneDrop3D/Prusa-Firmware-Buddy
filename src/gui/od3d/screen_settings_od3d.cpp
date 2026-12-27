@@ -77,7 +77,7 @@ void MI_PEN_HOLDER_3D::OnChange(size_t) {
 #if HAS_OD3D_STYLO()
 MI_SPEED_LIMITS::MI_SPEED_LIMITS()
     : MenuItemSelectMenu(_("Speed limits\nTop speed allowed")) {
-    SetIconId(&img::print_16x16);
+    SetIconId(&img::speed_16x16);
     set_current_item(int(speed_limits::level()));
 }
 
@@ -138,8 +138,10 @@ ScreenSetFilament::ScreenSetFilament()
 ScreenSetMMU::ScreenSetMMU()
     : BasicScreenMenu(string_view_utf8::MakeCPUFLASH("MMU")) {
     Item<MI_MMU_ENABLE>().SetIconId(&img::finda_16x16);
+    Item<MI_MMU_CUTTER>().SetIconId(&img::cutter_16x16);
+    Item<MI_HW_MMU>().SetIconId(&img::width_16x16);
     #if HAS_TOOL_MAPPING()
-    Item<MI_TOOL_MAPPING_PRESET>().SetIconId(&img::transfer_icon_16x16);
+    Item<MI_TOOL_MAPPING_PRESET>().SetIconId(&img::spool_16x16);
     #endif
     lock();
 }
@@ -162,22 +164,38 @@ void ScreenSetMMU::windowEvent(window_t *sender, GUI_event_t event, void *param)
 #endif
 
 ScreenSetChamber::ScreenSetChamber()
-    : BasicScreenMenu(_("Chamber")) {}
+    : BasicScreenMenu(_("Chamber")) {
+    Item<MI_LIGHTS>().SetIconId(&img::bulb_16x16);
+    Item<MI_CAM_USB_PWR>().SetIconId(&img::camera_16x16);
+}
 
 MI_ANIMATIONS::MI_ANIMATIONS()
-    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_animations.get(), _("Animations\nOff: everything appears at once"), &img::display_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_animations.get(), _("Animations\nOff: everything appears at once"), &img::animation_16x16) {}
 
 void MI_ANIMATIONS::OnChange(size_t) {
     od3d_store().od3d_animations.set(value());
 }
 
 ScreenSetDisplay::ScreenSetDisplay()
-    : BasicScreenMenu(_("Display")) {}
+    : BasicScreenMenu(_("Display")) {
+#if HAS_LEDS()
+    Item<MI_LCD_BRIGHTNESS>().SetIconId(&img::sun_16x16);
+#endif
+#if HAS_LIGHT_DIMMING()
+    Item<MI_LIGHTS_DIMMING_MODE>().SetIconId(&img::bulb_16x16);
+    Item<MI_LCD_DIMMING_ENABLE>().SetIconId(&img::display_16x16);
+#endif
+    Item<MI_TIMEOUT>().SetIconId(&img::clock_16x16);
+#if HAS_TOUCH()
+    Item<MI_ENABLE_TOUCH>().SetIconId(&img::touch_16x16);
+#endif
+}
 
 ScreenSetSound::ScreenSetSound()
     : BasicScreenMenu(_("Sound"))
     , shown_mode(sound::get_mode()) {
     Item<MI_NOTE_SILENT>().set_is_hidden(shown_mode != SoundMode::silent);
+    Item<MI_SOUND_MODE>().SetIconId(&img::speaker_16x16);
 }
 
 void ScreenSetSound::windowEvent(window_t *sender, GUI_event_t event, void *param) {
@@ -196,7 +214,16 @@ void MI_DIAGNOSTICS::click(IWindowMenu &) {
 }
 
 ScreenDiagnostics::ScreenDiagnostics()
-    : BasicScreenMenu(_("Diagnostics")) {}
+    : BasicScreenMenu(_("Diagnostics")) {
+    Item<MI_SAVE_DUMP>().SetIconId(&img::warning_16x16);
+    Item<MI_LOG_TO_TXT>().SetIconId(&img::folder_full_16x16);
+    Item<MI_DEVHASH_IN_QR>().SetIconId(&img::info_16x16);
+    Item<MI_METRICS_SETTINGS>().SetIconId(&img::metrics_16x16);
+    Item<MI_DISPLAY_BAUDRATE>().SetIconId(&img::speed_16x16);
+#if HAS_TOUCH()
+    Item<TOUCH_SIG_WORKAROUND>().SetIconId(&img::touch_16x16);
+#endif
+}
 
 // ---- L'onglet Réglages : les blocs ----
 
@@ -314,15 +341,9 @@ namespace {
             label = config_store().mmu2_enabled.get() ? _("Enabled") : _("Disabled");
 #endif
             break;
-        case State::theme: {
-            if (theme::external()) { // REGL-13 : un thème personnel, son nom (from_stored rendrait Classique)
-                label = string_view_utf8::MakeRAM(theme::now().name);
-                break;
-            }
-            const theme::Theme &t = theme::get(theme::from_stored(od3d_store().od3d_theme.get()));
-            label = t.translated ? _(t.name) : string_view_utf8::MakeCPUFLASH(t.name);
+        case State::theme:
+            label = theme_name();
             break;
-        }
         case State::sound: {
             static constexpr const char *modes[] { N_("Once"), N_("Loud"), N_("Silent"), N_("Assist") };
             const size_t mode = size_t(sound::get_mode());

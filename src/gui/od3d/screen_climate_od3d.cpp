@@ -43,7 +43,7 @@ namespace {
         .unit = Unit::celsius,
     };
 
-    const char *const recipe_names[] = { N_("no recipe"), N_("ceiling"), N_("slow cool"), N_("both") };
+    const char *const recipe_names[] = { N_("No recipe"), N_("Ceiling"), N_("Slow cool"), N_("Both") };
 
     /// État pour l'élément : bit 31 actif, bits 16 à 30 consigne, bits 0 à 15 minutes avant le palier suivant
     uint32_t packed_status() {
@@ -212,9 +212,9 @@ MI_CLIMATE_RECIPE::MI_CLIMATE_RECIPE(bool user, uint8_t list_index)
     const FilamentTypeParameters p = type.parameters();
     char target[24];
     if (p.chamber_target_temperature.has_value()) {
-        ui::copy_tr(target, N_("target %d°C"), int(*p.chamber_target_temperature));
+        ui::copy_tr(target, N_("Target %d°C"), int(*p.chamber_target_temperature));
     } else {
-        ui::copy_tr(target, N_("no target"));
+        ui::copy_tr(target, N_("No target"));
     }
     char max[24] = "";
     if (p.chamber_max_temperature.has_value()) {

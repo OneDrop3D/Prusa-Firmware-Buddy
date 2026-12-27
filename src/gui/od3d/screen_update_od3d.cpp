@@ -28,7 +28,7 @@ void own_version(std::span<char> out) {
 
 // Ce qu'il y a à savoir sans ouvrir : la version à installer, sinon la sienne
 MI_UPDATE::MI_UPDATE()
-    : IWindowMenuItem({}, &img::cycle_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
+    : IWindowMenuItem({}, &img::refresh_16x16, is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {
     const update::Status s = update::status();
     std::array<char, 16> version;
     own_version(version);

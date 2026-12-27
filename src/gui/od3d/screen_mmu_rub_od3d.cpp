@@ -63,19 +63,19 @@ namespace {
     const char *verdict_text(mr::Verdict verdict) {
         switch (verdict) {
         case mr::Verdict::error:
-            return N_("The MMU had an error.");
+            return N_("The MMU had an error");
         case mr::Verdict::slip_load:
-            return N_("The filament slips on the way in.");
+            return N_("The filament slips on the way in");
         case mr::Verdict::slip_unload:
-            return N_("The filament slips on the way back.");
+            return N_("The filament slips on the way back");
         case mr::Verdict::retries:
-            return N_("The MMU had to retry.");
+            return N_("The MMU had to retry");
         case mr::Verdict::regular:
-            return N_("Regular cycles."); // C3 : ce qui est mesuré, pas « rien d'anormal »
+            return N_("Regular cycles"); // C3 : ce qui est mesuré, pas « rien d'anormal »
         case mr::Verdict::too_few:
             break;
         }
-        return N_("Too few cycles to judge.");
+        return N_("Too few cycles to judge");
     }
 
     style::Tone verdict_tone(mr::Verdict verdict) {
@@ -169,7 +169,7 @@ void ScreenMmuRub::show() {
     case View::during:
         put(model.cycle, N_("Cycle %d/%d"), std::min(m.done + 1, int(m.cycles)), int(m.cycles));
         model.phase = ui::tr(phase_text(m.phase));
-        put(model.left, N_("~%d min left"), int(mr::minutes(uint8_t(std::max(1, int(m.cycles) - int(m.done))), mmu_speed::saved())));
+        put(model.left, N_("About %d min left"), int(mr::minutes(uint8_t(std::max(1, int(m.cycles) - int(m.done))), mmu_speed::saved())));
         if (m.marks.presses) {
             put(model.heard, N_("Rubbing noted: %d"), int(m.marks.presses)); // M4 : chaque appui se voit, même au-delà de 32
         } else {
@@ -188,10 +188,10 @@ void ScreenMmuRub::show() {
         // C5 : un test arrêté parce que le filament n'est pas revenu, ou par un refus en route, le dit en alerte ; N5 : un
         // refus après le dernier cycle garde le verdict, il est dans la note
         if (m.result == mr::Result::not_back) {
-            model.verdict = ui::tr(N_("Filament did not return to the MMU."));
+            model.verdict = ui::tr(N_("Filament did not return to the MMU"));
             model.tone = style::Tone::warning;
         } else if (m.interrupted()) {
-            model.verdict = ui::tr(N_("Test interrupted."));
+            model.verdict = ui::tr(N_("Test interrupted"));
             model.tone = style::Tone::warning;
         } else {
             model.verdict = ui::tr(verdict_text(r.verdict));

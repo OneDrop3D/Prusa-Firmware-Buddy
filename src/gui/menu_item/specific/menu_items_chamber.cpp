@@ -8,6 +8,7 @@
 #include <marlin_client.hpp>
 #include <numeric_input_config_common.hpp>
 #include <gui/menu_item/menu_item_utils.hpp>
+#include <option/has_od3d_ui.h>
 
 using namespace buddy;
 
@@ -37,6 +38,9 @@ void MI_CHAMBER_TARGET_TEMP::Loop() {
             .update_enabled = true,
             .update_icon = true,
             .enabled = temp_ctrl,
+#if HAS_OD3D_UI()
+            .icon = &img::enclosure_16x16, // OneDrop3D
+#endif
         });
 
     set_value(new_val);

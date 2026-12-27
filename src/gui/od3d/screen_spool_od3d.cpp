@@ -289,6 +289,7 @@ void ScreenChangeSpool::layout(bool refocus) {
     model.paint_chosen = wizard.paint;
     if (wizard.paint >= 0) {
         atelier::paint_name(paint_text, wizard.paint);
+        text::capitalize(paint_text.data());
         model.paint_name = ui::raw(paint_text.data());
     } else {
         model.paint_name = ui::tr(wizard.paint == kept_paint ? N_("Color of the spool kept") : N_("No color chosen"));

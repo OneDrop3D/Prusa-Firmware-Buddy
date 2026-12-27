@@ -56,7 +56,7 @@ def translations():
 
 def charset(names):
     more = set(ALPHABETS) | {c.upper() for c in ALPHABETS if len(c.upper()) == 1 and c.upper() < "\u0180"}
-    return sorted({chr(c) for c in range(0x20, 0x7F)} | translations() | set("Čeština Español Français µ²") | (more if names else set()))
+    return sorted({chr(c) for c in range(0x20, 0x7F)} | translations() | set("Čeština Español Français µ²³") | (more if names else set()))
 
 
 def instance(role):

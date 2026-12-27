@@ -220,7 +220,7 @@ void MI_PRESET_FIELD::Loop() {
     }
 }
 
-// Nom, puis « Valeur Prusa », ou « modifié · Prusa 20 °C »
+// Nom, puis « Valeur Prusa », ou « Prusa 20 °C · modifié »
 void MI_PRESET_FIELD::update_label() {
     char name[24], note[32];
     row_name(field).copyToRAM(name, sizeof(name));
@@ -229,7 +229,7 @@ void MI_PRESET_FIELD::update_label() {
         char changed[16], prusa[12];
         ui::copy_tr(changed, N_("modified"));
         format_value(prusa, prusa_values()[field]);
-        snprintf(note, sizeof(note), "%s \xC2\xB7 Prusa %s", changed, prusa);
+        snprintf(note, sizeof(note), "Prusa %s \xC2\xB7 %s", prusa, changed);
     } else {
         ui::copy_tr(note, N_("Prusa value"));
     }

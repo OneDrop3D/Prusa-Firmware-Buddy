@@ -83,7 +83,7 @@ void ScreenShaper::update() {
         sub_buf[a][0] = '\0';
         if (!running && before[2 * a + 1] != no_value) {
             char word[12];
-            ui::copy_tr(word, N_("before"));
+            ui::copy_tr(word, N_("Before"));
             snprintf(sub_buf[a].data(), sub_buf[a].size(), "%s %s %.1f Hz", word, input_shaper::to_string(input_shaper::Type(before[2 * a])), before[2 * a + 1] / 10.0);
         }
         model.measured[a] = shaper_curve::axes[a].count > 0;
@@ -98,7 +98,7 @@ void ScreenShaper::update() {
         const bool on_y = x == shaper_curve::points;
         const int percent = int((on_y ? y : x) * 100 / shaper_curve::points);
         StringViewUtf8Parameters<32> params;
-        show_note(*this, model.foot, note_text, _("Measuring %c axis... %d%%").formatted(params, on_y ? 'Y' : 'X', percent), style::Tone::neutral, true, int8_t(percent));
+        show_note(*this, model.foot, note_text, _("Measuring %c axis: %d%%").formatted(params, on_y ? 'Y' : 'X', percent), style::Tone::neutral, true, int8_t(percent));
         return;
     }
     // Vibrations restantes contre le filtre d'avant : les mêmes chiffres que le détail du bilan

@@ -108,7 +108,7 @@ MI_PTFE_LENGTH_NOW::MI_PTFE_LENGTH_NOW()
     : MenuItemAutoUpdatingLabel(_("Front PTFE Length"), "%d mm", [](auto *) -> int {
         return marlin_vars().mmu2_bowden_length.get();
     }) {
-    SetIconId(&img::metrics_16x16);
+    SetIconId(&img::width_16x16);
 }
 
 MI_PTFE_START::MI_PTFE_START()

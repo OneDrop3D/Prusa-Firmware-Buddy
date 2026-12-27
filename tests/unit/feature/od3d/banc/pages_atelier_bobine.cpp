@@ -78,7 +78,7 @@ ChangeSpoolModel example_change(uint8_t step) {
     m.paint_chosen = 5;
     m.weight_chosen = 3;
     m.done = { Color::from_raw(0x2E9E5B), 100 }; // style: teinte de bobine d'exemple
-    m.paint_name = ui::raw("vert");
+    m.paint_name = ui::raw("Vert");
     m.partial = step == 3;
     m.waiting = step == 2;
     m.primary_enabled = !m.waiting;

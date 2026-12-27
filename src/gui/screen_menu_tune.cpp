@@ -17,6 +17,38 @@ ScreenMenuTune::ScreenMenuTune()
     : ScreenMenuTune__(_(label)) {
     ScreenMenuTune__::ClrMenuTimeoutClose();
 
+#if HAS_OD3D_UI() // OneDrop3D : une icône par ligne, la même que dans Réglages
+    #if HAS_CANCEL_OBJECT()
+    Item<MI_CO_CANCEL_OBJECT>().SetIconId(&img::cancel_16x16);
+    #endif
+    Item<MI_NOZZLE_TARGET_TEMP>().SetIconId(&img::nozzle_16x16);
+    Item<MI_HEATBED>().SetIconId(&img::heatbed_16x16);
+    #if XBUDDY_EXTENSION_VARIANT_IS_STANDARD()
+    Item<MI_XBUDDY_EXTENSION_COOLING_FANS>().SetIconId(&img::turbine_16x16);
+    #endif
+    Item<MI_PRINTFAN>().SetIconId(&img::fan_16x16);
+    #if HAS_LOADCELL()
+    Item<MI_LIVE_ADJUST_Z>().SetIconId(&img::height_16x16);
+    #endif
+    Item<MI_FLOW_FACTOR>().SetIconId(&img::speed_16x16);
+    #if EXTRUDERS > 1
+    Item<MI_FLOW_FACTORS>().SetIconId(&img::speed_16x16);
+    #endif
+    Item<MI_INPUT_SHAPER>().SetIconId(&img::metrics_16x16);
+    #if HAS_MMU2()
+    Item<MI_MMU_CUTTER>().SetIconId(&img::cutter_16x16);
+    Item<MI_MMU_INVOKE_MAINTENANCE>().SetIconId(&img::finda_16x16);
+    #endif
+    Item<MI_USER_INTERFACE>().SetIconId(&img::display_16x16);
+    #if HAS_LIGHTS_MENU()
+    Item<MI_LIGHTS>().SetIconId(&img::bulb_16x16);
+    #endif
+    Item<MI_NETWORK>().SetIconId(&img::lan_16x16);
+    Item<MI_LANG_AND_TIME>().SetIconId(&img::language_16x16);
+    Item<MI_INFO>().SetIconId(&img::info_16x16);
+    Item<MI_MESSAGES>().SetIconId(&img::question_16x16);
+#endif
+
 #if HAS_MMU2()
     // Do not allow disabling filament sensor
     if (config_store().mmu2_enabled.get()) {

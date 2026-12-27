@@ -55,6 +55,22 @@ TEST_CASE("titre : capitales Prusa → casse de la maquette") {
     CHECK(titled("AXE X") == "Axe X");
 }
 
+TEST_CASE("majuscule d'un texte seul sur sa ligne, dans les six langues") {
+    const auto cap = [](std::string s) {
+        od3d::text::capitalize(s.data());
+        return s;
+    };
+    CHECK(cap("blanc") == "Blanc");
+    CHECK(cap("černá") == "Černá");
+    CHECK(cap("šedá") == "Šedá");
+    CHECK(cap("žlutá") == "Žlutá");
+    CHECK(cap("żółty") == "Żółty");
+    CHECK(cap("échec") == "Échec");
+    for (const char *const kept : { "", "Vert", "À mesurer", "2 PLA", "·" }) {
+        CHECK(cap(kept) == kept);
+    }
+}
+
 TEST_CASE("titre : capitales de Latin étendu-A (tchèque, polonais)") {
     CHECK(titled("VŠECHNY NÁSTROJE") == "Všechny nástroje");
     CHECK(titled("JAZYK A ČAS") == "Jazyk a čas");

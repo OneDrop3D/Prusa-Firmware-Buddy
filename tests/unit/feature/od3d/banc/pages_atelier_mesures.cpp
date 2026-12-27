@@ -111,7 +111,7 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
         say(m.cycle, N_("Cycle %d/%d"), 7, 25);
         m.phase = ui::tr(N_("Arriving at the extruder"));
         say(m.heard, N_("Rubbing noted: %d"), 3);
-        say(m.left, N_("~%d min left"), 10);
+        say(m.left, N_("About %d min left"), 10);
         say(m.note, N_("Cancel stops at the end of this cycle."));
         break;
     case V::after:
@@ -123,13 +123,13 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
         m.phases[2] = { .name = ui::tr(N_("Back to the MMU")) };
         set(m.phases[2].range, "5.0-5.3 s");
         if (interrupted) {
-            m.verdict = ui::tr(N_("Filament did not return to the MMU."));
+            m.verdict = ui::tr(N_("Filament did not return to the MMU"));
             m.tone = style::Tone::warning;
             say(m.counts, N_("Cycles %d/%d, errors %d, retries %d"), 8, 25, 0, 0);
             say(m.rubs, N_("Rubbing heard: %d"), 0);
             say(m.note, N_("After cycle %d, the filament did not come back to the MMU. Unload it."), 8);
         } else {
-            m.verdict = ui::tr(N_("The filament slips on the way in."));
+            m.verdict = ui::tr(N_("The filament slips on the way in"));
             m.tone = style::Tone::warning;
             say(m.counts, N_("Cycles %d/%d, errors %d, retries %d"), 25, 25, 0, 1);
             std::array<char, 48> where;
@@ -231,7 +231,7 @@ PanelsModel example_motors(bool cleaning, const char *blocked = nullptr) {
     static constexpr const char *numbers[] = { "1", "2", "3", "4", "5" };
     static std::array<std::array<char, 64>, 4> notes;
     say(notes[0], N_("on slot %d"), 2);
-    say(notes[1], N_("position: %d"), 2);
+    say(notes[1], N_("Position: %d"), 2);
     say(notes[2], N_("on %d, free in %d s"), 2, 97);
     say(notes[3], N_("turns: brush it (stops in %d s)"), 42);
     const bool on = !cleaning && !blocked;

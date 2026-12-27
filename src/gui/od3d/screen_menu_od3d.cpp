@@ -74,7 +74,7 @@ void MI_NOZZLE_TEMPERATURE::click(IWindowMenu &) {
 
 #if HAS_MMU2()
 MI_SPOOL_JOIN_SLOTS::MI_SPOOL_JOIN_SLOTS()
-    : MenuLink(N_("Spool join\nEmpty spool: another one takes over"), &img::cycle_16x16) {}
+    : MenuLink(N_("Spool join\nEmpty spool: another one takes over"), &img::transfer_icon_16x16) {}
 
 void MI_SPOOL_JOIN_SLOTS::click(IWindowMenu &) {
     open_screen<ScreenSpoolJoin>();
@@ -316,7 +316,7 @@ ScreenNozzleTemperature::ScreenNozzleTemperature()
 
 // Les relais sont lus au départ de chaque impression : un changement vaut pour la suivante.
 MI_SPOOL_JOIN::MI_SPOOL_JOIN()
-    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_spool_join.get(), _("Automatic join\nSame material and same color"), &img::cycle_16x16) {}
+    : WI_ICON_SWITCH_OFF_ON_t(od3d_store().od3d_spool_join.get(), _("Automatic join\nSame material and same color"), &img::transfer_icon_16x16) {}
 
 void MI_SPOOL_JOIN::OnChange(size_t) {
     od3d_store().od3d_spool_join.set(value());
@@ -330,7 +330,7 @@ MI_SPOOL_JOIN_TARGET::MI_SPOOL_JOIN_TARGET(uint8_t slot)
     : MenuItemSelectMenu({})
     , slot(slot) {
     SetLabel(_("When %i runs out").formatted(label_params, slot + 1));
-    SetIconId(&img::cycle_16x16);
+    SetIconId(&img::transfer_icon_16x16);
     set_behavior(Behavior::quick_cycle);
     set_is_hidden(!VirtualToolIndex::from_raw(slot).is_enabled());
     const uint8_t target = od3d_store().od3d_spool_join_target.get(slot);

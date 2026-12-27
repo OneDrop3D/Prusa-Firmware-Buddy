@@ -521,7 +521,7 @@ void draw_workshop(ui::Canvas &screen, const WorkshopModel &m) {
         ui::Text title, sub;
     };
     const Cut list[] = {
-        { &img::cycle_16x16, style::tile_motion, ui::tr(N_("Preload")), ui::raw("All") },
+        { &img::load_16x16, style::tile_motion, ui::tr(N_("Preload")), ui::raw("All") },
         { &img::move_16x16, style::tile_motion, ui::tr(N_("Motors")), ui::tr(N_("Open >")) },
         { &img::user_filament_16x16, style::tile_filament, ui::tr(N_("Press. adv.")), ui::tr(N_("Open >")) },
         { &img::settings_16x16, style::tile, ui::raw("Options"), ui::tr(N_("Open >")) },

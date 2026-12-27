@@ -164,6 +164,7 @@ namespace atelier {
         }
 #endif
         paint_name(buf, paint_index(FilamentType::for_tool(VirtualToolIndex::from_raw(index))));
+        text::capitalize(buf.data());
         return string_view_utf8::MakeRAM(buf.data());
     }
 

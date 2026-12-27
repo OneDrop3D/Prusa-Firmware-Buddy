@@ -204,7 +204,7 @@ ScreenMMU::ScreenMMU()
         zones[i].enable(model.cards[i].enabled, ready ? ui::why::other : ui::why::mmu);
     }
 #if HAS_MMU2()
-    model.shortcuts[cut_preload_all] = { &img::cycle_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) };
+    model.shortcuts[cut_preload_all] = { &img::load_16x16, &style::tile_motion, ui::tr(N_("Preload")), ui::tr(N_("All slots")) };
     model.shortcuts[cut_motors] = { &img::move_16x16, &style::tile_motion, ui::tr(N_("Motors")) };
     model.shortcuts[cut_pressure_advance] = { &img::metrics_16x16, &style::tile_filament, ui::tr(N_("Press. adv.")) };
     model.shortcuts[cut_settings] = { &img::settings_16x16, &style::tile, ui::tr(N_("Setup")), ui::raw("MMU") }; // comme la page qu'elle ouvre (« Réglages MMU ») ; « Einstellungen » ne tient pas ici
@@ -411,9 +411,10 @@ namespace {
     /// « orange », ou « pas de couleur » : dit, jamais inventé
     void colour_text(std::span<char> out, spool_assign::Family family) {
         if (family == spool_assign::Family::unknown) {
-            ui::copy_tr(out, N_("no color"));
+            ui::copy_tr(out, N_("No color"));
         } else {
             atelier::family_name(out, family);
+            text::capitalize(out.data());
         }
     }
 
@@ -839,12 +840,12 @@ void ScreenMMUMotors::update() {
     const bool finda = marlin_vars().mmu2_finda.get();
     // Pourquoi tout ou presque est gris, et quoi faire (B3, N1, BOB-5)
     const char *const reason = testing ? N_("MMU test running")
-        : !atelier::can_run()         ? N_("not while printing")
-        : waiting                     ? N_("printer busy, wait a moment")
+        : !atelier::can_run()         ? N_("Not while printing")
+        : waiting                     ? N_("Printer busy, wait a moment")
         : !atelier::mmu_enabled()     ? N_("MMU off: turn it on in MMU settings")
         : !active                     ? N_("MMU not ready: wait, or restart it")
         : !supported                  ? N_("MMU firmware to update")
-        : finda && clean < 0          ? N_("filament inside: unload it first")
+        : finda && clean < 0          ? N_("Filament inside: unload it first")
                                       : static_cast<const char *>(nullptr);
     if (sel != selector_at || idl != idler_at || left != seconds_left || supported != pulley_supported || clean != clean_left || reason != blocked) {
         selector_at = sel;
@@ -885,11 +886,11 @@ void ScreenMMUMotors::show() {
     if (blocked) {
         set_note(0, _(blocked));
     } else if (clean_left >= 0) {
-        set_note(0, _("turns: brush it (stops in %d s)").formatted(params, clean_left));
+        set_note(0, _("Turns: brush it (stops in %d s)").formatted(params, clean_left));
     } else if (slot < 0) {
-        set_note(0, _("choose a slot"));
+        set_note(0, _("Choose a slot"));
     } else {
-        set_note(0, _("on slot %d").formatted(params, slot + 1));
+        set_note(0, _("On slot %d").formatted(params, slot + 1));
     }
     // E4 : « Nettoyer » en bouton ordinaire au repos, « Arrêter le nettoyage » en danger
     restyle(cell_clean, clean_left >= 0 ? ui::Look::danger : ui::Look::raised, clean_left >= 0 ? ui::tr(N_("Stop cleaning")) : ui::tr(N_("Clean")));
@@ -897,18 +898,18 @@ void ScreenMMUMotors::show() {
     if (selector_at < 0) {
         set_note(1, string_view_utf8::MakeNULLSTR());
     } else if (selector_at == park) {
-        set_note(1, _("parking"));
+        set_note(1, _("Parked"));
     } else {
-        set_note(1, _("position: %d").formatted(params, selector_at + 1));
+        set_note(1, _("Position: %d").formatted(params, selector_at + 1));
     }
     if (idler_at < 0) {
         set_note(2, string_view_utf8::MakeNULLSTR());
     } else if (idler_at == park) {
-        set_note(2, _("free"));
+        set_note(2, _("Not pressed"));
     } else if (seconds_left >= 0) {
-        set_note(2, _("on %d, free in %d s").formatted(params, idler_at + 1, seconds_left));
+        set_note(2, _("On %d, free in %d s").formatted(params, idler_at + 1, seconds_left));
     } else {
-        set_note(2, _("pressed on %d").formatted(params, idler_at + 1));
+        set_note(2, _("Pressed on %d").formatted(params, idler_at + 1));
     }
 }
 
@@ -966,6 +967,11 @@ void ScreenMMUMotors::windowEvent(window_t *sender, GUI_event_t event, void *par
 
 ScreenMenuMMUSettings::ScreenMenuMMUSettings()
     : ScreenMenuMMUSettingsBase(_("MMU settings"), &img::settings_16x16) {
+    // Les mêmes icônes que Réglages › MMU
+    Item<MI_MMU_ENABLE>().SetIconId(&img::finda_16x16);
+    Item<MI_MMU_CUTTER>().SetIconId(&img::cutter_16x16);
+    Item<MI_MMU_STEALTH_MODE>().SetIconId(&img::speaker_16x16);
+    Item<MI_MMU_FRONT_PTFE_LENGTH>().SetIconId(&img::width_16x16);
     lock();
 }
 
@@ -986,7 +992,13 @@ void ScreenMenuMMUSettings::windowEvent(window_t *sender, GUI_event_t event, voi
 }
 
 ScreenMenuMMUInfo::ScreenMenuMMUInfo()
-    : ScreenMenuMMUInfoBase(_("MMU info"), &img::info_16x16) {}
+    : ScreenMenuMMUInfoBase(_("MMU info"), &img::info_16x16) {
+    Item<MI_INFO_FINDA>().SetIconId(&img::finda_16x16);
+    Item<MI_MMU_LOAD_FAILS>().SetIconId(&img::warning_16x16);
+    Item<MI_MMU_TOTAL_LOAD_FAILS>().SetIconId(&img::warning_16x16);
+    Item<MI_MMU_GENERAL_FAILS>().SetIconId(&img::warning_16x16);
+    Item<MI_MMU_TOTAL_GENERAL_FAILS>().SetIconId(&img::warning_16x16);
+}
 
 // ---- Contrôle › Axes du MMU ----
 

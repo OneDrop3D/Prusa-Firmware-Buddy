@@ -2,6 +2,7 @@
 #include "screen_menu_lang_and_time.hpp"
 
 #include <img_resources.hpp>
+#include <option/has_od3d_ui.h>
 
 ScreenMenuLangAndTime::ScreenMenuLangAndTime()
     : ScreenMenuLangAndTimeBase {
@@ -9,6 +10,13 @@ ScreenMenuLangAndTime::ScreenMenuLangAndTime()
         &img::settings_16x16,
     } {
     EnableLongHoldScreenAction();
+#if HAS_OD3D_UI() // OneDrop3D : une icône par ligne
+    Item<MI_LANGUAGE>().SetIconId(&img::language_16x16);
+    Item<MI_TIMEZONE>().SetIconId(&img::clock_16x16);
+    Item<MI_TIMEZONE_MIN>().SetIconId(&img::clock_16x16);
+    Item<MI_TIMEZONE_SUMMER>().SetIconId(&img::sun_16x16);
+    Item<MI_TIME_FORMAT>().SetIconId(&img::clock_16x16);
+#endif
 }
 
 void ScreenMenuLangAndTime::windowEvent([[maybe_unused]] window_t *sender, GUI_event_t event, [[maybe_unused]] void *param) {

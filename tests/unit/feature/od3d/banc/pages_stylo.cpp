@@ -380,10 +380,10 @@ TEST_CASE("od3d banc: pen mode guide (T129)") {
     {
         Example e({ .etape = Etape::refus_long });
         stylo_page::split("Un. Deux trois.", e.title, e.text);
-        CHECK(std::strcmp(e.title.data(), "Un.") == 0);
+        CHECK(std::strcmp(e.title.data(), "Un") == 0); // comme tous nos titres : sans point
         CHECK(std::strcmp(e.text.data(), "Deux trois.") == 0);
         stylo_page::split("Un.\nDeux. Trois.", e.title, e.text);
-        CHECK(std::strcmp(e.title.data(), "Un.") == 0);
+        CHECK(std::strcmp(e.title.data(), "Un") == 0); // comme tous nos titres : sans point
         CHECK(std::strcmp(e.text.data(), "Deux. Trois.") == 0);
         stylo_page::split("Seul", e.title, e.text);
         CHECK(std::strcmp(e.title.data(), "Seul") == 0);

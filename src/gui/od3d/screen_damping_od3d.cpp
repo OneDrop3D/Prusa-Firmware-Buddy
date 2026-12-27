@@ -155,8 +155,8 @@ void ScreenDamping::show_values() {
         }
         // L'avis en mots sous le chiffre : la couleur seule le disait
         if (m.points[a] == damping::sweep_points) {
-            ui::copy_tr(sub_buf[a], !res.found ? N_("weak peak") : damping::applicable(res) ? N_("passes")
-                                                                                            : N_("outside the limits"));
+            ui::copy_tr(sub_buf[a], !res.found ? N_("Weak peak") : damping::applicable(res) ? N_("Passes")
+                                                                                            : N_("Outside the limits"));
         }
         // Valable : texte fort ; pic trouvé mais pas applicable : jaune ; rien : éteint
         model.axes[a].tone = res.found && !damping::applicable(res) ? style::Tone::warning : style::Tone::neutral;
@@ -175,7 +175,7 @@ void ScreenDamping::show_info() {
     }
     if (shown_running) {
         show_note(*this, model.foot, note_text,
-            shown_calibrating ? _("Calibrating accelerometer... %d%%").formatted(params, int(shown_progress))
+            shown_calibrating ? _("Calibrating accelerometer: %d%%").formatted(params, int(shown_progress))
                               : _("Measuring %c axis\n%d%%, about %d min left").formatted(params, shown_axis == 0 ? 'X' : 'Y', int(shown_progress), minutes_to_go(calib_registry::entry(calib_registry::Test::damping).minutes, shown_progress)),
             style::Tone::neutral, true, int8_t(shown_progress));
         return;

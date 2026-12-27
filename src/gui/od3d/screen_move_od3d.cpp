@@ -289,7 +289,7 @@ void ScreenMove::update() {
 
     const bool cold = !hot_enough();
     if (cold) {
-        ui::copy_tr(text, N_("too cold"));
+        ui::copy_tr(text, N_("Too cold"));
     } else {
         snprintf(text, sizeof(text), "E %.1f", static_cast<double>(e_moved)); // au-dessus d'« Extruder » : le filament poussé ; « E -100.0 » à côté de « Z 270.0 »
     }

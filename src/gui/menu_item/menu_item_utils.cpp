@@ -12,6 +12,6 @@ void loop_gcode_inject_menu_item(IWindowMenuItem &item, LoopGCodeInjectMenuItemA
     }
 
     if (args.update_icon) {
-        item.SetIconId(inject_queue_empty ? nullptr : img::spinner_16x16_animated());
+        item.SetIconId(inject_queue_empty ? args.icon : img::spinner_16x16_animated());
     }
 }

@@ -408,7 +408,7 @@ namespace {
 } // namespace
 
 Rect16 assistant_button(const AssistantModel &m, uint8_t i) {
-    constexpr int16_t turn_w = img::arrow_right_10x16.w + text::width("1/3") + 3 * style::pad_s;
+    constexpr int16_t turn_w = ui::accessory_w(ui::Accessory::chevron) + text::width("1/3") + 3 * style::pad_s;
     if (i == assistant_turn) {
         return layout::right(layout::footer, turn_w);
     }
@@ -442,7 +442,11 @@ void draw_assistant(ui::Canvas &c, const AssistantModel &m) {
         }
         if (m.pages > 1) {
             static constexpr const char *turn[] = { "1/3", "2/3", "3/3" }; // le nombre de pages : static_assert de l'écran
-            ui::button(c, assistant_button(m, assistant_turn), ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), ui::Look::raised, ui::state(m.chrome.focus, tag_body + AssistantModel::cells), &img::arrow_right_10x16);
+            const Rect16 b = assistant_button(m, assistant_turn);
+            const ui::State st = ui::state(m.chrome.focus, tag_body + AssistantModel::cells);
+            ui::button(c, b, {}, ui::Look::raised, st);
+            ui::label(c, layout::after(b, 0, style::pad_s), ui::raw(turn[std::min<size_t>(m.page, std::size(turn) - 1)]), style::font_body, style::text);
+            ui::accessory(c, point_i16_t { int16_t(b.Left() + b.Width() - style::pad_s - ui::accessory_w(ui::Accessory::chevron)), int16_t(b.Top() + b.Height() / 2) }, ui::Accessory::chevron, st);
         }
     }
     if (m.foot.busy) {

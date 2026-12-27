@@ -10116,20 +10116,8 @@ msgid "When %i runs out"
 msgstr "Gdy %i się kończy"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "no target"
-msgstr "brak celu"
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "stable"
-msgstr "stabilna"
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "heating"
 msgstr "grzanie"
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "cooling"
-msgstr "chłodzenie"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Part fan"
@@ -10268,20 +10256,6 @@ msgid "Free"
 msgstr "Wolny"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
-msgid "parking"
-msgstr "park."
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
-#, c-format
-msgid "position: %d"
-msgstr "pozycja: %d"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
-#, c-format
-msgid "pressed on %d"
-msgstr "docisk na %d"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU settings"
 msgstr "Ustawienia MMU"
 
@@ -10364,16 +10338,6 @@ msgid ""
 msgstr ""
 "Próbka\n"
 "Kwadrat 100 mm do wydruku i pomiaru"
-
-#: src/gui/od3d/screen_skew_od3d.cpp
-msgid ""
-"Print a solid 100 x 100 x 3 mm square in the middle of the bed. Seen from "
-"the front: A front left, B back left, C back right, D front right. Measure "
-"AC, BD (diagonals) and AD (side) with a caliper."
-msgstr ""
-"Wydrukuj pełny kwadrat 100 x 100 x 3 mm na środku stołu. Widok z przodu: A "
-"przód lewo, B tył lewo, C tył prawo, D przód prawo. Zmierz suwmiarką AC, BD "
-"(przekątne) i AD (bok)."
 
 #: src/gui/od3d/screen_skew_od3d.cpp
 msgid "Diagonal AC"
@@ -10511,10 +10475,6 @@ msgid "Stop cleaning"
 msgstr "Zatrzymaj"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
-msgid "weak peak"
-msgstr "słaby pik"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
 msgid "in range"
 msgstr "w normie"
 
@@ -10525,11 +10485,6 @@ msgstr "Widmo"
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Start"
 msgstr "Start"
-
-#: src/gui/od3d/screen_belts_od3d.cpp
-#, c-format
-msgid "Calibrating accelerometer... %d%%"
-msgstr "Kalibracja akcelerometru... %d%%"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Let the nozzle cool below 50°C, then start again."
@@ -10571,11 +10526,6 @@ msgstr "Brak prędk. krytycznej"
 #, c-format
 msgid "Avoid: %s mm/s"
 msgstr "Unikaj: %s mm/s"
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-#, c-format
-msgid "Measuring %c axis... %d%%"
-msgstr "Pomiar osi %c... %d%%"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Pressure advance"
@@ -10735,28 +10685,8 @@ msgid "Material recipes"
 msgstr "Przepisy mater."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
-msgid "no recipe"
-msgstr "brak"
-
-#: src/gui/od3d/screen_climate_od3d.cpp
-msgid "ceiling"
-msgstr "limit"
-
-#: src/gui/od3d/screen_climate_od3d.cpp
-msgid "slow cool"
-msgstr "powolne"
-
-#: src/gui/od3d/screen_climate_od3d.cpp
-msgid "both"
-msgstr "oba"
-
-#: src/gui/od3d/screen_climate_od3d.cpp
 msgid ", filter"
 msgstr ", filtr"
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
-msgid "slow cooling"
-msgstr "powolne chł."
 
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid ""
@@ -10806,14 +10736,6 @@ msgstr ""
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Flow threshold"
 msgstr "Próg przepł."
-
-#: src/gui/od3d/screen_mpc_od3d.cpp
-msgid ""
-"Maximum rise\n"
-"+1 °C per mm3/s above the threshold"
-msgstr ""
-"Maks. wzrost\n"
-"+1 °C na mm3/s powyżej progu"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Maximum rise"
@@ -11495,11 +11417,6 @@ msgstr "Obroty"
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid "Print fan response"
 msgstr "Test wentylatora"
-
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-#, c-format
-msgid "Measuring the print fan... %d%%"
-msgstr "Pomiar went. wydruku... %d%%"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 msgid ""
@@ -12407,12 +12324,6 @@ msgstr "Następna zmiana za %s"
 msgid "Options"
 msgstr "Opcje"
 
-#: src/gui/od3d/screen_temperatures_od3d.cpp
-#: src/gui/od3d/screen_climate_od3d.cpp
-#, c-format
-msgid "target %d°C"
-msgstr "cel %d°C"
-
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid ", max %d°C"
@@ -12443,11 +12354,6 @@ msgid ""
 msgstr ""
 "Nagrzanie stołu\n"
 "Równe ciepło, lepsza 1. warstwa"
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-#, c-format
-msgid "~%d min left"
-msgstr "zostało ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -13436,30 +13342,6 @@ msgid "Through the tube"
 msgstr "Przesuw w rurce"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The MMU had an error."
-msgstr "Błąd MMU."
-
-#: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The filament slips on the way in."
-msgstr "Filament ślizga się przy wsuwaniu."
-
-#: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The filament slips on the way back."
-msgstr "Filament ślizga się przy cofaniu."
-
-#: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "The MMU had to retry."
-msgstr "MMU musiało ponowić."
-
-#: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Regular cycles."
-msgstr "Cykle regularne."
-
-#: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Too few cycles to judge."
-msgstr "Za mało cykli, by ocenić."
-
-#: src/gui/od3d/screen_mmu_rub_od3d.cpp
 #, c-format
 msgid "Cycles %d/%d, errors %d, retries %d"
 msgstr "Cykle %d/%d, błędy %d, ponowienia %d"
@@ -13528,14 +13410,6 @@ msgstr "Stop zlecony: koniec bieżącego cyklu."
 msgid "If the next load of this spool fails, cut 10 cm off the end."
 msgstr ""
 "Jeśli następne ładowanie tej szpuli się nie uda, utnij 10 cm końcówki."
-
-#: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Filament did not return to the MMU."
-msgstr "Filament nie wrócił do MMU."
-
-#: src/gui/od3d/screen_mmu_rub_od3d.cpp
-msgid "Test interrupted."
-msgstr "Test przerwany."
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU test running"
@@ -13713,10 +13587,6 @@ msgid "Spool"
 msgstr "Szpula"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
-msgid "no color"
-msgstr "brak koloru"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
 msgid "Tool %d"
 msgstr "Narzędzie %d"
@@ -13871,11 +13741,6 @@ msgid ""
 msgstr ""
 "Do\n"
 "Poniżej lub po 3 h: stół wył."
-
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-#, c-format
-msgid "Measuring the fan vibrations... %d%%"
-msgstr "Pomiar drgań wentylatorów... %d%%"
 
 #: src/gui/od3d/screen_filament_presets_od3d.hpp
 msgid "My filaments"
@@ -14036,10 +13901,6 @@ msgid "This file is not a QOI image. Make it with image-demarrage.html."
 msgstr "Ten plik nie jest obrazem QOI. Przygotuj go w image-demarrage.html."
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
-msgid "The image must be 480 x 320 pixels. Make it with image-demarrage.html."
-msgstr "Obraz musi mieć 480 x 320 pikseli. Przygotuj go w image-demarrage.html."
-
-#: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Could not remove the startup image."
 msgstr "Nie udało się usunąć obrazu startowego."
 
@@ -14098,11 +13959,6 @@ msgid ""
 msgstr ""
 "Stabilizacja dyszy\n"
 "Krótka pauza po każdym grzaniu"
-
-#: src/gui/od3d/screen_temperatures_od3d.cpp
-#, c-format
-msgid "preset %d°C"
-msgstr "preset %d°C"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
 msgid "The PrusaLink password is empty: Settings > Network > PrusaLink."
@@ -15451,7 +15307,7 @@ msgstr "MMU niegotowe: czekaj"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU firmware to update"
-msgstr "zaktualizuj firmware MMU"
+msgstr "Zaktualizuj firmware MMU"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "filament inside: unload it first"
@@ -18007,27 +17863,27 @@ msgstr "Eksperymentalne"
 
 #: src/gui/MItem_tools.cpp
 msgid "not ready"
-msgstr "czeka"
+msgstr "Czeka"
 
 #: src/gui/MItem_tools.cpp
 msgid "not calib."
-msgstr "nieskalibr."
+msgstr "Nieskalibr."
 
 #: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
 msgid "filament"
-msgstr "filament"
+msgstr "Filament"
 
 #: src/gui/MItem_mmu.cpp src/gui/MItem_tools.cpp
 msgid "empty"
-msgstr "pusty"
+msgstr "Pusty"
 
 #: src/gui/MItem_tools.cpp
 msgid "unplugged"
-msgstr "odłączony"
+msgstr "Odłączony"
 
 #: src/gui/MItem_tools.cpp
 msgid "off"
-msgstr "wyłączony"
+msgstr "Wyłączony"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Medium"
@@ -18156,3 +18012,218 @@ msgstr ""
 #: src/gui/od3d/screen_update_od3d.cpp
 msgid "Installed version"
 msgstr "Zainstalowana wersja"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid "No recipe"
+msgstr "Brak"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid "Ceiling"
+msgstr "Limit"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid "Slow cool"
+msgstr "Powolne"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid "Both"
+msgstr "Oba"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+#, c-format
+msgid "Target %d°C"
+msgstr "Cel %d°C"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+msgid "No target"
+msgstr "Brak celu"
+
+#: src/gui/od3d/screen_collision_od3d.cpp
+#, c-format
+msgid "Needs %d g"
+msgstr "Trzeba %d g"
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid "Weak peak"
+msgstr "Słaby pik"
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid "Passes"
+msgstr "Dobre"
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+msgid "Outside the limits"
+msgstr "Poza zakresem"
+
+#: src/gui/od3d/screen_e_jump_od3d.cpp
+msgid "Set by the file"
+msgstr "Wg pliku"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "No color"
+msgstr "Brak koloru"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Printer busy, wait a moment"
+msgstr "Drukarka zajęta, czekaj"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Filament inside: unload it first"
+msgstr "Filament w środku: wyładuj"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Turns: brush it (stops in %d s)"
+msgstr "Kręci się: szczotkuj (%d s)"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Choose a slot"
+msgstr "Wybierz slot"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "On slot %d"
+msgstr "Slot %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Parked"
+msgstr "Park."
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Position: %d"
+msgstr "Pozycja: %d"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid "Not pressed"
+msgstr "Wolny"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "On %d, free in %d s"
+msgstr "Na %d, wolny za %d s"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+#, c-format
+msgid "Pressed on %d"
+msgstr "Docisk na %d"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+#, c-format
+msgid "About %d min left"
+msgstr "Zostało ~%d min"
+
+#: src/gui/od3d/screen_move_od3d.cpp
+msgid "Too cold"
+msgstr "Za zimna"
+
+#: src/gui/od3d/screen_shaper_od3d.cpp
+msgid "Before"
+msgstr "Przed"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+#, c-format
+msgid "Preset %d°C"
+msgstr "Preset %d°C"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+msgid "Turned off"
+msgstr "Wyłączone"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+msgid "Stable"
+msgstr "Stabilna"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+msgid "Heats up"
+msgstr "Grzanie"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+msgid "Cools down"
+msgstr "Chłodzenie"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+msgid "Slow cooling"
+msgstr "Powolne chł."
+
+#: src/gui/od3d/screen_damping_od3d.cpp
+#, c-format
+msgid "Calibrating accelerometer: %d%%"
+msgstr "Kalibracja akcelerometru: %d%%"
+
+#: src/gui/od3d/screen_shaper_od3d.cpp
+#, c-format
+msgid "Measuring %c axis: %d%%"
+msgstr "Pomiar osi %c: %d%%"
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+#, c-format
+msgid "Measuring the print fan: %d%%"
+msgstr "Pomiar went. wydruku: %d%%"
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+#, c-format
+msgid "Measuring the fan vibrations: %d%%"
+msgstr "Pomiar drgań wentylatorów: %d%%"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Filament did not return to the MMU"
+msgstr "Filament nie wrócił do MMU"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Test interrupted"
+msgstr "Test przerwany"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The MMU had an error"
+msgstr "Błąd MMU"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The filament slips on the way in"
+msgstr "Filament ślizga się przy wsuwaniu"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The filament slips on the way back"
+msgstr "Filament ślizga się przy cofaniu"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "The MMU had to retry"
+msgstr "MMU musiało ponowić"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Regular cycles"
+msgstr "Cykle regularne"
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Too few cycles to judge"
+msgstr "Za mało cykli, by ocenić"
+
+#: src/gui/od3d/screen_skew_od3d.cpp
+msgid ""
+"Print a solid 100 × 100 × 3 mm square in the middle of the bed. Seen from "
+"the front: A front left, B back left, C back right, D front right. Measure "
+"AC, BD (diagonals) and AD (side) with a caliper."
+msgstr ""
+"Wydrukuj pełny kwadrat 100 × 100 × 3 mm na środku stołu. Widok z przodu: A "
+"przód lewo, B tył lewo, C tył prawo, D przód prawo. Zmierz suwmiarką AC, BD "
+"(przekątne) i AD (bok)."
+
+#: src/gui/od3d/screen_mpc_od3d.cpp
+msgid ""
+"Maximum rise\n"
+"+1 °C per mm³/s above the threshold"
+msgstr ""
+"Maks. wzrost\n"
+"+1 °C na mm³/s powyżej progu"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+msgid "Line 0.45 × 0.2 mm, mm/s² (estimated):"
+msgstr "Linia 0,45 × 0,2 mm, mm/s² (szac.):"
+
+#: src/gui/od3d/screen_boot_sounds_od3d.cpp
+msgid "The image must be 480 × 320 pixels. Make it with image-demarrage.html."
+msgstr ""
+"Obraz musi mieć 480 × 320 pikseli. Przygotuj go w image-demarrage.html."

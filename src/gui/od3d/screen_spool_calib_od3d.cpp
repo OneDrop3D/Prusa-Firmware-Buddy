@@ -200,8 +200,7 @@ void ScreenSpoolCalib::show_values() {
     model.curve_title = has ? ui::tr(N_("Force")) : ui::Text {};
     if (has) {
         const float x_first = run.point[0].x, x_last = run.point[run.points - 1].x;
-        StringViewUtf8Parameters<8> range;
-        ui::copy_tr(model.range, N_("%d to %d°"), int(std::lround(x_first)), int(std::lround(x_last)));
+        snprintf(model.range.data(), model.range.size(), "%d-%d\xC2\xB0", int(std::lround(x_first)), int(std::lround(x_last)));
     }
     graph.set_visible(has);
     graph.Invalidate();

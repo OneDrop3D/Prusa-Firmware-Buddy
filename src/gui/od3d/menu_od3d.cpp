@@ -106,7 +106,7 @@ namespace {
             } else {
                 ui::label(c, r, ui::raw(s), style::font_body, v.off ? style::text_faint : v.fg, Align_t::RightCenter());
             }
-            r = layout::before(r, w, std::string_view(s) == ">" ? style::pad_s : style::gap_s); // « 215 °C », une espace partout
+            r = layout::before(r, w, std::string_view(s) == ">" ? style::pad_s : text::width(" ")); // « 215 °C » : l'espace des textes d'une pièce
         }
     }
 
@@ -175,9 +175,9 @@ namespace {
     /// Couleur de la tuile d'après la famille de l'icône (SPEC_G.md §1.1)
     Color tile_color(const img::Resource *icon) {
         static constexpr const img::Resource *heat[] = { &img::temperature_16x16, &img::heatbed_16x16, &img::preheat_white_16x16, &img::nozzle_16x16, &img::fan_16x16, &img::turbine_16x16, &img::enclosure_16x16 };
-        static constexpr const img::Resource *filament[] = { &img::spool_16x16, &img::finda_16x16, &img::filament_sensor_17x16, &img::user_filament_16x16 };
+        static constexpr const img::Resource *filament[] = { &img::spool_16x16, &img::finda_16x16, &img::filament_sensor_17x16, &img::user_filament_16x16, &img::cutter_16x16 };
         static constexpr const img::Resource *network[] = { &img::wifi_16x16, &img::lan_16x16, &img::connect_16x16 };
-        static constexpr const img::Resource *motion[] = { &img::calibrate_white_16x16, &img::selftest_16x16, &img::wizard_16x16, &img::z_axis_16x16, &img::move_16x16, &img::speed_16x16, &img::cycle_16x16 };
+        static constexpr const img::Resource *motion[] = { &img::calibrate_white_16x16, &img::selftest_16x16, &img::wizard_16x16, &img::z_axis_16x16, &img::move_16x16, &img::speed_16x16, &img::power_16x16, &img::belt_16x16, &img::width_16x16 };
         const auto in = [icon](const auto &family) { return std::find(std::begin(family), std::end(family), icon) != std::end(family); };
         return in(heat) ? style::tile_heat : in(filament) ? style::tile_filament
             : in(network)                                 ? style::tile_network

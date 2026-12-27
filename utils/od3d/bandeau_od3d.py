@@ -185,7 +185,7 @@ VALEURS = {
     'Step\nBed drop at each step': ['20 °C'], 'Step length\nMinutes between two steps': ['30 min'],
     'Down to\nBelow it or after 3 h: bed off': ['60 °C'],
     'Purge\nSmall, inside the infill': ['10.0 mm'], 'Retraction\nPushed back exactly on return': ['10.0 mm'],
-    'Flow threshold\nThe temperature rises above it': ['30 mm3/s'], 'Maximum rise\n+1 °C per mm3/s above the threshold': ['20 °C'],
+    'Flow threshold\nThe temperature rises above it': ['30 mm3/s'], 'Maximum rise\n+1 °C per mm³/s above the threshold': ['20 °C'],
 }
 # (langue, msgid) d'une ligne trop longue laissée à raccourcir : vide depuis le passage final des traductions du 20/12
 EN_ATTENTE = set()

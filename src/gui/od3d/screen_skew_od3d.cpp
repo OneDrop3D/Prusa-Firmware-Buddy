@@ -66,7 +66,7 @@ MI_SKEW_HOWTO::MI_SKEW_HOWTO()
     : MenuLink(N_("Test piece\nPrint a 100 mm square, then measure it"), &img::print_16x16, expands_t::no) {}
 
 void MI_SKEW_HOWTO::click(IWindowMenu &) {
-    info_box(N_("Print a solid 100 x 100 x 3 mm square in the middle of the bed. "
+    info_box(N_("Print a solid 100 \xC3\x97 100 \xC3\x97 3 mm square in the middle of the bed. "
                 "Seen from the front: A front left, B back left, C back right, D front right. "
                 "Measure AC, BD (diagonals) and AD (side) with a caliper."));
 }
@@ -75,7 +75,7 @@ MI_SKEW_LENGTH::MI_SKEW_LENGTH(uint8_t which)
     : WI_LAMBDA_LABEL_t(_(length_labels[which]), [which](const std::span<char> &buffer) {
         // Pas encore saisie : le carré de départ passait pour une mesure
         if (!(entered & (1u << which))) {
-            ui::copy_tr(buffer, N_("to be measured"));
+            ui::copy_tr(buffer, N_("To measure"));
             return;
         }
         snprintf(buffer.data(), buffer.size(), which == 2 ? "%.1f mm" : "%.2f mm", static_cast<double>(measures[which]));
@@ -116,7 +116,7 @@ void MI_SKEW_MEASURED::Loop() {
 }
 
 MI_SKEW_APPLY::MI_SKEW_APPLY()
-    : IWindowMenuItem(_("Apply correction"), &img::ok_color_16x16, enabled_unless_printing(), is_hidden_t::no) {}
+    : IWindowMenuItem(_("Apply correction"), &img::ok_16x16, enabled_unless_printing(), is_hidden_t::no) {}
 
 void MI_SKEW_APPLY::click(IWindowMenu &) {
     // ECR-10 : sans saisie, le carré d'équerre de départ enregistrait +0,000° et l'assistant croyait la mesure faite
@@ -166,7 +166,7 @@ MI_SKEW_CURRENT::MI_SKEW_CURRENT()
 }
 
 MI_SKEW_RESET::MI_SKEW_RESET()
-    : IWindowMenuItem(_("Reset to zero"), &img::cycle_16x16, enabled_unless_printing(), is_hidden_t::no) {}
+    : IWindowMenuItem(_("Reset to zero"), &img::reset_16x16, enabled_unless_printing(), is_hidden_t::no) {}
 
 void MI_SKEW_RESET::click(IWindowMenu &) {
     // CAL-5 : la pièce est à réimprimer et à mesurer : la question d'abord, « Non » d'office

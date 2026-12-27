@@ -170,8 +170,8 @@ void ScreenFanResponse::show_info() {
     }
     if (shown_running) {
         // CALIB-17 : M2001 V mesure ensuite les vibrations de tous les ventilateurs
-        const string_view_utf8 text = vibration_running() ? _("Measuring the fan vibrations... %d%%").formatted(params, int(shown_progress))
-                                                         : _("Measuring the print fan... %d%%").formatted(params, int(shown_progress));
+        const string_view_utf8 text = vibration_running() ? _("Measuring the fan vibrations: %d%%").formatted(params, int(shown_progress))
+                                                         : _("Measuring the print fan: %d%%").formatted(params, int(shown_progress));
         show_note(*this, model.foot, note_text, text, style::Tone::neutral, true, int8_t(shown_progress));
         return;
     }

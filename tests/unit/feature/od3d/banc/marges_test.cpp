@@ -182,10 +182,10 @@ namespace {
         { "modele", "{68, 119, 78, 79}", "la machine dessinée : ses pièces derrière la vitre" },
         { "modele-gen2", "{68, 119, 78, 79}", "la machine dessinée : ses pièces derrière la vitre" },
         { "modele-gen2-sans-aeration", "{68, 119, 78, 79}", "la machine dessinée : ses pièces derrière la vitre" },
-        { "accueil", "icône\tdroite\t4", "« bientôt vide », dans le coin : la bobine et son nom restent au milieu" },
-        { "atelier", "icône\tdroite\t4", "le même triangle" },
-        { "choix-bobine", "icône\tdroite\t4", "le même" },
-        { "theme-accueil", "icône\tdroite\t4", "le même" },
+        { "accueil", "icône\tdroite\t5", "« bientôt vide », dans le coin : la bobine et son nom restent au milieu" },
+        { "atelier", "icône\tdroite\t5", "le même triangle" },
+        { "choix-bobine", "icône\tdroite\t5", "le même" },
+        { "theme-accueil", "icône\tdroite\t5", "le même" },
         { "imprimer-images-en-attente", "« Clip cable / 0.2 mm »", "le nom ne bouge pas quand la durée arrive sur la 2e ligne" },
     };
 

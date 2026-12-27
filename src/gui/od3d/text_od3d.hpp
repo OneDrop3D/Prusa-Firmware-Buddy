@@ -97,6 +97,22 @@ constexpr unsigned lower_latin(unsigned c) {
     return capital ? c + 1 : c;
 }
 
+/// Un texte seul sur sa ligne commence par une majuscule : « blanc », qui finit « PLA blanc », devient « Blanc »
+constexpr void capitalize(char *s) {
+    if (*s >= 'a' && *s <= 'z') {
+        *s = char(*s - 'a' + 'A');
+    } else if (*s == '\xC3' || *s == '\xC4' || *s == '\xC5') { // « żółty », « červená » : la capitale est juste avant, ou 32 avant
+        const unsigned c = (static_cast<unsigned char>(s[0]) & 0x1F) << 6 | (static_cast<unsigned char>(s[1]) & 0x3F);
+        for (const unsigned up : { c - 1, c - 0x20 }) {
+            if (lower_latin(up) == c) {
+                s[0] = static_cast<char>(0xC0 | up >> 6);
+                s[1] = static_cast<char>(0x80 | (up & 0x3F));
+                return;
+            }
+        }
+    }
+}
+
 /// Titres Prusa en capitales (« RÉGLAGES WI-FI ») → casse de la maquette G (« Réglages Wi-Fi »).
 /// Un titre qui a déjà une minuscule est laissé tel quel ; quelques sigles et marques gardent leur casse.
 /// nouns (allemand) : chaque mot garde sa capitale (« Sprache & Zeit »), sauf les petits mots et verbes de la liste.

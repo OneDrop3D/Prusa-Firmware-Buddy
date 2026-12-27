@@ -40,7 +40,7 @@ void whole(ui::Canvas &c, const Model &m, void (*draw)(ui::Canvas &, const Model
 MoveModel example_move(bool cold) {
     MoveModel m { .chrome = chrome_of(ui::tr(N_("Move axes"))) };
     set(m.z_text, "Z 12.4");
-    set(m.e_text, cold ? "trop froid" : "E 5.0");
+    set(m.e_text, cold ? "Trop froid" : "E 5.0");
     m.cold = cold;
     set(m.position, "X125.0 Y110.0");
     m.head_known = true;
@@ -70,11 +70,11 @@ TemperaturesModel example_temperatures(bool printing) {
     TemperaturesModel m { .chrome = chrome_of(ui::tr(N_("Temperatures"))), .idle = !printing };
     const int16_t current[] = { 212, 60, 31 }, target[] = { 215, 60, 0 };
     const char *values[] = { "212\xC2\xB0", "60\xC2\xB0", "31\xC2\xB0" };
-    const char *targets[] = { "cible 215 \xC2\xB0"
+    const char *targets[] = { "Cible 215 \xC2\xB0"
                               "C",
-        "cible 60 \xC2\xB0"
+        "Cible 60 \xC2\xB0"
         "C",
-        "sans cible" };
+        "Sans cible" };
     for (uint8_t i = 0; i < 3; ++i) {
         TemperaturesModel::Heater &h = m.heaters[i];
         set(h.value, values[i]);
@@ -85,9 +85,9 @@ TemperaturesModel example_temperatures(bool printing) {
             h.history[k] = int16_t(std::min<int>(current[i], 24 + (current[i] - 24) * k / 20));
         }
     }
-    m.heaters[0].state = ui::tr(N_("heating"));
+    m.heaters[0].state = ui::tr(N_("Heats up"));
     m.heaters[0].state_tone = style::Tone::accent;
-    m.heaters[1].state = ui::tr(N_("stable"));
+    m.heaters[1].state = ui::tr(N_("Stable"));
     m.heaters[2].enabled = !printing; // chambre : ventilateurs en manuel
     set(m.fans[0].percent, "50 %");
     m.fans[0].value = ui::raw(m.fans[0].percent.data());
@@ -102,9 +102,9 @@ TemperaturesModel example_temperatures(bool printing) {
 TemperaturesModel example_temperatures_off() {
     TemperaturesModel m = example_temperatures(false);
     for (uint8_t i = 0; i < 2; ++i) {
-        set(m.heaters[i].target, "\xC3\xA0 l'arr\xC3\xAAt");
+        set(m.heaters[i].target, "\xC3\x80 l'arr\xC3\xAAt");
         m.heaters[i].target_c = 0;
-        m.heaters[i].state = ui::tr(N_("cooling"));
+        m.heaters[i].state = ui::tr(N_("Cools down"));
         m.heaters[i].state_tone = style::Tone::accent;
     }
     return m;

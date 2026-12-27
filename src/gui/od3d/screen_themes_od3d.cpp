@@ -820,8 +820,22 @@ void ScreenThemeList::windowEvent(window_t *sender, GUI_event_t event, void *par
 
 // ---- Élément de menu ----
 
+string_view_utf8 theme_name() {
+    if (theme::external()) { // REGL-13 : un thème personnel (from_stored rendrait Classique)
+        return string_view_utf8::MakeRAM(theme::now().name);
+    }
+    const theme::Theme &t = theme::get(theme::from_stored(od3d_store().od3d_theme.get()));
+    return t.translated ? _(t.name) : string_view_utf8::MakeCPUFLASH(t.name);
+}
+
 MI_THEME::MI_THEME()
-    : MenuLink(N_("Theme"), nullptr) {}
+    : MenuLink(N_("Theme"), &img::palette_16x16) {
+    // « Thème », puis le nom de celui en place, comme sur le bloc « Écran »
+    _("Theme").copyToRAM(label.data(), label.size());
+    const size_t n = strlcat(label.data(), "\n", label.size());
+    theme_name().copyToRAM(&label[n], label.size() - n);
+    SetLabel(string_view_utf8::MakeRAM(label.data()));
+}
 
 void MI_THEME::click(IWindowMenu &) {
     open_screen<ScreenThemeCategories>();

@@ -509,8 +509,8 @@ void MI_TIMEZONE_SUMMER::OnChange([[maybe_unused]] size_t old_index) {
 /*****************************************************************************/
 // MI_TIME_FORMAT
 static constexpr EnumArray<time_tools::TimeFormat, const char *, time_tools::TimeFormat::_cnt> time_format_values {
-    { time_tools::TimeFormat::_12h, "12h" },
-    { time_tools::TimeFormat::_24h, "24h" },
+    { time_tools::TimeFormat::_12h, "12 h" },
+    { time_tools::TimeFormat::_24h, "24 h" },
 };
 
 MI_TIME_FORMAT::MI_TIME_FORMAT()

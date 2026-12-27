@@ -467,7 +467,9 @@ void stylo_page::split(const char *full, std::span<char> title, std::span<char> 
             rest = sentence + 2;
         }
     }
-    copy(title, full, end ? size_t(end - full) : std::strlen(full));
+    size_t n = end ? size_t(end - full) : std::strlen(full);
+    n -= n && full[n - 1] == '.'; // comme tous nos titres
+    copy(title, full, n);
     copy(text, rest ? rest : "", rest ? std::strlen(rest) : 0);
 }
 

@@ -207,7 +207,7 @@ namespace {
 } // namespace
 
 MI_WIPER::MI_WIPER()
-    : MenuLink(N_("Nozzle wiper\nCleans every few layers"), &img::nozzle_16x16) {}
+    : MenuLink(N_("Nozzle wiper\nCleans every few layers"), &img::brush_16x16) {}
 
 void MI_WIPER::click(IWindowMenu &) {
     open_screen<ScreenWiper>();
@@ -215,7 +215,7 @@ void MI_WIPER::click(IWindowMenu &) {
 
 MI_WIPER_KIND::MI_WIPER_KIND()
     : MenuItemSelectMenu(_("Wiper type")) {
-    SetIconId(&img::nozzle_16x16);
+    SetIconId(&img::brush_16x16);
     set_current_item(int(wiper::settings().kind));
 }
 
@@ -317,7 +317,7 @@ void MI_WIPER_VALUE::Loop() {
 }
 
 MI_WIPER_ROWS_CLEAR::MI_WIPER_ROWS_CLEAR()
-    : MenuLink(N_("Clear rows\nWipes in zigzag instead"), &img::cycle_16x16, expands_t::no) {}
+    : MenuLink(N_("Clear rows\nWipes in zigzag instead"), &img::reset_16x16, expands_t::no) {}
 
 void MI_WIPER_ROWS_CLEAR::click(IWindowMenu &) {
     if (confirm(N_("Forget the saved rows?"), style::Tone::danger, N_("Forget the rows"), N_("Keep the rows"))) {
@@ -333,14 +333,14 @@ void MI_WIPER_DEPTH::OnClick() {
 }
 
 MI_WIPER_PASSES::MI_WIPER_PASSES()
-    : WiSpin(wiper::settings().passes, passes_config, _("Passes\nBack and forth"), &img::cycle_16x16) {}
+    : WiSpin(wiper::settings().passes, passes_config, _("Passes\nBack and forth"), &img::transfer_icon_16x16) {}
 
 void MI_WIPER_PASSES::OnClick() {
     modify([this](Saved &s) { s.passes = uint8_t(std::lround(value())); });
 }
 
 MI_WIPER_TEST::MI_WIPER_TEST()
-    : MenuLink(N_("Clean now\nStay near the power switch"), &img::ok_16x16, expands_t::no) {}
+    : MenuLink(N_("Clean now\nStay near the power switch"), &img::brush_16x16, expands_t::no) {}
 
 void MI_WIPER_TEST::click(IWindowMenu &) {
     // La garde d'abord : pas de question pour un nettoyage qui serait refusé. « Non » d'office (audit du 22/12, n° 8)

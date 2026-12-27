@@ -14,6 +14,11 @@
 #include <common/extended_printer_type.hpp>
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
+    #include <feature/od3d/calib_assistant_od3d.hpp>
+    #include <feature/od3d/store_od3d.hpp>
+    #if HAS_NOZZLE_CLEANER_LITE()
+        #include <feature/od3d/wiper_od3d.hpp>
+    #endif
     #include <gui/od3d/screen_printer_model_od3d.hpp>
 #endif
 #include <option/has_print_fan_type.h>
@@ -292,6 +297,9 @@ MI_NOZZLE_CLEANER_LITE::MI_NOZZLE_CLEANER_LITE()
 
 void MI_NOZZLE_CLEANER_LITE::OnChange([[maybe_unused]] size_t old_index) {
     config_store().nozzle_cleaner_lite_installed.set(value());
+    #if HAS_OD3D_UI()
+    od3d::wiper::brush_changed(); // OneDrop3D : la page « Essuyeur » suit
+    #endif
 }
 
 void MI_NOZZLE_CLEANER_LITE::Loop() {
@@ -316,6 +324,12 @@ void MI_BELTS_15GT::OnChange([[maybe_unused]] size_t old_index) {
 
     if (config_store().set_belts_15gt(belts_15gt_installed)) {
         marlin_client::gcode_printf("M92 X%f Y%f", (double)get_steps_per_unit_x(), (double)get_steps_per_unit_y());
+    #if HAS_OD3D_UI()
+        od3d::calib_assistant::belts_changed(); // OneDrop3D : mesures faites avec les anciennes courroies
+        #if ENABLED(OD3D_SKEW_CORRECTION_XY)
+        marlin_client::gcode("M852 I0"); // ici sans redémarrage
+        #endif
+    #endif
     }
 }
 #endif

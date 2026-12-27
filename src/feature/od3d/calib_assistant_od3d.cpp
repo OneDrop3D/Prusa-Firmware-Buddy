@@ -705,6 +705,17 @@ void on_restored(Test test) {
     store_record(i, Record { .reserved = stored_record(i).reserved }); // reserved : l'état d'autres tests
 }
 
+void belts_changed() {
+    // Pas le phase stepping : il corrige le moteur, pas la courroie
+    for (const Test test : { Test::input_shaper, Test::damping, Test::speed_map, Test::accel_limit, Test::shaper_check, Test::skew }) {
+        on_restored(test);
+    }
+#if ENABLED(OD3D_SKEW_CORRECTION_XY)
+    od3d_store().od3d_skew_xy.set(0.f); // le portique se remet d'équerre avec les courroies (Prusa oublie aussi son contrôle)
+#endif
+    set_offered_signature(0);
+}
+
 // ---- Série en cours ----
 
 Progress progress() {

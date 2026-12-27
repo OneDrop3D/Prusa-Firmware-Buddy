@@ -58,9 +58,13 @@ void record_done(Test test);
 void on_measured(Test test, uint8_t slot = 0);
 /// « Valeurs d'origine » d'un menu de Prusa : la calibration est de nouveau « à faire » (n° 35)
 void on_restored(Test test);
+/// Courroies changées (Modèle, Matériel) : ce qui a été mesuré avec les anciennes est de nouveau « à faire », et l'assistant le
+/// propose au prochain démarrage. Pas dans set_belts_15gt : la remise à zéro d'usine y passe avant nos réglages
+void belts_changed();
 #else
 inline void on_measured(Test, uint8_t = 0) {}
 inline void on_restored(Test) {}
+inline void belts_changed() {}
 #endif
 
 /// calib_registry::signature() déjà proposée au démarrage (0 : jamais), et l'enregistrer

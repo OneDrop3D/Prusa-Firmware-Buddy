@@ -18272,3 +18272,11 @@ msgid ""
 msgstr ""
 "Dobrze: prędkości do unikania są w kolorze.\n"
 "Nie wybieraj ich w slicerze. Powyżej %d mm/s pomiar mniej pewny."
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "See the animation"
+msgstr "Zobacz animację"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "The printer restarts"
+msgstr "Drukarka uruchomi się ponownie"

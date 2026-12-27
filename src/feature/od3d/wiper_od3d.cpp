@@ -315,6 +315,11 @@ void set_settings(const Saved &s) {
     ++changes;
 }
 
+void brush_changed() {
+    const Saved s = settings();
+    set_settings(s.kind == Kind::none && nozzle_cleaner_lite::is_available() ? with_preset(s, Kind::prusa) : s);
+}
+
 Result last_result() {
     return result;
 }

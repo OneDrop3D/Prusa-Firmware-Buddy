@@ -39,6 +39,8 @@ enum class Result : uint8_t {
 
 Saved settings();
 void set_settings(const Saved &s);
+/// La brosse de Prusa vient d'être cochée ou décochée (Modèle, Matériel) : elle devient l'essuyeur s'il n'y en a pas d'autre
+void brush_changed();
 Result last_result(); ///< de la dernière action, quelle qu'elle soit
 Result last_cleaning(); ///< du dernier nettoyage (audit du 22/12, n° 11 : garder un coin s'écrivait « Dernier nettoyage : Fait »)
 /// Change à chaque action finie et à chaque réglage : le menu se redessine

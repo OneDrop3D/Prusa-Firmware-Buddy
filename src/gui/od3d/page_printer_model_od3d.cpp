@@ -2,6 +2,8 @@
 #include "page_printer_model_od3d.hpp"
 #include "motion_od3d.hpp"
 
+#include <cmath> // style: std::sqrt, une onde
+
 namespace od3d {
 
 namespace {
@@ -21,14 +23,15 @@ namespace {
         c.round(r, uint8_t(std::min<int>(r.Width(), r.Height()) / 2), color);
     }
 
-    /// La machine de face ; on : les pièces montées, à l'accent ; les autres se devinent
-    void machine(ui::Canvas &c, Rect16 box, uint8_t on, Color stroke) {
+    /// La machine de face ; on : les pièces montées, à l'accent ; les autres se devinent ; hot : celle qui s'enclenche, dans glow
+    void machine(ui::Canvas &c, Rect16 box, uint8_t on, Color stroke, MachinePart hot = MachinePart::count, Color glow = {}) {
         if (!c.touches(box)) {
             return;
         }
         const Grid g { box };
         const uint8_t w = box.Width() > 120 ? 3 : 2; // épaisseur des traits
-        const auto tint = [on](MachinePart part) { return on >> uint8_t(part) & 1 ? style::accent : style::line; };
+        const auto tint = [=](MachinePart part) { return part == hot ? glow : on >> uint8_t(part) & 1 ? style::accent
+                                                                                                      : style::line; };
 
         // Les volets de l'aération, sur le toit
         for (int i = 0; i < 4; ++i) {
@@ -85,11 +88,53 @@ namespace {
         }
     }
 
-    /// Une machine et son nom, comme le passage les montre
-    void face(ui::Canvas c, const char *name, uint8_t on, Color stroke) {
-        machine(c, p::pass_machine, on, stroke);
-        ui::label(c, p::pass_name, ui::raw(name), style::font_title, stroke, Align_t::Center());
+    // style-debut: la fin, dans les cotes de la grande machine
+    /// Un cercle autour de la machine, vu dans r : deux bords par rangée. ui::Canvas::border calculait chaque point du coin : trois
+    /// ondes prenaient 100 ms par image, et le final sautait à sa fin (motion::late_ms)
+    void wave(ui::Canvas &c, Rect16 r, int side, int radius, int width, Color color) {
+        const Rect16 band = r.Intersection(c.clip());
+        const int cx = p::pass_machine.Left() + p::pass_machine.Width() / 2, cy = r.Top() + r.Height() / 2;
+        for (int y = band.Top(); y < band.Top() + band.Height(); ++y) {
+            const int inside = radius * radius - (y - cy) * (y - cy);
+            if (inside <= 0) {
+                continue;
+            }
+            const float half = std::sqrt(float(inside)), thick = std::min(width * radius / half, 24.f), from = cx + side * half - thick / 2;
+            const int x = int(from), n = int(from + thick) - x;
+            const int first = 256 - int((from - float(x)) * 256);
+            c.fill(Rect16(int16_t(x), int16_t(y), 1, 1), color, uint8_t(std::min(first, 255)));
+            c.fill(Rect16(int16_t(x + 1), int16_t(y), uint16_t(std::max(n - 1, 0)), 1), color);
+            c.fill(Rect16(int16_t(x + n), int16_t(y), 1, 1), color, uint8_t(256 - first));
+        }
     }
+
+    /// La fin, d'un côté de la machine (side : -1, elle est à droite ; 1, à gauche) : trois ondes s'en écartent, des étincelles
+    /// jaillissent de son pied, montent et retombent
+    void sparks(ui::Canvas &c, Rect16 r, int side, int t) {
+        if (t <= 0 || t >= 256 || !c.touches(r)) {
+            return;
+        }
+        // Trois ondes, puis 24 étincelles ; le départ, la portée et la hauteur de chacune sont tirés de son numéro
+        ui::Canvas in = c.within(r);
+        for (const int late : { 0, 32, 64 }) {
+            if (const int age = (t - late) * 2; age > 0 && age < 256) {
+                wave(in, r, side, p::pass_machine.Width() / 2 + (style::pad_l + r.Width()) * age / 256 + style::pad_l, late ? 2 : 4, Color::mix(late ? style::text_muted : style::accent, style::canvas, uint8_t(age)));
+            }
+        }
+        for (uint32_t i = 1; i <= 24; ++i) {
+            const uint32_t h = (i * 2 + uint32_t(side > 0)) * 2654435761u;
+            const int life = 150, age = t - int(h >> 25) * 3 / 4;
+            if (age <= 0 || age >= life) {
+                continue;
+            }
+            const int reach = r.Width() * (24 + int(h >> 8 & 71)) / 100, peak = r.Height() * (36 + int(h >> 16 & 63)) / 100;
+            const int x = side * reach * age / life, y = 4 * peak * age / life * (life - age) / life;
+            const int size = 3 + int(i % 4);
+            const Color tint = i % 3 ? style::accent : style::text_strong;
+            in.round(Rect16(int16_t(r.Left() + (side > 0 ? 0 : r.Width() - size) + x), int16_t(r.Top() + r.Height() - size - y), uint16_t(size), uint16_t(size)), 2, tint, uint8_t(255 - 200 * age / life));
+        }
+    }
+    // style-fin
 } // namespace
 
 Rect16 printer_model_page::part_in(Rect16 box, MachinePart part) {
@@ -108,17 +153,18 @@ Rect16 printer_model_page::part_in(Rect16 box, MachinePart part) {
     // style-fin
 }
 
+Rect16 printer_model_page::burst(MachinePart part) {
+    return layout::inset(part_in(pass_machine, part), -style::pad_l);
+}
+
 void draw_printer_model(ui::Canvas &c, const PrinterModelModel &m) {
     c.background(ui::Ground::page);
     if (c.touches(p::card)) {
         ui::panel(c, p::card, {});
         ui::label(c, p::name, ui::raw(m.editions[m.edition]), style::font_title, style::text_strong, Align_t::Center());
         machine(c, p::drawing, m.on, style::text_muted);
-        if (m.changed) {
-            ui::button(c, p::apply, { .label = ui::tr(N_("Apply")), .look = ui::Look::primary }, ui::state(m.chrome.focus, Tag::tag_apply, m.can_apply));
-        } else {
-            ui::label(c, p::apply, ui::tr(N_("Current model")), style::font_body, style::text_muted, Align_t::Center());
-        }
+        ui::button(c, p::apply, { .label = ui::tr(m.changed ? N_("Apply") : N_("See the animation")), .look = m.changed ? ui::Look::primary : ui::Look::raised },
+            ui::state(m.chrome.focus, Tag::tag_apply, m.can_apply));
     }
     for (uint8_t i = 0; i < m.edition_count; ++i) {
         const char *const name = m.editions[i] + sizeof("CORE ") - 1; // « One+ Gen2 » : « CORE » se répétait trois fois
@@ -136,22 +182,73 @@ void draw_printer_model(ui::Canvas &c, const PrinterModelModel &m) {
 void draw_printer_pass(ui::Canvas &c, const PrinterPassModel &m) {
     c.background(ui::Ground::page);
     const Rect16 area = p::pass_area;
-    const int16_t line = int16_t(area.Top() + motion::follow(motion::What::rows, area, m.rising ? 0 : int(area.Height()), p::pass_ms).now());
-    face(c.within(Rect16::fromLTRB(area.Left(), area.Top(), area.Left() + area.Width(), line)), m.before, m.on_before, style::text_faint);
-    face(c.within(Rect16::fromLTRB(area.Left(), line, area.Left() + area.Width(), area.Top() + area.Height())), m.after, m.on_after, style::text_strong);
+    const int bottom = area.Top() + area.Height();
+    const int line = area.Top() + motion::follow(motion::What::rows, area, m.rising ? 0 : int(area.Height()), p::pass_ms).even();
+    const auto rows = [&](int from, int to) { return c.within(Rect16::fromLTRB(area.Left(), int16_t(from), int16_t(area.Left() + area.Width()), int16_t(to))); };
+    const Rect16 name = layout::top(p::pass_text, style::line_h(style::font_title)), note = layout::below(p::pass_text, name.Height(), 0);
+
+    // Au-dessus du trait, l'ancienne s'efface ; au-dessous, la neuve : ses pièces neuves attendent leur tour
+    if (line > area.Top()) {
+        ui::Canvas above = rows(area.Top(), line);
+        machine(above, p::pass_machine, m.on_before, style::text_faint);
+        ui::label(above, name, ui::raw(m.before), style::font_title, style::text_faint, Align_t::Center());
+    }
+    ui::Canvas below = rows(line, bottom);
+    MachinePart hot = MachinePart::count;
+    motion::Shown flash { 0, 0, 256 };
+    for (uint8_t i = 0; i < uint8_t(MachinePart::count); ++i) {
+        if (m.fresh() >> i & 1) {
+            const bool lit = m.lit >> i & 1;
+            const motion::Shown shown = motion::follow(motion::What::burst, p::burst(MachinePart(i)), lit ? 256 : 0, p::burst_ms);
+            if (lit && shown.moving()) {
+                hot = MachinePart(i);
+                flash = shown;
+            }
+        }
+    }
+    machine(below, p::pass_machine, uint8_t((m.on_after & m.on_before) | m.lit), style::text_strong, hot, Color::mix(style::text_strong, style::accent, uint8_t(std::min(flash.now(), 255))));
+
+    if (m.mounting != MachinePart::count) {
+        const std::span<const char> text = c.frame().chars(ui::tr(part_text(m.mounting)));
+        const auto cut = std::ranges::find(text, '\n');
+        below.text(name, std::span<const char>(text.begin(), cut), style::font_title, style::accent, Align_t::Center());
+        below.text(note, std::span<const char>(cut == text.end() ? cut : cut + 1, text.end()), style::font_body, style::text_muted, Align_t::Center());
+    } else {
+        ui::label(below, name, ui::raw(m.after), style::font_title, style::text_strong, Align_t::Center());
+    }
     if (m.done) {
         const int16_t name_w = ui::width(c.frame().chars(ui::raw(m.after)), style::font_title);
-        ui::tone_icon(c, { int16_t(area.Left() + (area.Width() - name_w) / 2 - style::icon - style::pad_s), int16_t(p::pass_name.Top() + (p::pass_name.Height() - style::icon) / 2) }, style::Tone::ok);
-    } else if (line > area.Top() && line < area.Top() + area.Height()) {
-        // style-debut: la buse va et vient sur le trait qui monte
-        const Rect16 bed = layout::inset(p::pass_machine, -style::pad_l);
-        const int run = bed.Width() - 12, at = (area.Top() + area.Height() - line) * 7 % (2 * run);
-        const int16_t x = int16_t(bed.Left() + (at < run ? at : 2 * run - at));
-        c.fill(Rect16(bed.Left(), line, bed.Width(), motion::row_h), style::accent);
-        c.round(Rect16(x, int16_t(line - motion::row_head), 12, motion::row_head - 3), 2, style::text_strong);
-        c.round(Rect16(int16_t(x + 4), int16_t(line - 4), 4, 4), 1, style::text_strong);
-        // style-fin
+        ui::tone_icon(c, { int16_t(area.Left() + (area.Width() - name_w) / 2 - style::icon - style::pad_s), int16_t(name.Top() + (name.Height() - style::icon) / 2) }, style::Tone::ok);
+        if (m.restart) {
+            ui::label(c, note, ui::tr(N_("The printer restarts")), style::font_body, style::text_muted, Align_t::Center());
+        }
     }
+
+    // style-debut: la buse va et vient sur le trait qui monte ; à la fin, un reflet remonte la machine et les étincelles partent
+    if (hot != MachinePart::count) { // le cadre part de la pièce qui s'enclenche, s'écarte et se fond dans la page
+        c.border(layout::inset(p::part_in(p::pass_machine, hot), int16_t(-style::pad_l * flash.now() / 256)), style::radius_small, Color::mix(style::accent, style::canvas, uint8_t(std::min(flash.t, 255))), 2);
+    }
+    if (line > area.Top() && line < bottom) {
+        const Rect16 bed = layout::inset(p::pass_machine, -style::pad_l);
+        const int run = bed.Width() - 12, at = (bottom - line) * 7 % (2 * run);
+        const int16_t x = int16_t(bed.Left() + (at < run ? at : 2 * run - at)), y = int16_t(line);
+        c.fill(Rect16(bed.Left(), y, bed.Width(), motion::row_h), style::accent);
+        c.fill(Rect16(int16_t(x - 10), y, 32, motion::row_h).Intersection(bed), style::text_strong); // le métal chaud, sous la buse
+        for (uint32_t i = 1; i <= 6; ++i) {
+            const uint32_t h = (uint32_t(line) * 8 + i) * 2654435761u;
+            c.fill(Rect16(int16_t(x - 24 + int(h >> 26)), int16_t(y - 2 - int(h >> 16 & 7)), 2, 2), i % 2 ? style::accent : style::text_strong);
+        }
+        c.round(Rect16(x, int16_t(y - motion::row_head), 12, motion::row_head - 3), 2, style::text_strong);
+        c.round(Rect16(int16_t(x + 4), int16_t(y - 4), 4, 4), 1, style::text_strong);
+    }
+    const motion::Shown shine = motion::follow(motion::What::rows, p::pass_machine, m.done ? 0 : int(p::pass_machine.Height()), p::shine_ms);
+    if (m.done && shine.moving()) {
+        c.within(p::pass_machine).fill(Rect16(p::pass_machine.Left(), int16_t(p::pass_machine.Top() + shine.even() - motion::row_head), p::pass_machine.Width(), motion::row_head + motion::row_h), style::accent, 110);
+    }
+    for (int i = 0; i < 2; ++i) {
+        sparks(c, p::sparks[i], 2 * i - 1, motion::follow(motion::What::burst, p::sparks[i], m.done ? 256 : 0, p::sparks_ms).even());
+    }
+    // style-fin
 }
 
 } // namespace od3d

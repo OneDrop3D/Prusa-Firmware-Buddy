@@ -322,6 +322,11 @@ void StatusLedsHandler::set_custom_animation(const ColorRGBW &color, AnimationTy
     custom_params_bank_index = custom_params_bank_index > 0 ? 0 : 1;
 }
 
+void StatusLedsHandler::release() {
+    std::lock_guard lock(mutex);
+    old_state = StateAnimation::PowerUp; // never a printer state: update() applies the current one
+}
+
 void StatusLedsHandler::set_active(bool val) {
     std::lock_guard lock(mutex);
     active = val;

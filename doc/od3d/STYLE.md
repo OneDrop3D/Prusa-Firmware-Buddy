@@ -377,6 +377,7 @@ au plus, sans allocation. Une cible s'allume et s'éteint d'un coup. Une page n'
 | Réussi | la coche se trace | `tone_icon(ok)`, `steps`, `Accessory::check` | 768 |
 | Feuille | elle monte du bas (`motion::rise`) ; fermée, la page revient de haut en bas | `ui::Sheet` | aucun de plus |
 | Filament qui avance ou recule | sa bobine tourne, dans un sens ou dans l'autre | `motion::turn(écran.moves(), carte, sens)` au LOOP | la bobine, toutes les 80 ms |
+| Autre modèle (« Modèle », Matériel) | l'ancienne machine s'éteint, la nouvelle s'imprime, chaque pièce neuve s'enclenche, elle est prête : son (`ui_sounds::PassCue`) et lumière de l'enceinte à chaque temps | `ScreenPrinterPass` ; `What::rows` (à vitesse constante) et `What::burst` | 240 Ko au plus, 33 images par seconde |
 
 - Un composant qui veut bouger : `motion::follow(What, rectangle, valeur, durée)` rend la valeur de l'instant ; le rectangle est
   tout ce qu'il peint quand elle change. Un dessin entier est posé d'un coup ; une valeur changée doit être marquée par

@@ -18054,3 +18054,11 @@ msgid ""
 msgstr ""
 "C'est bon : vitesses à éviter en couleur.\n"
 "Ne les choisissez pas dans le trancheur. Au-delà de %d mm/s, la mesure est moins sûre."
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "See the animation"
+msgstr "Voir l'animation"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "The printer restarts"
+msgstr "L'imprimante redémarre"

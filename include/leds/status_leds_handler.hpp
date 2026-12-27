@@ -62,6 +62,9 @@ public:
      */
     void set_custom_animation(const ColorRGBW &color, AnimationType type, uint16_t period_ms);
 
+    /// OneDrop3D: ends a custom animation right away, the current printer state is shown again.
+    void release();
+
     ColorRGBW get_color() const;
 
     StateAnimation current_animation();

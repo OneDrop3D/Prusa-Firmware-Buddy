@@ -18155,3 +18155,11 @@ msgid ""
 msgstr ""
 "Hotovo: rychlosti k vynechání jsou barevně.\n"
 "Nevolte je ve sliceru. Nad %d mm/s je měření méně jisté."
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "See the animation"
+msgstr "Přehrát animaci"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "The printer restarts"
+msgstr "Tiskárna se restartuje"

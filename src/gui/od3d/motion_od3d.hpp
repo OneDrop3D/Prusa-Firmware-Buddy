@@ -53,7 +53,8 @@ enum class What : uint8_t {
     number, ///< la valeur écrite
     check, ///< px de la coche déjà tracés
     marker, ///< repère de l'onglet, en px : gardé d'un écran à l'autre
-    rows, ///< un trait qui monte ou descend, sa rangée depuis le haut
+    rows, ///< un trait qui monte ou descend, sa rangée depuis le haut ; à vitesse constante (even)
+    burst, ///< 0 à 256 : un éclat, qui efface tout son rectangle à chaque image
 };
 
 /// Un mouvement à l'instant du dessin
@@ -64,6 +65,7 @@ struct Shown {
     constexpr bool moving() const { return t < 256; }
     constexpr int at(int time) const { return from + (to - from) * ease(std::clamp(time, 0, 256)) / 256; }
     constexpr int now() const { return at(t); }
+    constexpr int even() const { return from + (to - from) * t / 256; } ///< à vitesse constante : une imprimante, une chute
     // Une goutte : le bord de devant part et arrive le premier, celui de derrière le rattrape
     constexpr int front() const { return at(t * 3 / 2); }
     constexpr int back() const { return at(t * 3 / 2 - 128); }
@@ -120,10 +122,11 @@ namespace detail {
         case What::marker:
             return columns(std::min({ was.front(), was.back(), is.front(), is.back() }), std::max({ was.front(), was.back(), is.front(), is.back() }) + style::marker_w);
         case What::rows: {
-            const int top = std::min(was.now(), is.now()) - row_head, bottom = std::max(was.now(), is.now()) + row_h;
+            const int top = std::min(was.even(), is.even()) - row_head, bottom = std::max(was.even(), is.even()) + row_h;
             return Rect16(m.rect.Left(), int16_t(m.rect.Top() + top), m.rect.Width(), uint16_t(bottom - top)).Intersection(m.rect);
         }
         case What::toggle:
+        case What::burst:
             return m.rect;
         default:
             return was.now() == is.now() && is.moving() ? Rect16() : m.rect;

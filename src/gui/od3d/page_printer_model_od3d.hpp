@@ -1,8 +1,9 @@
 /// @file
 /// OneDrop3D (essai du 26/12) : « Modèle » (Réglages › Matériel), en page : la machine dessinée, les modèles de Prusa et les
 /// pièces montées. Un modèle coche ses pièces ; on passe de l'un à n'importe quel autre, et une pièce absente se décoche.
-/// « Appliquer » joue le passage : la nouvelle machine s'imprime de bas en haut. Les écrans (screen_printer_model_od3d.hpp)
-/// remplissent les modèles et posent les cibles.
+/// « Appliquer » joue le passage : la nouvelle machine s'imprime de bas en haut, puis chaque pièce neuve s'enclenche ; sans
+/// changement, « Voir l'animation » le montre seulement. Les écrans (screen_printer_model_od3d.hpp) remplissent les modèles, posent
+/// les cibles et jouent les sons (ui_sounds::PassCue).
 #pragma once
 
 #include "layout_od3d.hpp"
@@ -44,8 +45,13 @@ struct PrinterPassModel {
     ui::Chrome chrome {};
     const char *before = nullptr, *after = nullptr; ///< leurs noms
     uint8_t on_before = 0, on_after = 0; ///< leurs pièces
+    uint8_t lit = 0; ///< pièces neuves déjà enclenchées
+    MachinePart mounting = MachinePart::count; ///< la dernière : elle et ce qu'elle apporte, sous la machine
     bool rising = false; ///< le trait est parti du bas
-    bool done = false; ///< arrivé en haut : la coche
+    bool done = false; ///< tout est monté : la coche, le reflet, les étincelles
+    bool restart = false; ///< l'imprimante redémarre ensuite, et le dit
+
+    constexpr uint8_t fresh() const { return uint8_t(on_after & ~on_before); }
 };
 
 namespace printer_model_page {
@@ -69,11 +75,18 @@ namespace printer_model_page {
     /// La place de la pièce p dans le dessin, pour ne repeindre qu'elle
     Rect16 part_in(Rect16 machine, MachinePart p);
 
-    // Le passage : la grande machine, son nom dessous, et la hauteur que parcourt le trait
+    // Le passage : la grande machine, deux lignes dessous, et la hauteur que parcourt le trait
     inline constexpr Rect16 pass_area = layout::inset(style::screen_rect, style::pad_l);
-    inline constexpr Rect16 pass_name = layout::bottom(pass_area, style::line_h(style::font_title));
-    inline constexpr Rect16 pass_machine = machine(layout::above(pass_area, pass_name.Height(), style::pad));
-    inline constexpr uint16_t pass_ms = 2000;
+    inline constexpr Rect16 pass_text = layout::bottom(pass_area, int16_t(style::line_h(style::font_title) + style::line_h(style::font_body)));
+    inline constexpr Rect16 pass_machine = machine(layout::above(pass_area, pass_text.Height(), style::pad));
+    /// L'éclat d'une pièce qui s'enclenche : sa place et ce que son cadre gagne autour
+    Rect16 burst(MachinePart p);
+    /// Les étincelles de la fin, d'un côté puis de l'autre
+    inline constexpr Rect16 sparks[] {
+        Rect16::fromLTRB(pass_area.Left(), pass_machine.Top(), int16_t(pass_machine.Left() - style::pad_l), int16_t(pass_machine.Top() + pass_machine.Height())),
+        Rect16::fromLTRB(int16_t(pass_machine.Left() + pass_machine.Width() + style::pad_l), pass_machine.Top(), int16_t(pass_area.Left() + pass_area.Width()), int16_t(pass_machine.Top() + pass_machine.Height())),
+    };
+    inline constexpr uint16_t pass_ms = 2100, burst_ms = 520, shine_ms = 650, sparks_ms = 1300;
 } // namespace printer_model_page
 
 void draw_printer_model(ui::Canvas &c, const PrinterModelModel &m);

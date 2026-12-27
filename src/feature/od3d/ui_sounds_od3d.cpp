@@ -47,15 +47,23 @@ std::span<const Note> notes_for(Cue cue) {
     return notes(cue);
 }
 
-bool play(Cue cue) {
+static bool ask(uint8_t cue) {
     const uint8_t setting = od3d_store().od3d_ui_sounds.get();
     const Level l = level(setting);
-    if (l == Level::off || (cue == Cue::tap && !click(setting)) || sound::get_mode() == SoundMode::silent) {
+    if (l == Level::off || (cue == uint8_t(Cue::tap) && !click(setting)) || sound::get_mode() == SoundMode::silent) {
         return false;
     }
     pending_level = uint8_t(l);
-    pending = uint8_t(cue);
+    pending = cue;
     return true;
+}
+
+bool play(Cue cue) {
+    return ask(uint8_t(cue));
+}
+
+bool play(PassCue cue) {
+    return ask(uint8_t(cue));
 }
 
 void preview(Cue cue) {
@@ -77,7 +85,8 @@ void update_1ms(bool prusa_busy) {
         if (p == stop_request) {
             player.stop();
         } else if (!prusa_busy) {
-            player.start(p == uint8_t(ErrorCue::crash) || p == uint8_t(ErrorCue::reminder) ? notes(ErrorCue(p)) : notes_for(Cue(p)));
+            player.start(p >= uint8_t(ErrorCue::crash) ? notes(ErrorCue(p)) : p >= uint8_t(PassCue::start) ? notes(PassCue(p))
+                                                                                                           : notes_for(Cue(p)));
             vol = volume(Level(pending_level.load()));
         }
     }

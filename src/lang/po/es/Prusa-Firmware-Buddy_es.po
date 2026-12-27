@@ -18416,3 +18416,11 @@ msgid ""
 msgstr ""
 "Bien: en color, las velocidades a evitar.\n"
 "No las elijas en el slicer. Por encima de %d mm/s es menos seguro."
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "See the animation"
+msgstr "Ver la animación"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "The printer restarts"
+msgstr "La impresora se reinicia"

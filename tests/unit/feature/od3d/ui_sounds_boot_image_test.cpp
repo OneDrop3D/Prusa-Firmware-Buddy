@@ -52,6 +52,33 @@ TEST_CASE("ui_sounds: the player plays each note for its length, then stops") {
     CHECK(!p.tick());
 }
 
+TEST_CASE("ui_sounds: from one model to the next, each part one step higher, never two sounds at once") {
+    const auto total = [](std::span<const us::Note> seq) {
+        uint32_t ms = 0;
+        for (const us::Note &n : seq) {
+            CHECK((n.hz == 0 || (n.hz >= 300 && n.hz <= 3000)));
+            ms += n.ms;
+        }
+        return ms;
+    };
+    // Les temps de la scène (screen_printer_model_od3d.cpp) : 600 ms, le trait, 900 ms par pièce, 2600 ms
+    CHECK(total(us::notes(us::PassCue::start)) <= 600);
+    CHECK(total(us::notes(us::PassCue::print)) == 2100);
+    CHECK(total(us::notes(us::PassCue::ready)) <= 2600);
+    uint16_t top = 0;
+    for (uint8_t i = 0; i < us::pass_parts; ++i) {
+        const auto seq = us::notes(us::PassCue(uint8_t(us::PassCue::part) + i));
+        CHECK(total(seq) <= 900);
+        CHECK(seq.back().hz > top);
+        top = seq.back().hz;
+    }
+    // Une pièce de trop, un thème : rien ne sort du tableau, rien ne se confond avec un autre son
+    CHECK(us::notes(us::PassCue(uint8_t(us::PassCue::part) + us::pass_parts)).data() == us::notes(us::PassCue(uint8_t(us::PassCue::part) + us::pass_parts - 1)).data());
+    STATIC_CHECK(uint8_t(us::Cue::count) < uint8_t(us::PassCue::start));
+    STATIC_CHECK(uint8_t(us::PassCue::part) + us::pass_parts <= uint8_t(us::PassCue::ready));
+    STATIC_CHECK(uint8_t(us::PassCue::ready) < uint8_t(us::ErrorCue::crash));
+}
+
 TEST_CASE("ui_sounds: error screen sounds, two notes three times, and a single reminder") {
     us::Player p;
     p.start(us::notes(us::ErrorCue::crash));

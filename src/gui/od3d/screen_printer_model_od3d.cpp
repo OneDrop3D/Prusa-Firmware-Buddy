@@ -11,9 +11,20 @@
     #include <common/marlin_vars.hpp>
     #include <common/sys.hpp>
     #include <config_store/store_instance.hpp>
+    #include <feature/od3d/calib_assistant_od3d.hpp>
+    #include <feature/od3d/led_bar_math_od3d.hpp>
+    #if HAS_NOZZLE_CLEANER_LITE()
+        #include <feature/od3d/wiper_od3d.hpp>
+    #endif
+    #include <leds/side_strip_handler.hpp>
+    #include <leds/status_leds_handler.hpp>
     #include <marlin_client.hpp>
+    #include <option/has_leds.h>
+    #include <option/has_side_leds.h>
     #include <ScreenHandler.hpp>
     #include <timing.h>
+
+    #include <bit>
 
 namespace od3d {
 
@@ -31,13 +42,15 @@ namespace {
     };
     constexpr Setting settings[] {
     #if HAS_15GT_BELTS()
-        { MachinePart::belts, [] { return config_store().belts_15gt_installed.get(); }, [](bool on) { return config_store().set_belts_15gt(on); } },
+        { MachinePart::belts, [] { return config_store().belts_15gt_installed.get(); }, [](bool on) {
+             calib_assistant::belts_changed();
+             return config_store().set_belts_15gt(on); } },
     #endif
     #if HAS_EXPANSION_JOINTS_GEN_2()
             { MachinePart::joints, [] { return config_store().ejg2_installed.get(); }, [](bool on) { config_store().ejg2_installed.set(on); return false; } },
     #endif
     #if HAS_NOZZLE_CLEANER_LITE()
-            { MachinePart::brush, [] { return config_store().nozzle_cleaner_lite_installed.get(); }, [](bool on) { config_store().nozzle_cleaner_lite_installed.set(on); return false; } },
+            { MachinePart::brush, [] { return config_store().nozzle_cleaner_lite_installed.get(); }, [](bool on) { config_store().nozzle_cleaner_lite_installed.set(on); wiper::brush_changed(); return false; } },
     #endif
     #if HAS_CHAMBER_VENTS()
             { MachinePart::vent, [] { return config_store().get_vent_control() == VentControl::automatic; }, [](bool on) { config_store().set_vent_control(on ? VentControl::automatic : VentControl::manual); return false; } },
@@ -73,8 +86,11 @@ namespace {
 
     /// Une pièce, puis la suivante : on les voit s'ajouter
     constexpr int32_t next_part_ms = 110;
-    /// La machine finie reste à l'écran
-    constexpr int32_t hold_ms = 1200;
+
+    // Le passage : l'ancienne machine se montre, chaque pièce neuve laisse lire son nom, la machine finie reste à l'écran
+    constexpr int32_t before_ms = 600, part_ms = 900, hold_ms = 2600;
+    static_assert(std::size(ui_sounds::pass_print) * ui_sounds::pass_note_ms == printer_model_page::pass_ms, "la mélodie finit quand le trait arrive en haut");
+    static_assert(ui_sounds::pass_parts == PrinterModelModel::max_parts);
 } // namespace
 
 PrinterVariant fitted_printer_variant() {
@@ -104,8 +120,8 @@ ScreenPrinterModel::ScreenPrinterModel(std::index_sequence<I...>)
     model.on = stored;
     model.edition = edition_of(stored);
     for (uint8_t i = 0; i < PrinterModelModel::tag_count; ++i) {
-        if ((i < Tag::tag_part && i >= edition_count) || (i >= Tag::tag_part + model.part_count)) {
-            zones[i].Hide(); // un modèle à deux éditions, une pièce qui n'existe pas ; « Appliquer » attend un changement
+        if ((i < Tag::tag_part && i >= edition_count) || (i >= Tag::tag_part + model.part_count && i != Tag::tag_apply)) {
+            zones[i].Hide(); // un modèle à deux éditions, une pièce qui n'existe pas
         }
     }
     zones[Tag::tag_edition + model.edition].SetFocus();
@@ -126,11 +142,6 @@ void ScreenPrinterModel::want(uint8_t parts) {
     }
     if (const bool changed = parts != stored; changed != model.changed) {
         model.changed = changed;
-        ui::Zone &button = zones[Tag::tag_apply];
-        if (!changed && button.IsFocused()) {
-            zones[Tag::tag_edition + model.edition].SetFocus();
-        }
-        changed ? button.Show() : button.Hide();
         mark(style::with_ring(printer_model_page::apply));
     }
     step();
@@ -152,6 +163,10 @@ void ScreenPrinterModel::step() {
 }
 
 void ScreenPrinterModel::apply() {
+    if (!model.changed) { // « Voir l'animation » : tout le chemin, rien n'est enregistré
+        ScreenPrinterPass::open(0, parts_of(edition_count - 1), false);
+        return;
+    }
     if (marlin_vars().is_processing.get()) {
         show_notice(_(ui::why::busy), true);
         return;
@@ -170,6 +185,9 @@ void ScreenPrinterModel::apply() {
                 restart |= s.set(wanted & mask(s.part));
             }
         }
+    }
+    if (restart) { // tout de suite aussi : une impression lancée du réseau pendant le passage empêcherait le redémarrage
+        marlin_client::gcode_printf("M92 X%f Y%f", double(get_steps_per_unit_x()), double(get_steps_per_unit_y()));
     }
     ScreenPrinterPass::open(stored, wanted, restart);
 }
@@ -213,38 +231,86 @@ void ScreenPrinterPass::open(uint8_t before_, uint8_t after_, bool restart_) {
 
 ScreenPrinterPass::ScreenPrinterPass()
     : ui::PageScreen(false, ui::paint<PrinterPassModel, draw_printer_pass>, &model, &model.chrome)
-    , zone(this, printer_model_page::pass_name, 0)
+    , zone(this, printer_model_page::pass_text, 0)
     , since_ms(ticks_ms()) {
     ClrMenuTimeoutClose();
     model.before = printer_variant_names[PrinterVariant(edition_of(before))];
     model.after = printer_variant_names[PrinterVariant(edition_of(after))];
     model.on_before = before;
     model.on_after = after;
+    model.restart = restart;
     zone.SetFocus();
 }
 
+ScreenPrinterPass::~ScreenPrinterPass() {
+    #if HAS_LEDS()
+    leds::StatusLedsHandler::instance().release();
+    #endif
+}
+
+void ScreenPrinterPass::go(Rect16 changed, ui_sounds::PassCue cue, uint8_t light, uint32_t light_ms) {
+    since_ms = ticks_ms();
+    mark(changed);
+    ui_sounds::play(cue);
+    #if HAS_SIDE_LEDS()
+    // L'enceinte, en pour cent de la luminosité réglée (0 : elle reste éteinte) ; une couleur provisoire de Prusa, qui revient seule
+    auto &strip = leds::SideStripHandler::instance();
+    strip.set_custom_color(leds::ColorRGBW(0, 0, 0, uint8_t(strip.get_max_brightness() * light / 100)), 2 * printer_model_page::pass_ms, light_ms);
+    #endif
+    #if HAS_LEDS()
+    // La barre sous l'écran, si elle est permise et n'a rien à dire (un avertissement garde son signal)
+    if (auto &bar = leds::StatusLedsHandler::instance(); bar.get_active() && bar.current_animation() == leds::StateAnimation::Idle) {
+        const led_bar::Rgb tint = led_bar::led_colour((model.done ? style::tone_color(style::Tone::ok) : style::accent).raw);
+        bar.set_custom_animation(leds::ColorRGBW(uint8_t(tint >> 16), uint8_t(tint >> 8), uint8_t(tint)), model.done ? leds::AnimationType::Solid : leds::AnimationType::Pulsing, part_ms);
+    }
+    #endif
+}
+
 void ScreenPrinterPass::windowEvent(window_t *, GUI_event_t event, void *) {
-    // Ni retour, ni balayage : deux secondes, puis il se ferme seul
+    // Ni retour, ni balayage : il se ferme seul. Un toucher finit le mouvement en cours (motion::finish) : le temps suivant part
     if (event != GUI_event_t::LOOP || IsInvalid()) {
         return;
     }
-    if (!model.rising) {
-        model.rising = true;
-        since_ms = ticks_ms();
-        mark(printer_model_page::pass_area);
-    } else if (!model.done) {
-        if (ticks_diff(ticks_ms(), since_ms) > motion::slow && !motion::moving(moves().who, printer_model_page::pass_area)) { // parti, puis arrivé
-            model.done = true;
-            since_ms = ticks_ms();
-            mark(printer_model_page::pass_name);
-        }
-    } else if (ticks_diff(ticks_ms(), since_ms) >= hold_ms) {
-        if (restart) {
-            data_exchange::set_thumb_guard(false); // redémarrage voulu, pas un plantage (audit du 25/12, B10)
-            sys_reset();
-        }
-        Screens::Access()->close_screen();
+    using ui_sounds::PassCue;
+    if (!started) {
+        started = true;
+        go({}, PassCue::start, 0, before_ms);
+        return;
     }
+    const int32_t spent = ticks_diff(ticks_ms(), since_ms);
+    if (!model.rising) {
+        if (spent >= before_ms) {
+            model.rising = true;
+            go(printer_model_page::pass_area, PassCue::print, 40, printer_model_page::pass_ms);
+        }
+        return;
+    }
+    if (model.done) {
+        if (spent >= hold_ms) {
+            if (restart && !marlin_client::is_printing()) {
+                data_exchange::set_thumb_guard(false); // redémarrage voulu, pas un plantage (audit du 25/12, B10)
+                sys_reset();
+            }
+            Screens::Access()->close_screen();
+        }
+        return;
+    }
+    if (spent < (model.lit ? part_ms : motion::slow) || motion::moving(moves().who, printer_model_page::pass_area)) { // parti, puis arrivé
+        return;
+    }
+    for (uint8_t i = 0; i < PrinterModelModel::max_parts; ++i) {
+        if (const uint8_t b = uint8_t(1 << i); model.fresh() & ~model.lit & b) {
+            const auto step = uint8_t(std::popcount(model.lit));
+            model.lit |= b;
+            model.mounting = MachinePart(i);
+            mark(printer_model_page::pass_text);
+            go(printer_model_page::burst(model.mounting), PassCue(uint8_t(PassCue::part) + step), uint8_t(50 + 10 * step), 80);
+            return;
+        }
+    }
+    model.mounting = MachinePart::count;
+    model.done = true;
+    go(printer_model_page::pass_area, PassCue::ready, 100, motion::slow);
 }
 
 } // namespace od3d

@@ -18495,3 +18495,11 @@ msgid ""
 msgstr ""
 "Gut: zu meidende Tempos sind farbig.\n"
 "Im Slicer nicht wählen. Über %d mm/s ist die Messung weniger sicher."
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "See the animation"
+msgstr "Animation ansehen"
+
+#: src/gui/od3d/page_printer_model_od3d.cpp
+msgid "The printer restarts"
+msgstr "Der Drucker startet neu"

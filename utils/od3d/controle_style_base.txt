@@ -8,7 +8,8 @@ src/gui/od3d/page_demo_od3d.cpp exception-bloc 1
 src/gui/od3d/page_demo_od3d.cpp exception-ligne 14
 src/gui/od3d/page_move_od3d.cpp exception-bloc 1
 src/gui/od3d/page_printer_model_od3d.cpp C6 1
-src/gui/od3d/page_printer_model_od3d.cpp exception-bloc 3
+src/gui/od3d/page_printer_model_od3d.cpp exception-bloc 4
+src/gui/od3d/page_printer_model_od3d.cpp exception-ligne 1
 src/gui/od3d/page_printer_model_od3d.hpp exception-ligne 1
 src/gui/od3d/page_stylo_od3d.cpp exception-bloc 1
 src/gui/od3d/page_temperatures_od3d.cpp exception-bloc 1

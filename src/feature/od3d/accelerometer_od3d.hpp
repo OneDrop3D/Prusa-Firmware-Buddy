@@ -55,6 +55,10 @@ constexpr bool gravity_plausible(float mean_x, float mean_y, float mean_z) {
 /// Dure moins de 0,3 s. INDX sans tête prise : vrai sans lire, l'accéléromètre est dans chaque tête (take_head).
 bool ready();
 
+/// Trois mesures de suite ont échoué (measure_repeat, M958) : il a cessé de répondre en route (câble, pose). Vrai : la série de
+/// l'assistant tourne ; elle s'arrête là et le dit elle-même (calib_assistant::lost_tests), sans l'avertissement de Prusa
+bool note_lost();
+
 /// INDX (revue du 26/11) : l'accéléromètre est celui de la tête active, lu par MODBUS ; sans tête, il ne répond pas.
 /// Après l'origine et la levée de Z, une mesure prend une tête comme l'input shaper de Prusa (M1959) ; ailleurs, rien.
 /// false : la prise a échoué (la mesure s'arrête), sans l'écran rouge de mapi::ensure_tool_with_accelerometer_picked

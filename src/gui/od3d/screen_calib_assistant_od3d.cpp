@@ -487,7 +487,12 @@ namespace {
     /// Fin d'une série à l'accéléromètre : les autres tests à l'accéléromètre, puis « Retirez l'accéléromètre »
     /// (l'accélération max utile n'est qu'une information : V-01)
     void after_accel_part() {
-        if (!flow.cancelled && (flow.mask & cold_tests() & ~flow.started)) {
+        if (const uint32_t lost = assistant::lost_tests(); lost && !flow.cancelled && !marlin_client::is_printing()) {
+            // Il a cessé de répondre : plus rien ne bouge, « Continuer » le vérifie et refait ces tests
+            flow.started &= ~lost;
+            flow.check_failed = true;
+            flow.stage = Stage::attach;
+        } else if (!flow.cancelled && (flow.mask & cold_tests() & ~flow.started)) {
             run_part(true);
         } else if (attachable && !flow.cancelled && (flow.mask & test_bit(Test::accel_mount)) && assistant::result(Test::accel_mount) == Result::failed
             && !marlin_client::is_printing()) {

@@ -34,6 +34,7 @@
 #include <option/has_local_accelerometer.h>
 #include <option/has_remote_accelerometer.h>
 #include <bsod/bsod.h>
+#include <feature/od3d/accelerometer_od3d.hpp>
 
 static_assert(HAS_LOCAL_ACCELEROMETER() || HAS_REMOTE_ACCELEROMETER());
 
@@ -719,7 +720,9 @@ Result<ResponseSample> measure_repeat(const MeasureParams &args, float frequency
     }
 
     SERIAL_ERROR_MSG("measure_repeat: maximum attempts exhausted");
-    marlin_server::set_warning(WarningType::AccelerometerCommunicationFailed);
+    if (!od3d::accel::note_lost()) { // OneDrop3D: a running calibration series stops there and says it itself
+        marlin_server::set_warning(WarningType::AccelerometerCommunicationFailed);
+    }
     return std::unexpected(Error::failed);
 }
 

@@ -103,6 +103,9 @@ uint32_t postponed();
 /// (ses étapes qui en ont besoin passent à la fin, ou sont reportées si M709 S2 dure encore)
 bool mmu_in_use();
 
+/// La dernière série s'est arrêtée parce que l'accéléromètre ne répondait plus : les tests à refaire une fois rebranché (0 : non)
+uint32_t lost_tests();
+
 /// « Annuler » (interface) : l'étape en cours est arrêtée, les suivantes ne sont pas lancées
 void request_cancel();
 

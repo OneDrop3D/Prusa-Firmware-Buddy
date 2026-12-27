@@ -76,6 +76,8 @@ namespace {
     std::array<std::atomic<Result>, max_tests> results {};
     uint32_t run_mask = 0;
     std::atomic<uint32_t> postponed_mask = 0; ///< tests reportés, le MMU indisponible jusqu'à la fin de la série
+    std::atomic<uint32_t> lost_mask = 0; ///< tests à refaire : l'accéléromètre a cessé de répondre pendant le premier
+    std::atomic<bool> accel_lost = false; ///< accel::note_lost() pendant l'étape en cours
     Context run_ctx; ///< l'imprimante au début de la série
 
     std::array<Numbers, max_tests> before_numbers;
@@ -546,6 +548,7 @@ namespace {
                 ++i;
                 continue;
             }
+            accel_lost = false;
             if (enqueue(i)) {
                 return;
             }
@@ -727,6 +730,10 @@ Result result(Test test) {
     return results[size_t(test)].load();
 }
 
+uint32_t lost_tests() {
+    return lost_mask;
+}
+
 uint32_t postponed() {
     return postponed_mask.load();
 }
@@ -837,6 +844,15 @@ void request_cancel() {
     stop_current();
 }
 
+} // namespace od3d::calib_assistant
+
+bool od3d::accel::note_lost() {
+    calib_assistant::accel_lost = true;
+    return calib_assistant::running;
+}
+
+namespace od3d::calib_assistant {
+
 bool can_skip() {
     return running && steps[current % max_steps].test != Test::mmu_ptfe; // le tube PTFE ne s'arrête pas en route
 }
@@ -940,6 +956,7 @@ void run(uint32_t mask, uint32_t redo) {
     const Context ctx = context();
     run_ctx = ctx;
     postponed_mask = 0;
+    lost_mask = 0;
     step_count = uint8_t(build_steps(mask & automatic_mask(), ctx, steps, redo));
     run_mask = 0;
     for (uint8_t i = 0; i < step_count; ++i) {
@@ -1003,7 +1020,17 @@ void step_end(uint8_t index) {
         std::copy_n(after_numbers[size_t(s.test)].begin(), kept.v.size(), kept.v.begin());
         store_values(size_t(s.test), kept); // le « avant » de la fois suivante
     }
-    if (stops_series(s.test, r)) {
+    // L'accéléromètre a lâché pendant ce test : les suivants feraient bouger la tête pour rien (essai du 27/12, « il ne répond pas
+    // mais en même temps il lance la calibration »)
+    const bool lost = r == Result::failed && (entry(s.test).needs & calib_registry::accelerometer) && (accel_lost || !accel::ready());
+    if (lost) {
+        uint32_t mask = 0;
+        for (uint8_t i = index; i < step_count; ++i) {
+            mask |= test_bit(steps[i].test);
+        }
+        lost_mask = mask;
+    }
+    if (lost || stops_series(s.test, r)) {
         // IMP-201 : accéléromètre mal posé, la série s'arrête ; le bilan dit pourquoi, rien d'autre n'est mesuré
         for (uint8_t i = uint8_t(index + 1); i < step_count; ++i) {
             add_result(steps[i].test, Result::skipped);

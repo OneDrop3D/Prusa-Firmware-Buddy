@@ -18503,3 +18503,8 @@ msgstr "Animation ansehen"
 #: src/gui/od3d/page_printer_model_od3d.cpp
 msgid "The printer restarts"
 msgstr "Der Drucker startet neu"
+
+#: src/gui/od3d/screen_calib_assistant_od3d.cpp
+#, c-format
+msgid "New belts. Tests: %d, about %d min"
+msgstr "Neue Riemen. Tests: %d, etwa %d Min."

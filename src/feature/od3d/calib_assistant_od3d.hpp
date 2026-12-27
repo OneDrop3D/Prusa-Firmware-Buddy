@@ -67,6 +67,12 @@ inline void on_restored(Test) {}
 inline void belts_changed() {}
 #endif
 
+/// Les mesures qui dépendent des courroies ; pas le phase stepping : il corrige le moteur
+inline constexpr uint32_t belt_tests = calib_registry::test_bit(Test::input_shaper) | calib_registry::test_bit(Test::damping) | calib_registry::test_bit(Test::speed_map)
+    | calib_registry::test_bit(Test::accel_limit) | calib_registry::test_bit(Test::shaper_check);
+/// offered_signature() après belts_changed() : au démarrage, l'assistant propose belt_tests (signature() ne vaut 1 que par malchance)
+inline constexpr uint16_t belts_signature = 1;
+
 /// calib_registry::signature() déjà proposée au démarrage (0 : jamais), et l'enregistrer
 uint16_t offered_signature();
 void set_offered_signature(uint16_t signature);

@@ -70,11 +70,11 @@ namespace od3d {
 
 namespace assistant = calib_assistant;
 using calib_registry::Accelerometer;
+using calib_registry::entries;
 using calib_registry::Entry;
 using calib_registry::Result;
 using calib_registry::Test;
 using calib_registry::test_bit;
-using calib_registry::entries;
 
 namespace {
 
@@ -112,6 +112,7 @@ namespace {
     struct Flow {
         Stage stage = Stage::idle;
         bool boot = false; ///< ouvert seul au premier démarrage d'un firmware aux calibrations nouvelles : sa ligne de texte
+        bool belts = false; ///< ou au premier démarrage avec d'autres courroies
         /// « Calibration rapide » (demande du 08/12) : seulement les essentielles, à la suite (un seul bouton) ; sinon
         /// toutes, par série (Calibrations avancées › « Toutes les calibrations »)
         bool quick = true;
@@ -1157,12 +1158,14 @@ namespace {
             break;
 #if HAS_LOADCELL() && HAS_MMU2()
         case Test::nozzle_expansion: {
-            constexpr const char *unit = " \xC2\xB5m/\xC2\xB0""C";
+            constexpr const char *unit = " \xC2\xB5m/\xC2\xB0"
+                                         "C";
             w.label(N_("Measured slope:"));
             w.scaled(a[0], 1000, unit);
             w.label("Prusa:"); // le même mot partout : « Valeur Prusa » (audit du 22/12, n° 108)
             w.scaled(a[1], 1000, unit);
-            w.label(N_("At 250\xC2\xB0""C vs Prusa:"));
+            w.label(N_("At 250\xC2\xB0"
+                       "C vs Prusa:"));
             w.add("%+.1f \xC2\xB5m", a[2] == none ? 0.0 : a[2] / 10.0);
             w.label(N_("Hysteresis:"));
             w.scaled(a[3], 10, " \xC2\xB5m");
@@ -1191,7 +1194,8 @@ namespace {
             break;
         case Test::pa:
         case Test::min_temp:
-            w.label(test == Test::pa ? N_("K per spool (before):") : N_("Min temperature per spool, \xC2\xB0""C (material):"));
+            w.label(test == Test::pa ? N_("K per spool (before):") : N_("Min temperature per spool, \xC2\xB0"
+                                                                        "C (material):"));
             for (uint8_t slot = 0; slot < VirtualToolIndex::count; ++slot) {
                 if (a[slot] == none && b[slot] == none && !(assistant::context().spools & (1u << slot))) {
                     continue;
@@ -1552,13 +1556,15 @@ bool calibration_prompt_at_boot() {
     if (assistant::offered_signature() == signature) {
         return false; // déjà proposée pour ces versions : plus jamais avant la prochaine mise à jour qui en change une
     }
-    // Calibration rapide : seulement les essentielles à refaire (une avancée changée ne rouvre pas l'assistant)
-    const uint32_t mask = calib_registry::proposed(assistant::context(), assistant::records()) & calib_registry::essential_mask();
+    // Calibration rapide : seulement les essentielles à refaire (une avancée changée ne rouvre pas l'assistant). D'autres courroies :
+    // tout ce qui dépend d'elles, en une pose de l'accéléromètre
+    const bool belts = assistant::offered_signature() == assistant::belts_signature;
+    const uint32_t mask = calib_registry::proposed(assistant::context(), assistant::records()) & (calib_registry::essential_mask() | (belts ? assistant::belt_tests : 0));
     if (!mask) {
         return false;
     }
     assistant::set_offered_signature(signature); // une seule fois, quoi qu'on réponde (« Fermer » : plus tard, depuis Réglages)
-    flow = Flow { .stage = Stage::propose, .boot = true, .mask = mask, .offered = mask };
+    flow = Flow { .stage = Stage::propose, .boot = true, .belts = belts, .mask = mask, .offered = mask };
     return true;
 }
 
@@ -1850,13 +1856,14 @@ void ScreenCalibAssistant::show() {
         const int minutes = calib_registry::minutes(flow.mask, ctx, redo_tests());
         text = !flow.mask ? (flow.offered || flow.extra ? _("Nothing chosen. Touch a test to add it.") : _("Everything is done. Touch a test to redo it."))
             : alone[0]    ? _("%s: about %d min").formatted(info_params, alone, minutes)
+            : flow.belts  ? _("New belts. Tests: %d, about %d min").formatted(info_params, std::popcount(flow.mask), minutes)
             : flow.boot   ? _("New in this firmware. Tests: %d, about %d min").formatted(info_params, std::popcount(flow.mask), minutes)
             : flow.quick  ? _("Tests to do: %d, about %d min").formatted(info_params, std::popcount(flow.mask), minutes)
 #if HAS_LOADCELL() && HAS_MMU2()
-                          : _("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min")
-                                .formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx)), std::popcount(heat), int(calib_registry::minutes(heat, ctx, redo_tests())));
+                         : _("Cold: %d, ~%d min \xC2\xB7 Hot: %d, ~%d min")
+                               .formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx)), std::popcount(heat), int(calib_registry::minutes(heat, ctx, redo_tests())));
 #else
-                          : _("Accel. tests: %d, ~%d min").formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx))); // INDX : pas de série « Chauffe »
+                         : _("Accel. tests: %d, ~%d min").formatted(info_params, std::popcount(cold), int(calib_registry::minutes(cold, ctx))); // INDX : pas de série « Chauffe »
 #endif
         Writer w(info_text);
         w.view(text);
@@ -1872,10 +1879,16 @@ void ScreenCalibAssistant::show() {
         text = _("Do you have the accelerometer?\nIt is the sensor of the input shaper kit.\nIt is clipped on the nozzle only during its tests.\nWithout it, its tests are not done.");
         break;
     case Stage::cooling:
-        text = (!cold() ? (attachable ? _("The nozzle is cooling: %d\xC2\xB0""C\nWait until it is below 40\xC2\xB0""C.\nThe fan helps it.\nYou attach the accelerometer after that.")
-                                      : _("The nozzle is cooling: %d\xC2\xB0""C\nWait until it is below 40\xC2\xB0""C.\nThe fan helps it.\nThe accelerometer tests start after that."))
-                   : marlin_vars().is_processing.get() ? _("The nozzle is cold: %d\xC2\xB0""C\nThe head is finding its position. Please wait.")
-                                                       : _("The nozzle is cold: %d\xC2\xB0""C\nYou can touch it. Continue."))
+        text = (!cold()                             ? (attachable ? _("The nozzle is cooling: %d\xC2\xB0"
+                                                                                                  "C\nWait until it is below 40\xC2\xB0"
+                                                                                                  "C.\nThe fan helps it.\nYou attach the accelerometer after that.")
+                                                                  : _("The nozzle is cooling: %d\xC2\xB0"
+                                                                                                  "C\nWait until it is below 40\xC2\xB0"
+                                                                                                  "C.\nThe fan helps it.\nThe accelerometer tests start after that."))
+                : marlin_vars().is_processing.get() ? _("The nozzle is cold: %d\xC2\xB0"
+                                                        "C\nThe head is finding its position. Please wait.")
+                                                    : _("The nozzle is cold: %d\xC2\xB0"
+                                                        "C\nYou can touch it. Continue."))
                    .formatted(info_params, int(nozzle()));
         break;
     case Stage::sock_off:
@@ -1892,9 +1905,9 @@ void ScreenCalibAssistant::show() {
             in_place = true;
             break;
         }
-        text = !attachable       ? _("The accelerometer does not answer\nIt is inside the printhead.\nTry again, or skip its tests.")
+        text = !attachable      ? _("The accelerometer does not answer\nIt is inside the printhead.\nTry again, or skip its tests.")
             : flow.check_failed ? _("The accelerometer does not answer\n1. Check that it is clipped on the nozzle.\n2. Check that its cable is plugged in.")
-                                 : _("Attach the accelerometer\n1. Clip it on the nozzle, flat and firm.\n2. Plug its cable into the board.");
+                                : _("Attach the accelerometer\n1. Clip it on the nozzle, flat and firm.\n2. Plug its cable into the board.");
         break;
     case Stage::checking:
         text = _("Checking the accelerometer\nThis takes a few seconds.");
@@ -1915,8 +1928,7 @@ void ScreenCalibAssistant::show() {
             in_place = true;
         }
         break;
-    case Stage::detach:
-    {
+    case Stage::detach: {
         // La buse est encore froide : le bon moment ; rien ne chauffe avant « C'est fait ». Plateau vide demandé en même
         // temps quand la suite imprime (une question de moins)
         const uint32_t rest = flow.cancelled ? 0u : rest_after_accel();

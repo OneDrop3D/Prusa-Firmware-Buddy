@@ -36,6 +36,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <cstdio>
 #include <ctime>
@@ -706,14 +707,13 @@ void on_restored(Test test) {
 }
 
 void belts_changed() {
-    // Pas le phase stepping : il corrige le moteur, pas la courroie
-    for (const Test test : { Test::input_shaper, Test::damping, Test::speed_map, Test::accel_limit, Test::shaper_check, Test::skew }) {
-        on_restored(test);
+    for (uint32_t left = belt_tests | test_bit(Test::skew); left; left &= left - 1) {
+        on_restored(Test(std::countr_zero(left)));
     }
 #if ENABLED(OD3D_SKEW_CORRECTION_XY)
     od3d_store().od3d_skew_xy.set(0.f); // le portique se remet d'équerre avec les courroies (Prusa oublie aussi son contrôle)
 #endif
-    set_offered_signature(0);
+    set_offered_signature(belts_signature);
 }
 
 // ---- Série en cours ----

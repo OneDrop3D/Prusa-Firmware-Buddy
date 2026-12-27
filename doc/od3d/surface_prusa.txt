@@ -1,10 +1,11 @@
-# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 398 fichiers, +6275 -1326 lignes, 1510 blocs.
+# Fichiers de Prusa modifiés par OneDrop3D, comparés à v9.2.1-alpha : 399 fichiers, +6297 -1326 lignes, 1514 blocs.
 # Produit par utils/od3d/surface_prusa.py ecrire ; la CI vérifie la liste, pas les chiffres. Voir doc/od3d/FUSION_PRUSA.md.
 # ajoutées	retirées	blocs	chemin
 16	1	5	CMakeLists.txt
 11	1	1	ProjectOptions.cmake
 239	82	39	README.md
 5	4	3	include/guiconfig/GuiDefaults.hpp
+3	0	1	include/leds/status_leds_handler.hpp
 26	0	8	include/marlin/Configuration_COREONE.h
 10	0	3	include/marlin/Configuration_COREONEL.h
 5	0	2	include/marlin/Configuration_COREONE_adv.h
@@ -138,7 +139,7 @@
 14	4	6	src/feature/xbuddy_extension/xbuddy_extension.cpp
 3	0	1	src/gui/CMakeLists.txt
 1	1	1	src/gui/MItem_filament.cpp
-21	0	9	src/gui/MItem_hardware.cpp
+35	0	11	src/gui/MItem_hardware.cpp
 5	0	2	src/gui/MItem_hardware.hpp
 2	0	2	src/gui/MItem_input_shaper.cpp
 3	3	3	src/gui/MItem_menus.cpp
@@ -331,7 +332,7 @@
 4	0	2	src/leds/ac_controller_leds_handler.cpp
 29	3	7	src/leds/led_manager.cpp
 4	0	2	src/leds/side_strip_handler.cpp
-64	4	7	src/leds/status_leds_handler.cpp
+69	4	8	src/leds/status_leds_handler.cpp
 39	0	5	src/marlin_stubs/CMakeLists.txt
 51	5	22	src/marlin_stubs/M1959.cpp
 21	2	10	src/marlin_stubs/M1977.cpp

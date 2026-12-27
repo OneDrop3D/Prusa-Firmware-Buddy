@@ -18,7 +18,7 @@ public:
     using Step = ThumbReducer::Step; ///< more : rappeler ; done ; no_image : pas de vignette ; unreadable : clé retirée, fichier abîmé
 
     /// read_buffer : octets lus d'un coup sur la clé, pris au tas pendant qu'un fichier est ouvert (4096, sinon 1024).
-    /// cells : thumb::width() cases de la plus large image demandée (grid 832 octets, home 1408)
+    /// cells : thumb::width() cases de la plus large image demandée (grid 1248 octets, home 2112)
     ThumbSource(size_t read_buffer, std::span<thumb::Cell> cells)
         : cells(cells)
         , read_buffer(read_buffer) {}

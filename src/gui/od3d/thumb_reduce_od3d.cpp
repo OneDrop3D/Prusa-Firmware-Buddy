@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 
 namespace od3d {
 
@@ -16,7 +17,7 @@ namespace thumb {
             return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
         }
 
-        /// Couleur moyenne d'une case de n points de la source
+        /// Couleur moyenne d'une case de poids n
         qoi::Pixel average(const Cell &c, uint32_t n) {
             const uint8_t a = (c.a + n / 2) / n;
             if (a == 0) {
@@ -58,35 +59,63 @@ namespace thumb {
     }
 
     bool Rows::next() {
-        std::ranges::fill(cells, Cell {});
-        lines = scale.first(y + 1) - scale.first(y);
-        ++y;
-        for (uint8_t line = 0; line < lines; ++line) {
-            for (uint16_t x = 0; x < source_w;) {
-                qoi::Pixel p;
-                uint16_t n = source_w - x;
-                if (!runs.next(p, n)) {
-                    return false;
-                }
-                const uint16_t end = x + n;
-                if (p.a == 0) {
-                    x = end;
-                    continue;
-                }
-                const auto weighted = [&](uint8_t c) { return p.a == 255 ? c : uint8_t((c * p.a + 127) / 255); };
-                const uint8_t r = weighted(p.r), g = weighted(p.g), b = weighted(p.b);
-                // Les derniers points de la source, moins d'une case, sont laissés
-                for (uint16_t col = scale.of(x); x < end && col < cells.size(); ++col) {
-                    const uint16_t stop = std::min(end, scale.first(col + 1));
-                    const uint16_t count = stop - x;
-                    cells[col].r += r * count;
-                    cells[col].g += g * count;
-                    cells[col].b += b * count;
-                    cells[col].a += p.a * count;
-                    x = stop;
-                }
-                x = end;
+        uint8_t left = scale.den;
+        for (Cell &c : cells) {
+            const uint32_t weight = carried * scale.den;
+            c.r = c.rest.r * weight;
+            c.g = c.rest.g * weight;
+            c.b = c.rest.b * weight;
+            c.a = c.rest.a * weight;
+        }
+        left -= std::exchange(carried, 0);
+        while (left) {
+            const uint8_t part = std::min(scale.num, left);
+            left -= part;
+            carried = scale.num - part;
+            if (!line(part, carried)) {
+                return false;
             }
+        }
+        return true;
+    }
+
+    bool Rows::line(uint8_t weight, bool keep) {
+        const uint32_t end_of_line = uint32_t(source_w) * scale.num;
+        uint32_t x = 0, edge = scale.den; // edge : fin de la case col
+        uint16_t r = 0, g = 0, b = 0, a = 0; // la case col, sur cette ligne
+        for (uint16_t col = 0; x < end_of_line;) {
+            qoi::Pixel p;
+            uint16_t n = (end_of_line - x) / scale.num;
+            if (!runs.next(p, n)) {
+                return false;
+            }
+            const uint32_t end = x + uint32_t(n) * scale.num;
+            const auto weighted = [&](uint8_t c) { return p.a == 255 ? c : uint8_t((c * p.a + 127) / 255); };
+            const uint8_t pr = weighted(p.r), pg = weighted(p.g), pb = weighted(p.b);
+            while (x < end && col < cells.size()) {
+                const uint32_t stop = std::min(end, edge);
+                const uint8_t units = stop - x;
+                r += pr * units;
+                g += pg * units;
+                b += pb * units;
+                a += p.a * units;
+                x = stop;
+                if (x < edge) {
+                    break;
+                }
+                Cell &c = cells[col++];
+                edge += scale.den;
+                c.r += r * weight;
+                c.g += g * weight;
+                c.b += b * weight;
+                c.a += a * weight;
+                if (keep) {
+                    const auto mean = [&](uint16_t sum) { return uint8_t((sum + scale.den / 2) / scale.den); };
+                    c.rest = { mean(r), mean(g), mean(b), mean(a) };
+                }
+                r = g = b = a = 0;
+            }
+            x = end; // les derniers points de la source, moins d'une case, sont laissés
         }
         return true;
     }
@@ -190,17 +219,17 @@ ThumbReducer::Step ThumbReducer::step() {
         return Step::unreadable;
     }
     // Le grain des vignettes de PrusaSlicer 3 triple la taille : au-delà du budget à cette hauteur (un cinquième d'avance, un
-    // objet n'est pas étalé), les points voisins presque pareils prennent leur milieu ; une image sans grain reste exacte
+    // objet n'est pas étalé), les points voisins presque pareils prennent leur milieu ; sous le budget, l'image reste exacte
     const uint16_t w = thumb::width(size);
     const uint32_t h = thumb::height(size), allowed = thumb::budget(size) * (4 * y + h) / (5 * h);
     if (encoder.size() > allowed && spread < thumb::max_spread) {
         spread += thumb::spread_step;
     }
     for (uint16_t x = 0; x < w;) {
-        qoi::Pixel low = thumb::average(cells[x], rows.count(x)), high = low;
+        qoi::Pixel low = thumb::average(cells[x], rows.area()), high = low;
         const uint16_t start = x++;
         for (; x < w; ++x) {
-            const qoi::Pixel p = thumb::average(cells[x], rows.count(x));
+            const qoi::Pixel p = thumb::average(cells[x], rows.area());
             const qoi::Pixel l { std::min(low.r, p.r), std::min(low.g, p.g), std::min(low.b, p.b), low.a };
             const qoi::Pixel u { std::max(high.r, p.r), std::max(high.g, p.g), std::max(high.b, p.b), low.a };
             if (p.a != low.a || u.r - l.r > spread || u.g - l.g > spread || u.b - l.b > spread) {
@@ -239,7 +268,7 @@ bool ThumbPainter::row(uint8_t *out) {
     if (reduced) {
         failed = failed || !reduced->next();
         for (uint16_t x = 0; x < w && !failed; ++x) {
-            put(out, thumb::average(cells[x], reduced->count(x)), 1);
+            put(out, thumb::average(cells[x], reduced->area()), 1);
         }
     }
     while (out < end) {

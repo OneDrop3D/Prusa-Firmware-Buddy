@@ -278,10 +278,10 @@ TEST_CASE("thumb_store : ce qui est gardé se relit, à chaque taille") {
 
 TEST_CASE("thumb_store : plein, le plus ancien part, jamais ce que l'écran attend") {
     fresh();
-    for (uint32_t i = 0; i < max_kept + 30; ++i) {
+    for (uint32_t i = 0; i < max_kept(false) + 30; ++i) {
         REQUIRE(keep_small(1000 + i * 7919, 5000 + i, 300) == Writer::Open::ok);
     }
-    for (uint32_t i = 0; i < max_kept + 30; ++i) {
+    for (uint32_t i = 0; i < max_kept(false) + 30; ++i) {
         CHECK(state(1000 + i * 7919, 5000 + i, ThumbSize::grid) == (i < 30 ? State::absent : State::ready));
     }
     CHECK(keep_small(1, 4000, 300) == Writer::Open::older); // plus ancien que tous : personne ne part

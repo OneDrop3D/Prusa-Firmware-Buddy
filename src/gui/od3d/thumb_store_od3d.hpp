@@ -22,8 +22,11 @@ namespace od3d::thumb_store {
 
 inline constexpr const char *dir = "/system/od3d_vign";
 
-/// Fichiers gardés dans chaque dossier : 4 clés de 24 fichiers, ~1,5 Mo au plus sur les ~4 Mo libres de /system
-inline constexpr int max_kept = 96;
+/// Fichiers gardés dans chaque dossier : p/, 4 clés de 24 fichiers, un bloc de 4 Ko chacun ; g/ (big), les 36 plus récents,
+/// jusqu'à 9 blocs. ~1,7 Mo au plus sur les ~4 Mo libres de /system
+constexpr int max_kept(bool big) {
+    return big ? 36 : 96;
+}
 
 /// Clé d'un G-code (FNV-1a) : son chemin, sa date et ses octets (renvoyé sous le même nom sans heure réseau, il garde sa date)
 constexpr uint32_t key(const char *path, uint32_t time, uint32_t bytes) {
@@ -42,7 +45,7 @@ constexpr uint32_t key(const char *path, uint32_t time, uint32_t bytes) {
 /// Fin de chaque fichier. À la fin, pas au début : réécrire l'en-tête recopierait tout le fichier (LittleFS), et un fichier
 /// coupé (courant, clé retirée) n'en a pas
 struct Footer {
-    std::array<char, 4> magic { 'O', 'D', 'V', '4' };
+    std::array<char, 4> magic { 'O', 'D', 'V', '5' }; ///< 5 : images réduites par surface (27/12) ; les autres sont refaites
     uint32_t key = 0;
     std::array<uint32_t, 2> len {}; ///< octets des images : p/ grille, puis rien ; g/ Impression, puis accueil. p/ sans image : 0
     uint32_t info_size = 0; ///< métadonnées avant l'image (p/), 0 dans g/ ; une autre taille (FileInfo changé) : à refaire

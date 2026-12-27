@@ -3119,7 +3119,7 @@ static void _server_print_loop(void) {
         }
         break;
     case State::Exit:
-        if (idle_running) {
+        if (idle_running && !od3d::music::is_playing()) { // OneDrop3D: the end-of-print music does not belong to the print
             // Do not change state in the middle of a gcode, only in the outer loop
             break;
         }

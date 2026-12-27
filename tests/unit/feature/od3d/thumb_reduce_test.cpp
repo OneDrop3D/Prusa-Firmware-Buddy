@@ -69,27 +69,42 @@ bool same(const qoi::Pixel &a, const qoi::Pixel &b) {
     return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
 }
 
-/// La règle, sans série ni ligne : chaque case, chaque point
+/// La règle, sans série ni ligne : chaque case, chaque point pour la part de sa surface dans la case
 Pixels by_pixel(const Pixels &source, int source_w, thumb::Scale scale, int w, int h) {
+    const int num = scale.num, den = scale.den;
+    const auto part = [&](int point, int cell) { return std::max(0, std::min((point + 1) * num, (cell + 1) * den) - std::max(point * num, cell * den)); };
     Pixels out;
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            uint32_t r = 0, g = 0, b = 0, a = 0, n = 0;
-            for (int j = scale.first(y); j < scale.first(y + 1); ++j) {
-                for (int i = scale.first(x); i < scale.first(x + 1); ++i, ++n) {
+            uint32_t r = 0, g = 0, b = 0, a = 0;
+            for (int j = y * den / num; j * num < (y + 1) * den; ++j) {
+                for (int i = x * den / num; i * num < (x + 1) * den; ++i) {
                     const qoi::Pixel &p = source[j * source_w + i];
-                    r += (p.r * p.a + 127) / 255;
-                    g += (p.g * p.a + 127) / 255;
-                    b += (p.b * p.a + 127) / 255;
-                    a += p.a;
+                    const uint32_t n = part(j, y) * part(i, x);
+                    r += (p.r * p.a + 127) / 255 * n;
+                    g += (p.g * p.a + 127) / 255 * n;
+                    b += (p.b * p.a + 127) / 255 * n;
+                    a += p.a * n;
                 }
             }
+            const uint32_t n = den * den;
             const uint8_t alpha = (a + n / 2) / n;
             const auto channel = [&](uint32_t sum) { return uint8_t(std::min<uint32_t>(255, (sum * 255 + a / 2) / a)); };
             out.push_back(alpha ? qoi::Pixel { channel(r), channel(g), channel(b), alpha } : qoi::Pixel { 0, 0, 0, 0 });
         }
     }
     return out;
+}
+
+/// Le plus grand écart, posées sur du blanc. Une ligne à cheval sur deux rangées est arrondie au passage : un niveau
+int apart(const Pixels &a, const Pixels &b) {
+    REQUIRE(a.size() == b.size());
+    int most = 0;
+    for (size_t i = 0; i < a.size(); ++i) {
+        const auto over = [](uint8_t c, uint8_t alpha) { return 255 - alpha + (c * alpha + 127) / 255; };
+        most = std::max({ most, std::abs(over(a[i].r, a[i].a) - over(b[i].r, b[i].a)), std::abs(over(a[i].g, a[i].a) - over(b[i].g, b[i].a)), std::abs(over(a[i].b, a[i].a) - over(b[i].b, b[i].a)) });
+    }
+    return most;
 }
 
 /// Un disque ombré, aux bords lissés, sur un fond ; grain : ± quelques niveaux au hasard sur chaque point opaque
@@ -144,14 +159,47 @@ TEST_CASE("images gardées : l'encodeur rend chaque point, opaque ou non") {
     }
 }
 
-TEST_CASE("images gardées : réduites série par série, identiques au point près") {
+TEST_CASE("images gardées : réduites série par série, comme point par point") {
     for (const bool transparent : { false, true }) {
         const Pixels pixels = scene(transparent, 0);
         const auto source = encode(pixels, W, H);
         for (const ThumbSize size : { ThumbSize::grid, ThumbSize::printing, ThumbSize::home }) {
             const int w = thumb::width(size), h = thumb::height(size);
             const Pixels got = decode(reduce(source, size), w, h), want = by_pixel(pixels, W, thumb::scale(size), w, h);
-            CHECK(std::equal(got.begin(), got.end(), want.begin(), want.end(), same));
+            CAPTURE(transparent, int(size));
+            if (size == ThumbSize::home) {
+                CHECK(apart(got, want) <= 1);
+            } else {
+                CHECK(std::equal(got.begin(), got.end(), want.begin(), want.end(), same));
+            }
+        }
+    }
+}
+
+TEST_CASE("images gardées : ni lignes, ni image tordue (retour du 27/12 sur l'accueil)") {
+    // Une pente régulière le reste, dans les deux sens : par points entiers, 9/16 avançait par un point puis par deux
+    Pixels slope;
+    for (int y = 0; y < H; ++y) {
+        for (int x = 0; x < W; ++x) {
+            slope.push_back({ uint8_t(x < 60 ? 4 * x : 240), uint8_t(y < 60 ? 4 * y : 240), 0, 255 });
+        }
+    }
+    const int w = thumb::width(ThumbSize::home);
+    const Pixels home = decode(reduce(encode(slope, W, H), ThumbSize::home), w, thumb::height(ThumbSize::home));
+    for (int i = 0; i < 33; ++i) {
+        const double want = 4 * ((i + 0.5) * 16 / 9 - 0.5);
+        CAPTURE(i, want);
+        CHECK(std::abs(home[i].r - want) <= 1);
+        CHECK(std::abs(home[i * w].g - want) <= 1);
+    }
+    // Le grain des vignettes de PrusaSlicer 3 n'est pas étalé en traits aux grandes tailles
+    for (const int grain : { 2, 4 }) {
+        const Pixels pixels = scene(true, grain);
+        const auto source = encode(pixels, W, H);
+        for (const ThumbSize size : { ThumbSize::printing, ThumbSize::home }) {
+            const int sw = thumb::width(size), sh = thumb::height(size);
+            CAPTURE(grain, int(size));
+            CHECK(apart(decode(reduce(source, size), sw, sh), by_pixel(pixels, W, thumb::scale(size), sw, sh)) <= 2); // les arrondis seulement
         }
     }
 }
@@ -193,7 +241,7 @@ TEST_CASE("images gardées : dessinées sur le fond du thème, grisées en haut,
         }
         return out;
     };
-    const auto check = [&](const std::vector<uint8_t> &out, const Pixels &from, int w, int grey) {
+    const auto check = [&](const std::vector<uint8_t> &out, const Pixels &from, int w, int grey, int tolerance = 0) {
         size_t wrong = 0;
         for (size_t i = 0; i < from.size(); ++i) {
             qoi::Pixel p = from[i];
@@ -201,7 +249,8 @@ TEST_CASE("images gardées : dessinées sur le fond du thème, grisées en haut,
                 p.r = p.g = p.b = (p.r * 77 + p.g * 150 + p.b * 29) >> 9;
             }
             const auto mixed = [&](int under, int over) { return (under * (255 - p.a) + over * p.a + 127) / 255; };
-            wrong += out[i * 3] != mixed(back.b, p.b) || out[i * 3 + 1] != mixed(back.g, p.g) || out[i * 3 + 2] != mixed(back.r, p.r);
+            const auto off = [&](int at, int want) { return std::abs(out[i * 3 + at] - want) > tolerance; };
+            wrong += off(0, mixed(back.b, p.b)) || off(1, mixed(back.g, p.g)) || off(2, mixed(back.r, p.r));
         }
         CHECK(wrong == 0);
     };
@@ -211,7 +260,7 @@ TEST_CASE("images gardées : dessinées sur le fond du thème, grisées en haut,
     const auto grey = drawn(grid, 104, 57, 30);
     check(grey, kept, 104, 30);
     CHECK(std::equal(grey.begin(), grey.begin() + 3, plain.begin())); // le fond n'est pas grisé
-    check(drawn(grid, 62, 34, 0), by_pixel(kept, 104, thumb::preview_scale, 62, 34), 62, 0);
+    check(drawn(grid, 62, 34, 0), by_pixel(kept, 104, thumb::preview_scale, 62, 34), 62, 0, 1); // une ligne arrondie au passage
 
     Source other(grid);
     CHECK_FALSE(ThumbPainter(other, back, 0).open(156, 86));
@@ -230,7 +279,7 @@ TEST_CASE("images gardées : dessinées sur le fond du thème, grisées en haut,
     CHECK((row[0] == back.b && row[311] == back.r));
 }
 
-TEST_CASE("images gardées : printing et home tiennent dans 3 blocs, même avec du grain") {
+TEST_CASE("images gardées : printing et home tiennent dans 9 blocs, même avec du grain") {
     constexpr size_t block = 4096, headers = 256;
     for (const bool transparent : { false, true }) {
         for (const int grain : { 0, 2, 4, 8 }) {
@@ -238,7 +287,7 @@ TEST_CASE("images gardées : printing et home tiennent dans 3 blocs, même avec 
             const size_t grid = reduce(source, ThumbSize::grid).size(), printing = reduce(source, ThumbSize::printing).size(), home = reduce(source, ThumbSize::home).size();
             CAPTURE(transparent, grain, source.size(), grid, printing, home);
             CHECK(grid <= block - headers);
-            CHECK(printing + home <= 3 * block - headers);
+            CHECK(printing + home <= 9 * block - headers);
         }
     }
 }

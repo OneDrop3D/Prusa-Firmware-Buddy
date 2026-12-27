@@ -1003,6 +1003,8 @@ void ScreenPrinting::on_stop() {
     case PrintState::stopped:
     case PrintState::printed:
         marlin_client::print_exit();
+        // Sans attendre Marlin : il ne ferme l'impression qu'entre deux G-codes, et « Accueil » semblait mort (retour du 27/12)
+        Screens::Access()->CloseAll();
         return;
     case PrintState::resuming:
         return;

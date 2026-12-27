@@ -175,7 +175,7 @@ Writer::Open Writer::open(uint32_t key, uint32_t file_time, const print_info::Fi
     const KeptPath path = kept_path(key, time, big);
     struct stat st;
     const bool replacing = ::stat(path.data(), &st) == 0;
-    if (!replacing && kept_count[big] >= max_kept) {
+    if (!replacing && kept_count[big] >= max_kept(big)) {
         const bool wanted = std::ranges::find(keep, key) != keep.end();
         if (drop_oldest(big, keep, wanted ? UINT32_MAX : time) == Dropped::newer) {
             return Open::older;

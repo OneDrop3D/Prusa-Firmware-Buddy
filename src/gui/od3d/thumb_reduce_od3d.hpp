@@ -36,8 +36,6 @@ namespace thumb {
     struct Scale {
         uint8_t num, den;
         constexpr uint16_t of(uint16_t source) const { return uint32_t(source) * num / den; }
-        /// Premier point de la source du point réduit i : ceil(i × den / num)
-        constexpr uint16_t first(uint16_t i) const { return (uint32_t(i) * den + num - 1) / num; }
         constexpr bool operator==(const Scale &) const = default;
     };
 
@@ -50,10 +48,11 @@ namespace thumb {
     constexpr uint16_t width(ThumbSize size) { return scale(size).of(source_columns); }
     constexpr uint16_t height(ThumbSize size) { return scale(size).of(source_lines); }
 
-    /// Octets visés : grid et les métadonnées dans un bloc de 4 Ko de la mémoire externe, printing et home ensemble dans trois
+    /// Octets visés : grid et les métadonnées dans un bloc de 4 Ko de la mémoire externe, printing et home ensemble dans neuf :
+    /// assez pour garder le grain d'une vignette tel quel (au-delà, il s'étale en traits, visibles à ces tailles)
     constexpr uint32_t budget(ThumbSize size) {
-        return size == ThumbSize::grid ? 3700 : size == ThumbSize::printing ? 5200
-                                                                            : 6300;
+        return size == ThumbSize::grid ? 3700 : size == ThumbSize::printing ? 15'000
+                                                                            : 20'000;
     }
     inline constexpr uint8_t spread_step = 4, max_spread = 24;
 
@@ -79,9 +78,12 @@ namespace thumb {
     /// Somme des points d'une case, couleurs multipliées par leur opacité : un bord transparent ne tire pas vers le noir
     struct Cell {
         uint16_t r = 0, g = 0, b = 0, a = 0;
+        qoi::Pixel rest { 0, 0, 0, 0 }; ///< moyenne de la ligne à cheval sur la rangée suivante, qui la reprend
     };
 
-    /// Points d'un QOI de source_w, réduits ligne par ligne dans cells (une case par point réduit)
+    /// Points d'un QOI de source_w, réduits ligne par ligne dans cells (une case par point réduit). Moyenne par surface : un
+    /// point à cheval sur deux cases compte dans chacune pour sa part. Compté en unités : un point de la source en fait num de
+    /// côté, une case den. Par points entiers, 9/16 prenait tantôt un point, tantôt deux : des lignes, et une image tordue
     class Rows {
     public:
         Rows(Runs &runs, Scale scale, uint16_t source_w, std::span<Cell> cells)
@@ -93,16 +95,18 @@ namespace thumb {
         /// Remplit cells avec la ligne réduite suivante ; false si la source s'arrête avant
         bool next();
 
-        /// Points de la source dans la case x de la dernière ligne
-        uint16_t count(uint16_t x) const { return (scale.first(x + 1) - scale.first(x)) * lines; }
+        /// Unités d'une case : le poids total de ses points
+        uint16_t area() const { return scale.den * scale.den; }
 
     private:
+        /// Une ligne de la source, ajoutée à cells avec ce poids ; keep : gardée aussi dans Cell::rest
+        bool line(uint8_t weight, bool keep);
+
         Runs &runs;
         std::span<Cell> cells;
         uint16_t source_w;
-        uint16_t y = 0; ///< prochaine ligne réduite
         Scale scale;
-        uint8_t lines = 0; ///< lignes de la source dans la dernière ligne réduite
+        uint8_t carried = 0; ///< poids de Cell::rest dans la rangée suivante
     };
 
     /// Encodeur QOI avec transparence, vers un Sink

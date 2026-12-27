@@ -21,7 +21,8 @@
  *#### Parameters
  *
  * - `S` - 0 : nettoie (défaut ; sans `P`, le plateau doit être vide, le menu le demande) ; garde la place de la buse : 1 premier coin, 2 coin opposé, 3 hauteur du contact, 4 milieu
- *         d'une rangée ; 5 : oublie les rangées ; 6 : libère X et Y ; 7 : mesure où la tête a été posée à la main
+ *         d'une rangée ; 5 : oublie les rangées ; 6 : libère X et Y ; 7 : mesure où la tête a été posée à la main ; 8 : relève
+ *         la place de la buse pour l'assistant
  * - `P` - nettoyage demandé par l'impression elle-même (toutes les N couches)
  */
 void PrusaGcodeSuite::M2031() {

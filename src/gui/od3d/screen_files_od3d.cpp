@@ -969,17 +969,17 @@ namespace {
         const dialog_menu_virtual::Config config {
             .title = _("Build plate"),
             .item_count = int(plate::Id::count) + 1, // + Retour
-            .focused_item = int(plate::current()) + 1,
+            .focused_item = plate::place_in_list(plate::current()) + 1,
             .setup_f = [](int index, dialog_menu_virtual::ItemVariant &variant) {
                 if (index == 0) {
                     variant.emplace<MI_RETURN>();
                 } else {
-                    variant.emplace<dialog_menu_virtual::MenuItem>().SetLabel(plate_name(plate::id_of(uint8_t(index - 1))));
+                    variant.emplace<dialog_menu_virtual::MenuItem>().SetLabel(plate_name(plate::listed[size_t(index - 1)]));
                 }
             },
         };
         if (const auto result = dialog_menu_virtual::execute(config); result && *result > 0 && !marlin_client::is_printing()) { // partie par le réseau sous la liste
-            plate::set_current(plate::id_of(uint8_t(*result - 1)));
+            plate::set_current(plate::listed[size_t(*result - 1)]);
         }
     }
 
@@ -1341,6 +1341,9 @@ void ScreenPreview::fill_alerts() {
             if (info.is_used(t)) {
                 used[n++] = plate::material_of(info.types[t].data());
             }
+        }
+        if (std::any_of(used.begin(), used.begin() + n, [&](plate::Material m) { return plate::tears(pid, m); })) {
+            warn(_("PETG tears smooth PEI: glue stick first"), fix_plate);
         }
         const int16_t asked = bed ? bed : info.bed();
         if (const int16_t target = plate::bed_target(asked, pid, std::span(used.data(), n), plate::temps(), !bed && info.cold_sheet); target != asked) {

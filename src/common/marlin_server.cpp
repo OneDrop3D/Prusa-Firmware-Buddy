@@ -2627,8 +2627,8 @@ static void _server_print_loop(void) {
 #if HAS_LOADCELL()
         if (!server.print_is_serial) {
             // Reset Live-Adjust-Z value before every print
-            probe_offset.z = 0;
-            marlin_vars().z_offset = 0;
+            probe_offset.z = od3d::plate::first_layer_z(); // OneDrop3D (27/12): 0, or the height kept for the sheet on the bed
+            marlin_vars().z_offset = probe_offset.z;
         }
 #endif // HAS_LOADCELL()
 

@@ -34,7 +34,7 @@ namespace {
 
     // ---- Pas ----
 
-    constexpr float step_mm[] = { 0.1f, 1.f, 10.f, 50.f };
+    using move::step_mm;
     uint8_t step_index = 2; ///< 10 mm comme la maquette, gardé d'une ouverture à l'autre (un seul écran à la fois)
     float e_moved = 0; ///< filament poussé (+) ou tiré (-) depuis l'ouverture de l'écran [mm]
 
@@ -231,6 +231,11 @@ namespace {
     }
 
 } // namespace
+
+void move::jog(uint8_t tag, uint8_t step) {
+    step_index = step;
+    actions[tag]();
+}
 
 // ---- Écran ----
 

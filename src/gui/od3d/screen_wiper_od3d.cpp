@@ -6,6 +6,7 @@
 #include "confirm_od3d.hpp"
 #include "menu_od3d.hpp" // enable_or_say
 #include "screen_move_od3d.hpp"
+#include "screen_wiper_guide_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <array>
@@ -32,9 +33,6 @@ namespace {
     static_assert(mounts.size() == size_t(wiper::Mount::count));
 
     constexpr auto value_labels = std::to_array<const char *>({
-        N_("Save corner 1\nWhere the nozzle arrives"),
-        N_("Save corner 2\nThe opposite corner"),
-        N_("Save height\nNozzle just touching the top"),
         N_("Add a row\nNozzle in the middle of it"),
         N_("Last cleaning"),
     });
@@ -81,8 +79,7 @@ namespace {
         return true;
     }
 
-    /// L'action demandée ici, jusqu'à son résultat : un refus se dit (audit du 22/12, n° 11), et « Placer à la main » attend que les
-    /// moteurs soient vraiment coupés (n° 10)
+    /// L'action demandée ici, jusqu'à son résultat : un refus se dit (audit du 22/12, n° 11)
     struct {
         Action action;
         uint8_t runs;
@@ -126,10 +123,6 @@ namespace {
         switch (wiper::last_result()) {
         case R::none:
         case R::done:
-            // « Non » d'office : la tête part dès le « Oui »
-            if (asked.action == Action::release && confirm(N_("Push the head to the wiper\nThe motors are off: push it gently, then take your hand out. The head moves right after your answer."), style::Tone::warning, N_("In place, hand out"), N_("Not now"))) {
-                (void)send(Action::measure);
-            }
             return;
         case R::not_homed:
             if (confirm(N_("The printer does not know where the head and the bed are.\nHome now? They will move."), style::Tone::neutral, N_("Home the axes"), N_("Not now")) && may_start_measure()) {
@@ -147,9 +140,7 @@ namespace {
                                                            : N_("The bed is too low. Raise it a little with Move axes, then try again."));
                 return;
             }
-            warn_box(asked.action == Action::add_row  ? N_("Save both corners first, then put the nozzle between them. Four rows at most.")
-                    : asked.action == Action::measure ? N_("The printer did not find the head. Place it again.")
-                                                      : N_("The action did not finish. Try again."));
+            warn_box(asked.action == Action::add_row ? N_("Set the wiper position first, then put the nozzle in it. Four rows at most.") : N_("The action did not finish. Try again."));
             return;
         }
     }
@@ -177,26 +168,8 @@ namespace {
 
     void print_value(uint8_t which, const std::span<char> &out) {
         const Saved s = wiper::settings();
-        const auto corner = [&](bool known, int16_t x, int16_t y) {
-            if (known) {
-                snprintf(out.data(), out.size(), "X%.1f Y%.1f", double(wiper::mm(x)), double(wiper::mm(y)));
-            } else {
-                ui::copy_tr(out, N_("To do"));
-            }
-        };
         switch (which) {
         case 0:
-            return corner(s.known & Saved::corner_a, s.ax, s.ay);
-        case 1:
-            return corner(s.known & Saved::corner_b, s.bx, s.by);
-        case 2:
-            if (s.known & Saved::height) {
-                snprintf(out.data(), out.size(), "%.2f mm", double(wiper::mm(s.z)));
-            } else {
-                ui::copy_tr(out, N_("To do"));
-            }
-            return;
-        case 3:
             snprintf(out.data(), out.size(), "%u/%u", unsigned(s.rows), unsigned(wiper::max_rows));
             return;
         default:
@@ -283,11 +256,13 @@ void MI_WIPER_MOVE::click(IWindowMenu &) {
     }
 }
 
-MI_WIPER_HAND::MI_WIPER_HAND()
-    : MenuLink(N_("Place by hand\nMotors off, then measured"), &img::move_16x16, expands_t::no) {}
+MI_WIPER_GUIDE::MI_WIPER_GUIDE()
+    : MenuLink(N_("Set the position\nStep by step, by hand or arrows"), &img::wizard_16x16) {}
 
-void MI_WIPER_HAND::click(IWindowMenu &) {
-    (void)send(Action::release); // la suite dans answer(), une fois les moteurs coupés
+void MI_WIPER_GUIDE::click(IWindowMenu &) {
+    if (not_printing()) {
+        open_screen<ScreenWiperGuide>();
+    }
 }
 
 MI_WIPER_VALUE::MI_WIPER_VALUE(uint8_t which)
@@ -301,12 +276,7 @@ void MI_WIPER_VALUE::click(IWindowMenu &) {
     if (which == last_cleaning) {
         return;
     }
-    const Action action = Action(uint8_t(Action::corner_a) + which);
-    if ((action == Action::corner_a || action == Action::corner_b) && wiper::settings().rows
-        && !confirm(N_("Save this corner?\nThe saved rows are forgotten."), style::Tone::danger, N_("Save the corner"), N_("Not now"))) {
-        return;
-    }
-    (void)send(action);
+    (void)send(Action::add_row);
 }
 
 void MI_WIPER_VALUE::Loop() {
@@ -351,7 +321,6 @@ void MI_WIPER_TEST::click(IWindowMenu &) {
 
 ScreenWiper::ScreenWiper()
     : BasicScreenMenu(_("Nozzle wiper")) {
-    ClrMenuTimeoutClose(); // on quitte l'écran des yeux pour pousser la tête à la main
     asked.pending = false; // demandée avant de quitter l'écran : sa suite ne vaut plus
     enable_lines();
 }
@@ -374,11 +343,8 @@ void ScreenWiper::enable_lines() {
                                                                                                          : place_first);
     when_idle(Item<MI_WIPER_MOUNT>(), own, no_own);
     when_idle(Item<MI_WIPER_MOVE>(), own, no_own);
-    when_idle(Item<MI_WIPER_HAND>(), own, no_own);
+    when_idle(Item<MI_WIPER_GUIDE>(), chosen(), type_first);
     when_idle(Item<MI_WIPER_VALUE_N<0>>(), own, no_own);
-    when_idle(Item<MI_WIPER_VALUE_N<1>>(), own, no_own);
-    when_idle(Item<MI_WIPER_VALUE_N<2>>(), bed, no_bed);
-    when_idle(Item<MI_WIPER_VALUE_N<3>>(), own, no_own);
     when_idle(Item<MI_WIPER_ROWS_CLEAR>(), own && s.rows, own ? no_rows : no_own);
     // Ceux-ci valent aussi pour l'impression en cours
     enable_or_say(Item<MI_WIPER_EVERY>(), chosen(), type_first);

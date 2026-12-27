@@ -57,6 +57,13 @@ struct Saved {
 };
 static_assert(sizeof(Saved) == 26);
 
+/// La brosse de Prusa n'est pas tout à fait à sa place : de combien décaler tous ses gestes [0,1 mm] (wiper_guide_od3d.hpp)
+struct BrushShift {
+    int8_t x = 0, y = 0;
+    constexpr bool operator==(const BrushShift &) const = default;
+};
+static_assert(sizeof(BrushShift) == 2);
+
 constexpr int16_t to_saved(float mm) {
     return int16_t(std::clamp(mm * 100.f + (mm < 0 ? -0.5f : 0.5f), -32000.f, 32000.f));
 }

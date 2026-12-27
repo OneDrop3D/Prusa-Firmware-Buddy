@@ -26,11 +26,9 @@
 #include <netdev.h>
 #include <ScreenHandler.hpp>
 #include <screen_menu_experimental_settings.hpp>
-#include <screen_menu_hardware.hpp>
 #include <screen_menu_info.hpp>
 #include <screen_menu_lang_and_time.hpp>
 #include <screen_menu_network.hpp>
-#include <screen_menu_system.hpp>
 #include <sound.hpp>
 #include <translator.hpp>
 #include <option/has_mmu2.h>
@@ -107,21 +105,114 @@ bool MI_SPEED_LIMITS::on_item_selected(const OnItemSelectedArgs &args) {
 }
 #endif
 
+namespace {
+    template <class... Items, class Menu>
+    void lock_all(Menu &menu) {
+        (lock_while_printing(menu.template Item<Items>()), ...);
+    }
+} // namespace
+
 ScreenSetPrinting::ScreenSetPrinting()
     : BasicScreenMenu(_("Print jobs")) { // REGL-22 : pas « Printing », qui est aussi l'impression en cours
-    Item<MI_PRINTER_FUNCTIONS>().SetLabel(_("Printer functions\nStealth mode, sensors, alerts, crashes"));
+    Item<MI_STEALTH_MODE>().SetIconId(&img::speaker_16x16);
+}
+
+ScreenSetHardware::ScreenSetHardware()
+    : BasicScreenMenu(_("Hardware")) {
+    Item<MI_TOOLHEAD_SETTINGS>().SetIconId(&img::nozzle_16x16);
+#if HAS_EXTENDED_PRINTER_TYPE()
+    Item<MI_EXTENDED_PRINTER_TYPE>().SetIconId(&img::enclosure_16x16);
+#endif
+#if HAS_PRINTER_VARIANT()
+    Item<MI_PRINTER_VARIANT>().SetIconId(&img::enclosure_16x16);
+#endif
+#if HAS_15GT_BELTS()
+    Item<MI_BELTS_15GT>().SetIconId(&img::belt_16x16);
+#endif
+#if HAS_EXPANSION_JOINTS_GEN_2()
+    Item<MI_EXPANSION_JOINTS_GEN_2>().SetIconId(&img::heatbed_16x16);
+#endif
+#if HAS_CHAMBER_VENTS()
+    Item<MI_SWITCH_VENT_MECHANISM>().SetIconId(&img::vent_16x16);
+#endif
+#if HAS_MMU2()
+    Item<MI_HW_MMU>().SetIconId(&img::width_16x16);
+#endif
+#if HAS_SWITCHABLE_HOMING_CALIBRATION()
+    Item<MI_AUTO_PRECISE_HOMING_CALIBRATION>().SetIconId(&img::home_shape_16x16);
+#endif
     lock();
 }
 
-void ScreenSetPrinting::lock() {
-#if HAS_OD3D_STYLO()
-    lock_while_printing(Item<MI_PEN_HOLDER>());
+void ScreenSetHardware::lock() {
+    lock_all<MI_TOOLHEAD_SETTINGS
+#if HAS_EXTENDED_PRINTER_TYPE()
+        , MI_EXTENDED_PRINTER_TYPE
 #endif
+#if HAS_PRINTER_VARIANT()
+        , MI_PRINTER_VARIANT
+#endif
+#if HAS_15GT_BELTS()
+        , MI_BELTS_15GT
+#endif
+#if HAS_EXPANSION_JOINTS_GEN_2()
+        , MI_EXPANSION_JOINTS_GEN_2
+#endif
+#if HAS_CHAMBER_VENTS()
+        , MI_SWITCH_VENT_MECHANISM
+#endif
+#if HAS_MMU2()
+        , MI_HW_MMU
+#endif
+#if HAS_SWITCHABLE_HOMING_CALIBRATION()
+        , MI_AUTO_PRECISE_HOMING_CALIBRATION
+#endif
+#if HAS_WASTEBIN_COUNTER()
+        , MI_WASTEBIN
+#endif
+#if HAS_OD3D_STYLO()
+        , MI_PEN_HOLDER
+#endif
+        >(*this);
 }
 
-void ScreenSetPrinting::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+void ScreenSetHardware::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::LOOP) {
-        lock(); // REGL-21 : la ligne se rallume à la fin de l'impression, comme dans ScreenMenuMMUSettings
+        lock();
+    }
+    BasicScreenMenu::windowEvent(sender, event, param);
+}
+
+ScreenSetSafety::ScreenSetSafety()
+    : BasicScreenMenu(_("Safety")) {
+#if HAS_LOADCELL() && !HAS_INDX()
+    Item<MI_STUCK_FILAMENT_DETECTION>().SetIconId(&img::warning_16x16);
+#endif
+#if HAS_EMERGENCY_STOP()
+    Item<MI_EMERGENCY_STOP_ENABLE>().SetIconId(&img::enclosure_16x16);
+#endif
+    Item<MI_FAN_CHECK>().SetIconId(&img::fan_16x16);
+    Item<MI_GCODE_CHECKS>().SetIconId(&img::print_16x16);
+    Item<MI_GCODE_VERIFY>().SetIconId(&img::folder_full_16x16);
+}
+
+ScreenSetSystem::ScreenSetSystem()
+    : BasicScreenMenu(_("System")) {
+    Item<MI_LANG_AND_TIME>().SetIconId(&img::language_16x16);
+    lock();
+}
+
+void ScreenSetSystem::lock() {
+    lock_all<MI_LOAD_SETTINGS, MI_DIAGNOSTICS,
+#if HAS_E2EE_SUPPORT()
+        MI_E2EE,
+#endif
+        MI_OPEN_FACTORY_RESET>(*this);
+}
+
+void ScreenSetSystem::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (event == GUI_event_t::LOOP) {
+        lock();
     }
     BasicScreenMenu::windowEvent(sender, event, param);
 }
@@ -130,6 +221,16 @@ ScreenSetFilament::ScreenSetFilament()
     : BasicScreenMenu(_("Filament")) {
     Item<MI_FILAMENT_CHANGE_PREHEAT_ALL>().SetIconId(&img::temperature_16x16);
     Item<MI_ASK_COLOR_ON_LOAD>().SetIconId(&img::user_filament_16x16);
+    Item<MI_FS_AUTOLOAD>().SetIconId(&img::load_16x16);
+#if HAS_CRASH_DETECTION()
+    Item<MI_GCODE_INTERRUPTS>().SetIconId(&img::spool_16x16);
+#endif
+#if HAS_SWITCHABLE_AUTO_RETRACT()
+    Item<MI_AUTO_RETRACT_ENABLE>().SetIconId(&img::nozzle_16x16);
+#endif
+#if HAS_AUTO_RETRACT()
+    Item<MI_PRE_NOZZLE_CLEANING_RETRACT>().SetIconId(&img::brush_16x16);
+#endif
 }
 
 ScreenSetChamber::ScreenSetChamber()
@@ -233,8 +334,7 @@ namespace {
         sound, ///< mode sonore
         network, ///< interface active et connectée
         language, ///< langue de l'interface
-        version, ///< version du firmware
-        update, ///< une version à installer, sinon ce qu'on y trouve d'abord
+        version, ///< une version à installer, sinon celle du firmware
     };
 
     struct Block {
@@ -245,26 +345,23 @@ namespace {
         State state;
         const char *hint = nullptr; ///< msgid du texte fixe (State::hint)
         bool translated = true; ///< false : le titre tel quel (« MMU »)
-        /// Éteint pendant une impression (revue de UI-32) : des menus de Prusa qu'il n'ouvre pas pendant une impression,
-        /// sans garde (buse, type d'imprimante, courroies, tube du MMU ; réinitialisation d'usine, chargement de réglages)
-        bool print_lock = false;
     };
 
     // Dans l'ordre de la grille, 3 par rangée (utils/od3d/inventaire_reglages.py lit cette table)
     constexpr Block block_defs[] = {
         { &img::wizard_16x16, N_("Tuning"), open_screen<ScreenMenuFeatures>, Tile::motion, State::calibration },
-        { &img::print_16x16, N_("Print jobs"), open_screen<ScreenSetPrinting>, Tile::heat, State::hint, N_("Plate, speed") },
+        { &img::print_16x16, N_("Print jobs"), open_screen<ScreenSetPrinting>, Tile::heat, State::hint, N_("Start, speed") },
         { &img::spool_16x16, N_("Filament"), open_screen<ScreenSetFilament>, Tile::filament, State::hint, N_("Materials") },
 #if HAS_MMU2()
         { &img::finda_16x16, "MMU", open_screen<ScreenMenuMMUSettings>, Tile::filament, State::mmu, nullptr, false },
 #endif
-        { &img::nozzle_16x16, N_("Hardware"), open_screen<ScreenMenuHardware>, Tile::motion, State::hint, N_("Head, nozzle"), true, true },
+        { &img::nozzle_16x16, N_("Hardware"), open_screen<ScreenSetHardware>, Tile::motion, State::hint, N_("Head, plate") },
+        { &img::padlock_16x16, N_("Safety"), open_screen<ScreenSetSafety>, Tile::heat, State::hint, N_("Crashes, door") },
         { &img::enclosure_16x16, N_("Chamber"), open_screen<ScreenSetChamber>, Tile::heat, State::hint, N_("Air, lights") },
         { &img::display_16x16, N_("Display"), open_screen<ScreenSetDisplay>, Tile::neutral, State::theme }, // son icône : la maison est l'accueil
         { &img::music_16x16, N_("Sound"), open_screen<ScreenSetSound>, Tile::neutral, State::sound },
         { &img::lan_16x16, N_("Network"), open_screen<ScreenMenuNetwork>, Tile::network, State::network },
-        { &img::language_16x16, N_("Language"), open_screen<ScreenMenuLangAndTime>, Tile::network, State::language },
-        { &img::settings_16x16, N_("System"), open_screen<ScreenMenuSystem>, Tile::neutral, State::update, nullptr, true, true },
+        { &img::settings_16x16, N_("System"), open_screen<ScreenSetSystem>, Tile::neutral, State::language },
         { &img::info_16x16, N_("Info"), open_screen<ScreenMenuInfo>, Tile::neutral, State::version },
     };
     static_assert(std::size(block_defs) <= SettingsModel::max_blocks, "12 blocs au plus : la grille ne défile pas");
@@ -332,17 +429,13 @@ namespace {
             label = language_name();
             break;
         case State::version:
-            own_version(buffer);
-            return style::Tone::neutral;
-        case State::update: {
             if (to_install(update::status().state)) {
                 ui::copy_tr(buffer, N_("To install"));
                 text::ellipsize(buffer, state_w);
                 return style::Tone::warning;
             }
-            label = _("Updates");
-            break;
-        }
+            own_version(buffer);
+            return style::Tone::neutral;
         }
         label.copyToRAM(buffer.data(), buffer.size());
         text::ellipsize(buffer, state_w);
@@ -374,24 +467,12 @@ ScreenSettings::ScreenSettings()
         shown.tone = fill_state(b, states[i]);
         shown.state = ui::raw(states[i].data());
     }
-    lock();
     zones[0].SetFocus();
-}
-
-void ScreenSettings::lock() {
-    const bool printing = marlin_client::is_printing();
-    for (size_t i = 0; i < block_count(); ++i) {
-        if (block_defs[i].print_lock && model.blocks[i].enabled == printing) {
-            model.blocks[i].enabled = !printing;
-            model.blocks[i].state = printing ? ui::tr(N_("Later")) : ui::raw(states[i].data()); // dit sans qu'on le touche
-            zones[i].enable(!printing, printing); // marque sa place ; éteint, il passe le focus
-        }
-    }
 }
 
 void ScreenSettings::refresh_states() {
     for (size_t i = 0; i < block_count(); ++i) {
-        if (block_defs[i].state != State::network && block_defs[i].state != State::update) {
+        if (block_defs[i].state != State::network && block_defs[i].state != State::version) {
             continue;
         }
         std::array<char, 24> now {};
@@ -415,17 +496,12 @@ void ScreenSettings::windowEvent(window_t *sender, GUI_event_t event, void *para
         return;
     }
     if (event == GUI_event_t::LOOP) {
-        lock();
         refresh_states();
     }
     // Un bloc touché ou cliqué : sa liste
     if (event == GUI_event_t::CHILD_CLICK) {
         if (const size_t tag = reinterpret_cast<uintptr_t>(param); tag < block_count()) {
-            if (block_defs[tag].print_lock && marlin_client::is_printing()) {
-                ui::say_print_lock(); // l'impression vient de partir : le bloc s'éteint au prochain tour
-            } else {
-                block_defs[tag].open();
-            }
+            block_defs[tag].open();
             return;
         }
     }

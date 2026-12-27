@@ -28,6 +28,8 @@ inline constexpr uint16_t priority_by_hand = journal::hash("OD3D Priority By Han
 inline constexpr uint16_t transition = journal::hash("OD3D Transition"); ///< retiré (T135) : DeprecatedStore
 inline constexpr uint16_t speed_limits = journal::hash("OD3D Speed Limits"); ///< T228
 inline constexpr uint16_t wiper = journal::hash("OD3D Nozzle Wiper"); ///< T226
+inline constexpr uint16_t plate_z = journal::hash("OD3D Plate Z"); ///< 27/12
+inline constexpr uint16_t brush_shift = journal::hash("OD3D Brush Shift"); ///< 27/12
 inline constexpr uint16_t purge_bin = journal::hash("OD3D Purge Bin"); ///< 27/12
 inline constexpr uint16_t ptfe_before = journal::hash("OD3D PTFE Before"); ///< audit du 22/12
 // Mode stylo (doc/od3d/STYLO.md)

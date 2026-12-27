@@ -3,6 +3,7 @@
 #pragma once
 
 #include "menu_items_od3d.hpp"
+#include "menu_od3d.hpp" // MI_NOTE
 
 #include <basic_screen_menu.hpp>
 #include <feature/od3d/plate_od3d.hpp>
@@ -53,7 +54,15 @@ public:
     MI_PLATE_PETG();
 };
 
-class ScreenPlate final : public BasicScreenMenu<MI_PLATE, MI_PLATE_PLA, MI_PLATE_PETG> {
+/// Hauteur de la première couche sur le plateau posé
+class MI_PLATE_Z final : public WiSpin {
+public:
+    MI_PLATE_Z();
+    void OnClick() override;
+};
+
+class ScreenPlate final : public BasicScreenMenu<MI_PLATE, MI_PLATE_Z, MI_PLATE_PLA, MI_PLATE_PETG,
+                              MI_NOTE<N_("Smooth, satin or textured: same temperatures.\nOnly the 1st layer height follows the grain.")>> {
 public:
     ScreenPlate();
 

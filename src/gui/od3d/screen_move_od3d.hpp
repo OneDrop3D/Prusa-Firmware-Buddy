@@ -14,6 +14,12 @@
 
 namespace od3d {
 
+namespace move {
+    inline constexpr float step_mm[] = { 0.1f, 1.f, 10.f, 50.f };
+    /// Un appui sur la touche tag (MoveModel, avant tag_step0) avec le pas step, pour un autre écran : mêmes gardes, mêmes vitesses
+    void jog(uint8_t tag, uint8_t step);
+} // namespace move
+
 /// Dessiné par sa page (page_move_od3d.hpp, T106) : une cible (ui::Zone) par touche, par pas et pour « Couper
 /// moteurs » ; le plan du plateau n'est pas une cible (pas la molette, que la croix remplace) : l'écran lit son toucher
 class ScreenMove final : public ui::PageScreen {

@@ -114,6 +114,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
 #endif
     /// OneDrop3D (T226) : essuyeur de buse : sorte, place relevée, couches entre deux nettoyages
     StoreItem<od3d::wiper::Saved, od3d::wiper::Saved {}, ItemFlag::features, names::wiper> od3d_wiper;
+    /// OneDrop3D (27/12) : décalage de la brosse de Prusa, relevé par l'assistant
+    StoreItem<od3d::wiper::BrushShift, od3d::wiper::BrushShift {}, ItemFlag::features, names::brush_shift> od3d_brush_shift;
     /// OneDrop3D (27/12) : bac de purge devant le plateau : posé, place en X, recul du filament
     StoreItem<od3d::purge_bin::Saved, od3d::purge_bin::Saved {}, ItemFlag::features, names::purge_bin> od3d_purge_bin;
     /// OneDrop3D (F30) : reprise sans cicatrice (coupée par défaut) ; petite purge dans le remplissage et rétraction,
@@ -137,6 +139,7 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// (od3d::plate::Temps, pour PLA et PETG)
     StoreItem<uint8_t, 0, ItemFlag::user_presets, names::plate> od3d_plate;
     StoreItem<od3d::plate::Temps, od3d::plate::Temps {}, ItemFlag::user_presets, names::plate_temps> od3d_plate_temps;
+    StoreItem<od3d::plate::Heights, od3d::plate::Heights {}, ItemFlag::user_presets, names::plate_z> od3d_plate_z;
 #if HAS_LOADCELL() && HAS_MMU2() // IF-24 : collision_od3d.cpp ; jamais sur l'INDX (IC-10)
     /// OneDrop3D (F38) : sécurité collision par la cellule de charge (coupée par défaut) ; sensibilité (0 faible,
     /// 1 normale, 2 élevée) ; action (0 mettre en pause, 1 prévenir seulement)

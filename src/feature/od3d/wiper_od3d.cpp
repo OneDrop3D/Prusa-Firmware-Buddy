@@ -58,6 +58,7 @@ namespace {
     std::atomic<Result> cleaning = Result::none;
     std::atomic<uint8_t> changes = 0;
     std::atomic<uint8_t> runs = 0;
+    Place located; ///< écrite avant runs, lue après
 
     void finish(Result r) {
         result = r;
@@ -318,6 +319,9 @@ void set_settings(const Saved &s) {
 }
 
 void brush_changed() {
+    if (!nozzle_cleaner_lite::is_available()) {
+        set_brush_shift({}); // la prochaine sera peut-être mieux posée
+    }
     const Saved s = settings();
     set_settings(s.kind == Kind::none && nozzle_cleaner_lite::is_available() ? with_preset(s, Kind::prusa) : s);
 }
@@ -336,6 +340,20 @@ uint8_t revision() {
 
 uint8_t run_count() {
     return runs;
+}
+
+Place place() {
+    return located;
+}
+
+BrushShift brush_shift() {
+    return od3d_store().od3d_brush_shift.get();
+}
+
+void set_brush_shift(BrushShift shift) {
+    if (shift != brush_shift()) {
+        od3d_store().od3d_brush_shift.set(shift);
+    }
 }
 
 void on_print_start(bool from_start) {
@@ -392,6 +410,15 @@ void run(Action action, bool periodic) {
         return finish(Result::done);
     case Action::measure:
         return finish(measure());
+    case Action::locate: {
+        if (axes_need_homing()) {
+            return finish(Result::not_homed);
+        }
+        planner.synchronize();
+        const auto p = current_machine_position();
+        located = { p.x, p.y, p.z };
+        return finish(planner.draining() ? Result::failed : Result::done);
+    }
     default:
         return finish(save_point(action));
     }

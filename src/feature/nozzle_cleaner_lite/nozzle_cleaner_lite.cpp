@@ -24,6 +24,7 @@
 #if HAS_EMERGENCY_STOP()
     #include <feature/emergency_stop/emergency_stop.hpp> // OneDrop3D
 #endif
+#include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (27/12)
 #include <feature/print_status_message/print_status_message_guard.hpp>
 #include <logging/log.hpp>
 #include <raii/scope_guard.hpp>
@@ -131,9 +132,15 @@ namespace {
     constexpr uint8_t rub_cycles_slow = 2;
     constexpr float rub_acceleration = 5000.0f;
 
+    /// OneDrop3D: the brush as measured by the user, every XY move goes through here
+    MachinePosXYZE on_brush(float x, float y) {
+        const auto shift = od3d::wiper::brush_shift();
+        return current_machine_position().with_xy(x + shift.x / 10.f, std::max<float>(y + shift.y / 10.f, Y_MIN_POS));
+    }
+
     // Move in raw machine coordinates (line_to_machine_pos), bypassing MBL.
     void move_to_machine_pos_xy(float x, float y, feedRate_t fr_mm_s) {
-        line_to_machine_pos(current_machine_position().with_xy(x, y), fr_mm_s);
+        line_to_machine_pos(on_brush(x, y), fr_mm_s);
         planner.synchronize();
     }
 
@@ -167,8 +174,8 @@ namespace {
     // Queue a move given in pad coordinates.
     void line_to_pad(float along, float across, feedRate_t fr_mm_s) {
         const auto target = pad_length_runs_along_x
-            ? current_machine_position().with_xy(along, across)
-            : current_machine_position().with_xy(across, along);
+            ? on_brush(along, across)
+            : on_brush(across, along);
         line_to_machine_pos(target, fr_mm_s);
     }
 
@@ -194,7 +201,8 @@ bool is_available() {
 }
 
 xy_pos_t touchpoint() { // OneDrop3D (T226)
-    return touchpoint_xy;
+    const auto shift = od3d::wiper::brush_shift();
+    return { { { touchpoint_xy.x + shift.x / 10.f, touchpoint_xy.y + shift.y / 10.f } } };
 }
 
 bool clean(CleanArgs args) {

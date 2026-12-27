@@ -12411,10 +12411,6 @@ msgid "Writing to the printer memory failed. The previous image is kept."
 msgstr "Zápis do paměti tiskárny selhal. Předchozí obrázek zůstává."
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid "Prusa (original)"
-msgstr "Prusa (původní)"
-
-#: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Bambu smooth PEI"
 msgstr "Bambu hladká"
 
@@ -13545,9 +13541,6 @@ msgstr "Roztaž."
 msgid "Calib."
 msgstr "Kalib."
 
-msgid "Unlock the printer"
-msgstr "Zrušit omezení"
-
 msgid "A bit unlocked"
 msgstr "Trochu rychleji"
 
@@ -14143,38 +14136,6 @@ msgid ""
 msgstr ""
 "Pohyb os\n"
 "Trysku ke stírači"
-
-#: src/gui/od3d/screen_wiper_od3d.cpp
-msgid ""
-"Place by hand\n"
-"Motors off, then measured"
-msgstr ""
-"Umístit ručně\n"
-"Motory vypnuté, pak měření"
-
-#: src/gui/od3d/screen_wiper_od3d.cpp
-msgid ""
-"Save corner 1\n"
-"Where the nozzle arrives"
-msgstr ""
-"Uložit roh 1\n"
-"Odkud tryska přijíždí"
-
-#: src/gui/od3d/screen_wiper_od3d.cpp
-msgid ""
-"Save corner 2\n"
-"The opposite corner"
-msgstr ""
-"Uložit roh 2\n"
-"Protější roh"
-
-#: src/gui/od3d/screen_wiper_od3d.cpp
-msgid ""
-"Save height\n"
-"Nozzle just touching the top"
-msgstr ""
-"Uložit výšku\n"
-"Tryska na horní ploše"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""
@@ -18168,3 +18129,268 @@ msgstr "Tiskárna se restartuje"
 #, c-format
 msgid "New belts. Tests: %d, about %d min"
 msgstr "Nové řemeny. Testy: %d, asi %d min"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "PETG tears smooth PEI: glue stick first"
+msgstr "PETG strhává hladké PEI: nejdřív lepidlo"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa satin (original)"
+msgstr "Prusa saténový (původní)"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa smooth PEI"
+msgstr "Prusa hladké PEI"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa textured"
+msgstr "Prusa texturovaný"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"1st layer height\n"
+"Minus: closer, for a coarse grain"
+msgstr ""
+"Výška 1. vrstvy\n"
+"Mínus: blíž, pro hrubý povrch"
+
+#: src/gui/od3d/screen_plate_od3d.hpp
+msgid ""
+"Smooth, satin or textured: same temperatures.\n"
+"Only the 1st layer height follows the grain."
+msgstr ""
+"Hladký, saténový, texturovaný: stejné teploty.\n"
+"Podle povrchu se mění jen výška 1. vrstvy."
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Purge bin\n"
+"In front of the bed"
+msgstr ""
+"Zásobník odpadu\n"
+"Před podložkou"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Bin in place\n"
+"Purges fall into it"
+msgstr ""
+"Zásobník na místě\n"
+"Odpad padá do něj"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Where it falls (X)\n"
+"Left of the brush"
+msgstr ""
+"Kam padá (X)\n"
+"Vlevo od kartáčku"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Filament pulled back\n"
+"Until the print begins"
+msgstr ""
+"Zatažení filamentu\n"
+"Do začátku tisku"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Show the place\n"
+"The head goes above the bin"
+msgstr ""
+"Ukázat místo\n"
+"Hlava jede nad zásobník"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid "Purge bin"
+msgstr "Zásobník odpadu"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Turn the bin\n"
+"on first"
+msgstr ""
+"Nejdřív zapněte\n"
+"zásobník"
+
+#: src/gui/od3d/screen_purge_bin_od3d.hpp
+msgid ""
+"At the start, the purge falls into the bin,\n"
+"not on the sheet. At the end too."
+msgstr ""
+"Na začátku odpad padá do zásobníku,\n"
+"ne na plát. Na konci také."
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Safety"
+msgstr "Bezpečnost"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Start, speed"
+msgstr "Start, tempo"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Head, plate"
+msgstr "Hlava, plát"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Crashes, door"
+msgstr "Nárazy"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Speed and noise"
+msgstr "Rychlost a hluk"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Accessories"
+msgstr "Příslušenství"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Bring the tip above the front left corner."
+msgstr "Přesuňte špičku nad levý přední roh."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Bring the tip above the front right corner."
+msgstr "Přesuňte špičku nad pravý přední roh."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Bring the tip above the back right corner."
+msgstr "Přesuňte špičku nad pravý zadní roh."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Bring the tip above the back left corner."
+msgstr "Přesuňte špičku nad levý zadní roh."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"These 4 points do not make a rectangle. Start again from the first corner."
+msgstr "Tyto 4 body netvoří obdélník. Začněte znovu od prvního rohu."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"The Prusa brush is not at its place. Refit it, or start again from the first"
+" corner."
+msgstr ""
+"Kartáček Prusa není na svém místě. Nasaďte ho znovu, nebo začněte od prvního"
+" rohu."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Too low: the head would touch the bed. Save the top again."
+msgstr "Příliš nízko: hlava by narazila do podložky. Uložte znovu vršek."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "The tip is above the top: raise the bed a little."
+msgstr "Špička je nad vrškem: podložku trochu zvedněte."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Too deep: 2 mm at most."
+msgstr "Příliš hluboko: nejvýše 2 mm."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "The printer lost its home position. Start again."
+msgstr "Tiskárna ztratila výchozí polohu. Začněte znovu."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+#, c-format
+msgid "Corner %d of 4"
+msgstr "Roh %d ze 4"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Where is the wiper?"
+msgstr "Kde je stírátko?"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Top of the wiper"
+msgstr "Vršek"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Wiping depth"
+msgstr "Hloubka"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Position saved"
+msgstr "Místo uloženo"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "The printer finds where you put the head. Keep your hands away."
+msgstr "Tiskárna zjišťuje, kam jste dali hlavu. Nedávejte ruce dovnitř."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Cleaning. Check that the tip stays on the wiper."
+msgstr "Čištění. Sledujte, zda špička zůstává na stírátku."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "The head moves. Keep your hands away."
+msgstr "Hlava se pohybuje. Nedávejte ruce dovnitř."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"Show the printer the 4 corners of the brush: it then wipes in the middle. It measures the height itself.\n"
+"Remove any print. The printer homes, then the head comes to the front."
+msgstr ""
+"Ukažte tiskárně 4 rohy kartáčku: bude čistit uprostřed. Výšku si změří sama.\n"
+"Sundejte výtisk. Tiskárna najde výchozí polohu a hlava přijede dopředu."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"Show the printer the 4 corners of the wiper, then its height.\n"
+"Remove any print. The printer homes, then the head comes to the front."
+msgstr ""
+"Ukažte tiskárně 4 rohy stírátka, potom jeho výšku.\n"
+"Sundejte výtisk. Tiskárna najde výchozí polohu a hlava přijede dopředu."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Raise the bed until the tip just touches the top."
+msgstr "Zvedejte podložku, až se špička právě dotkne vršku."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Save the top"
+msgstr "Uložit vršek"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Raise it a little more: the tip will wipe this deep."
+msgstr "Ještě trochu zvedněte: špička bude čistit v této hloubce."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Save the depth"
+msgstr "Uložit hloubku"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"The printer now knows where the wiper is.\n"
+"Try it, and stay near the power switch the first time."
+msgstr ""
+"Tiskárna teď ví, kde je stírátko.\n"
+"Vyzkoušejte to a poprvé zůstaňte u vypínače."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Clean now"
+msgstr "Vyzkoušet"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"The motors are off. Push the head gently to the marked corner, then take "
+"your hand out."
+msgstr ""
+"Motory jsou vypnuté. Jemně posuňte hlavu k označenému rohu a dejte ruku "
+"pryč."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Move it by hand"
+msgstr "Rukou"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Set the wiper position first, then put the nozzle in it. Four rows at most."
+msgstr ""
+"Nejdřív nastavte místo stírátka, pak do něj dejte trysku. Nejvýše čtyři "
+"řady."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Set the position\n"
+"Step by step, by hand or arrows"
+msgstr ""
+"Nastavit místo\n"
+"Krok za krokem, rukou nebo šipkami"

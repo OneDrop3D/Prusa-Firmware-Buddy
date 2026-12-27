@@ -6,10 +6,13 @@
 /// température du lit demandée par le G-code (M140/M190, préchauffe de l'aperçu) devient celle du plateau pour la matière
 /// du fichier, jamais plus haute que celle du fichier ; un fichier tranché pour la plaque « Cold » de PrusaSlicer 3 (PLA à
 /// 30 °C) prend celle du plateau, même plus haute (20/12). Une température mise à la main n'est jamais touchée.
+/// Lisse, satiné ou granuleux (27/12) : Prusa donne les mêmes réglages aux trois. Une seule chose suit le grain : la buse palpe
+/// le haut des grains, la première couche peut donc demander d'aller un peu plus bas (Bambu : 0,02 mm sur son PEI texturé).
 /// Pur (testé dans tests/unit/feature/od3d) ; le réglage et la lecture du fichier sont dans plate_od3d.cpp.
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -19,11 +22,13 @@ namespace od3d::plate {
 
 /// Réglage « Plateau » (od3d_store « OD3D Plate ») : ne jamais renuméroter, ajouter avant count
 enum class Id : uint8_t {
-    prusa, ///< d'origine (par défaut) : rien ne change
+    prusa, ///< satiné, d'origine (par défaut) : rien ne change
     bambu_smooth, ///< Bambu PEI lisse : comme le PEI de Prusa, l'imprimante le note seulement
     bambu_textured, ///< Bambu PEI texturé : idem
     cryogrip_glacier, ///< CryoGrip Pro Glacier (lisse, froid) : BIQU, PLA 45–55 °C, PETG 60–75 °C
     cryogrip_frostbite, ///< CryoGrip Pro Frostbite (gros grain, froid) : BIQU, PLA ~30–50 °C, PETG ~50–70 °C
+    prusa_smooth, ///< PEI lisse
+    prusa_textured, ///< poudré, gros grain
     count,
 };
 
@@ -44,6 +49,32 @@ struct Temps {
     constexpr bool operator==(const Temps &) const = default;
 };
 static_assert(sizeof(Temps) == 4, "IMP-405 : taille enregistrée, relue au démarrage (une autre taille : std::terminate)");
+
+/// Dans l'ordre des listes
+inline constexpr std::array<Id, size_t(Id::count)> listed { Id::prusa, Id::prusa_smooth, Id::prusa_textured, Id::bambu_smooth, Id::bambu_textured, Id::cryogrip_glacier, Id::cryogrip_frostbite };
+
+constexpr int place_in_list(Id id) {
+    return int(std::find(listed.begin(), listed.end(), id) - listed.begin());
+}
+
+/// Hauteur de la première couche sur chaque plateau, le « Live Z » avec lequel l'impression commence [0,01 mm] (od3d_store « OD3D
+/// Plate Z »), par Id ; négatif : plus près
+struct Heights {
+    std::array<int8_t, 12> z { 0, 0, -2 }; ///< Bambu texturé : la valeur de Bambu
+
+    constexpr bool operator==(const Heights &) const = default;
+};
+static_assert(sizeof(Heights) == 12 && size_t(Id::count) <= 12 && size_t(Id::bambu_textured) == 2);
+inline constexpr int8_t height_max = 10; ///< 0,1 mm : au-delà, c'est la buse ou la plaque qui est sale
+
+constexpr float first_layer_z(Id id, const Heights &h) {
+    return std::clamp(h.z[size_t(id)], int8_t(-height_max), height_max) / 100.f;
+}
+
+/// Le PETG se soude au PEI lisse et l'arrache : de la colle en bâton d'abord
+constexpr bool tears(Id id, Material m) {
+    return m == Material::petg && (id == Id::prusa_smooth || id == Id::bambu_smooth);
+}
 
 /// Bornes du réglage : au-dessus de 80 °C, ce n'est plus un plateau froid
 inline constexpr uint8_t temp_min = 20;
@@ -123,6 +154,8 @@ Id current();
 void set_current(Id id); ///< oublie aussi le maillage gardé (F44) : il a été palpé sur l'autre plateau
 Temps temps();
 void set_temps(const Temps &t);
+float first_layer_z(); ///< du plateau posé [mm]
+void set_first_layer_z(float mm);
 
 /// Consigne du lit d'un G-code de l'impression (M140/M190, préchauffe de l'aperçu) : celle du plateau froid pour les
 /// matières du fichier (GCodeInfo), sinon celle du fichier. À n'appeler que pour une impression.

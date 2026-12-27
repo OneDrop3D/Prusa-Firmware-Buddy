@@ -1,7 +1,7 @@
 /// @file
 /// OneDrop3D (T226) : Réglages › Impression › « Essuyeur de buse » (feature/od3d/wiper_od3d.hpp). Sorte (chacune a ses
-/// gestes de départ), nettoyage toutes les N couches, place relevée : la tête s'amène avec « Déplacer les axes » ou à la
-/// main, moteurs coupés, puis chaque ligne garde la place de la buse. Menu de Prusa dessiné en style G (menu_od3d).
+/// gestes de départ), nettoyage toutes les N couches, place relevée pas à pas par son assistant. Menu de Prusa dessiné en style G
+/// (menu_od3d).
 #pragma once
 
 #include <basic_screen_menu.hpp>
@@ -53,14 +53,14 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// Moteurs X et Y coupés, la tête poussée à la main, puis sa place mesurée
-class MI_WIPER_HAND final : public MenuLink {
+/// La place de l'essuyeur, pas à pas (screen_wiper_guide_od3d.hpp)
+class MI_WIPER_GUIDE final : public MenuLink {
 public:
-    MI_WIPER_HAND();
+    MI_WIPER_GUIDE();
     void click(IWindowMenu &) override;
 };
 
-/// Une ligne dont la valeur suit les réglages (0, 1 : coins ; 2 : hauteur ; 3 : rangées ; 4 : dernier résultat)
+/// Une ligne dont la valeur suit les réglages (0 : rangées ; 1 : dernier résultat)
 class MI_WIPER_VALUE : public WI_LAMBDA_LABEL_t {
 public:
     explicit MI_WIPER_VALUE(uint8_t which);
@@ -105,9 +105,9 @@ public:
     void click(IWindowMenu &) override;
 };
 
-class ScreenWiper final : public BasicScreenMenu<MI_WIPER_KIND, MI_WIPER_EVERY, MI_WIPER_TEST, MI_WIPER_VALUE_N<4>,
-                              MI_SECTION<N_("Wiper position")>, MI_WIPER_MOUNT, MI_WIPER_MOVE, MI_WIPER_HAND, MI_WIPER_VALUE_N<0>, MI_WIPER_VALUE_N<1>, MI_WIPER_VALUE_N<2>, MI_WIPER_VALUE_N<3>, MI_WIPER_ROWS_CLEAR,
-                              MI_SECTION<N_("Wiping")>, MI_WIPER_DEPTH, MI_WIPER_PASSES> {
+class ScreenWiper final : public BasicScreenMenu<MI_WIPER_KIND, MI_WIPER_EVERY, MI_WIPER_TEST, MI_WIPER_VALUE_N<1>,
+                              MI_SECTION<N_("Wiper position")>, MI_WIPER_MOUNT, MI_WIPER_GUIDE,
+                              MI_SECTION<N_("Wiping")>, MI_WIPER_DEPTH, MI_WIPER_PASSES, MI_WIPER_MOVE, MI_WIPER_VALUE_N<0>, MI_WIPER_ROWS_CLEAR> {
 public:
     ScreenWiper();
 

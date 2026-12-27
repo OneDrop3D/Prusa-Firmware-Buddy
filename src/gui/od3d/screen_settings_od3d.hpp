@@ -5,8 +5,10 @@
 ///   une icône, un titre d'un ou deux mots, une petite valeur d'état (thème, réseau, calibrations à faire…). Il est
 ///   dessiné par le moteur par bandes (page_settings_od3d.hpp, T102) : la page arrive d'un seul flux.
 /// - Un bloc ouvre une liste G : les éléments de Prusa (MI_*) et les nôtres, avec leur logique, rangés par sujet.
-///   Quand un menu de Prusa forme déjà un sujet (Matériel, Réseau, Langue, Système, Infos), le bloc l'ouvre tel quel :
-///   il suit Prusa à chaque version.
+///   Quand un menu de Prusa forme déjà un sujet (Réseau, Infos), le bloc l'ouvre tel quel : il suit Prusa à chaque version.
+/// - Une question par bloc (27/12, « pas très simple de comprendre la différence ») : Matériel, qu'est-ce qui est monté ?
+///   Impression, que fait-elle en imprimant ? Sécurité, qu'est-ce qui l'arrête ? Système, l'appareil lui-même ; Infos, sa
+///   version et ses mises à jour.
 /// - Rien n'est retiré : utils/od3d/inventaire_reglages.txt liste tout ce que l'onglet atteint, vérifié en CI.
 /// L'arbre complet et la règle pour ranger un nouveau réglage : doc/od3d/REGLAGES.md.
 #pragma once
@@ -25,21 +27,42 @@
 #if HAS_NOZZLE_CLEANER_LITE()
     #include "screen_wiper_od3d.hpp"
 #endif
+#include <feature/od3d/purge_bin_od3d.hpp> // OD3D_PURGE_BIN
+#if OD3D_PURGE_BIN()
+    #include "screen_purge_bin_od3d.hpp"
+#endif
 #include "widgets_od3d.hpp"
 #include "screen_plate_od3d.hpp"
 
 #include <array>
 #include <utility>
 #include <basic_screen_menu.hpp>
+#include <MItem_crash.hpp>
 #include <MItem_filament.hpp>
+#include <MItem_hardware.hpp>
 #include <MItem_menus.hpp>
 #include <MItem_mmu.hpp>
 #include <MItem_tools.hpp>
 #include <sound_enum.hpp>
+#include <gui/menu_item/specific/menu_items_auto_retract.hpp>
 #include <gui/menu_item/specific/menu_items_xbuddy_extension.hpp>
+#include <common/extended_printer_type.hpp>
+#include <common/printer_variant/printer_variant.hpp>
 #include <screen/openprinttag/screen_opt_settings.hpp>
 #include <screen_menu_footer_settings.hpp>
+#include <option/has_15gt_belts.h>
 #include <option/has_anfc.h>
+#include <option/has_auto_retract.h>
+#include <option/has_chamber_vents.h>
+#include <option/has_crash_detection.h>
+#include <option/has_e2ee_support.h>
+#include <option/has_emergency_stop.h>
+#include <option/has_expansion_joints_gen_2.h>
+#include <option/has_indx.h>
+#include <option/has_internal_storage_flash.h>
+#include <option/has_switchable_auto_retract.h>
+#include <option/has_switchable_homing_calibration.h>
+#include <option/has_wastebin_counter.h>
 #include <option/has_leds.h>
 #include <option/has_light_dimming.h>
 #include <option/has_loadcell.h>
@@ -98,48 +121,134 @@ protected:
 };
 #endif
 
-/// Impression : au départ (le plateau posé, l'absorption, le maillage), pendant l'impression (la buse, les réactions),
-/// puis les fonctions de Prusa dans son propre menu (il le suit à chaque version, sans fichier Prusa touché).
+/// Impression : ce que l'imprimante fait au départ, pendant, et à quelle vitesse.
 /// Titres de section (MI_SECTION, 08/12 au soir) : même forme pour toutes les listes ouvertes par un bloc.
-class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")>, MI_PLATE_SETTINGS, MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
+class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")>, MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
 #if OD3D_MESH_MEMORY()
                                     MI_MESH_REUSE, MI_MESH_REDO,
-#endif
-#if HAS_OD3D_STYLO()
-                                    MI_PEN_HOLDER, MI_PEN_HOLDER_3D,
 #endif
                                     MI_SECTION<N_("While printing")>,
 #if !HAS_INDX()
                                     MI_NOZZLE_TEMPERATURE,
 #endif
                                     MI_FAN_LEAD, MI_CLEAN_RESUME,
-#if HAS_NOZZLE_CLEANER_LITE()
-                                    MI_WIPER,
-#endif
-#if HAS_LOADCELL() && HAS_MMU2()
-                                    MI_COLLISION,
-#endif
+                                    MI_SECTION<N_("Speed and noise")>,
 #if HAS_OD3D_STYLO()
-                                    MI_SECTION<N_("Unlock the printer")>, MI_SPEED_LIMITS,
+                                    MI_SPEED_LIMITS,
 #endif
-                                    MI_SECTION<N_("Machine")>, MI_PRINTER_FUNCTIONS> {
+                                    MI_STEALTH_MODE> {
 public:
     ScreenSetPrinting();
+};
+
+/// Matériel : ce qui est monté. La machine et ses options (lignes du menu de Prusa, qu'il n'ouvre pas pendant une impression :
+/// éteintes ici), puis les accessoires, qui ont leurs propres gardes
+class ScreenSetHardware final : public BasicScreenMenu<MI_SECTION<N_("Machine")>, MI_TOOLHEAD_SETTINGS,
+#if HAS_EXTENDED_PRINTER_TYPE()
+                                    MI_EXTENDED_PRINTER_TYPE,
+#endif
+#if HAS_PRINTER_VARIANT()
+                                    MI_PRINTER_VARIANT,
+#endif
+#if HAS_15GT_BELTS()
+                                    MI_BELTS_15GT,
+#endif
+#if HAS_EXPANSION_JOINTS_GEN_2()
+                                    MI_EXPANSION_JOINTS_GEN_2,
+#endif
+#if HAS_CHAMBER_VENTS()
+                                    MI_SWITCH_VENT_MECHANISM,
+#endif
+#if HAS_MMU2()
+                                    MI_HW_MMU,
+#endif
+#if HAS_SWITCHABLE_HOMING_CALIBRATION()
+                                    MI_AUTO_PRECISE_HOMING_CALIBRATION,
+#endif
+                                    MI_SECTION<N_("Accessories")>, MI_PLATE_SETTINGS,
+#if HAS_NOZZLE_CLEANER_LITE()
+                                    MI_WIPER, // la case « Brosse Prusa » de Prusa est son choix « Brosse Prusa »
+#endif
+#if OD3D_PURGE_BIN()
+                                    MI_PURGE_BIN,
+#endif
+#if HAS_WASTEBIN_COUNTER()
+                                    MI_WASTEBIN,
+#endif
+#if HAS_OD3D_STYLO()
+                                    MI_PEN_HOLDER, MI_PEN_HOLDER_3D,
+#endif
+                                    MI_ALWAYS_HIDDEN> {
+public:
+    ScreenSetHardware();
 
 protected:
-    /// REGL-21 : « Porte-stylo monté » éteint pendant une impression, rallumé à sa fin
+    /// REGL-21 : ce qui est éteint pendant une impression se rallume à sa fin
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
     void lock();
 };
 
-/// Filament : les matières (préréglages, OpenPrintTag), puis le chargement (capteurs, préchauffage, couleur demandée)
+/// Sécurité (27/12) : ce qui arrête ou refuse une impression ; les lignes viennent du menu « Fonctions de l'imprimante » de Prusa,
+/// que l'écran « Ajuster » d'une impression ouvre toujours entier
+class ScreenSetSafety final : public BasicScreenMenu<MI_SECTION<N_("While printing")>,
+#if HAS_LOADCELL() && HAS_MMU2()
+                                  MI_COLLISION,
+#endif
+#if HAS_CRASH_DETECTION()
+                                  MI_CRASH_DETECTION, MI_CRASH_SENSITIVITY_XY, MI_CRASH_MAX_PERIOD_X, MI_CRASH_MAX_PERIOD_Y,
+    #if HAS_DRIVER(TMC2130)
+                                  MI_CRASH_FILTERING,
+    #endif
+#endif
+#if HAS_LOADCELL() && !HAS_INDX()
+                                  MI_STUCK_FILAMENT_DETECTION,
+#endif
+#if HAS_EMERGENCY_STOP()
+                                  MI_EMERGENCY_STOP_ENABLE,
+#endif
+                                  MI_FAN_CHECK,
+                                  MI_SECTION<N_("Before printing")>, MI_GCODE_CHECKS, MI_GCODE_VERIFY> {
+public:
+    ScreenSetSafety();
+};
+
+/// Système : l'appareil lui-même
+class ScreenSetSystem final : public BasicScreenMenu<MI_LANG_AND_TIME, MI_LOAD_SETTINGS, MI_DIAGNOSTICS,
+#if HAS_E2EE_SUPPORT()
+                                  MI_E2EE,
+#endif
+#if HAS_INTERNAL_STORAGE_FLASH()
+                                  MI_INTERNAL_STORAGE,
+#endif
+                                  MI_OPEN_FACTORY_RESET> {
+public:
+    ScreenSetSystem();
+
+protected:
+    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
+
+private:
+    void lock();
+};
+
+/// Filament : les matières (préréglages, OpenPrintTag), puis le chargement (capteurs, préchauffage, couleur demandée, retrait)
 class ScreenSetFilament final : public BasicScreenMenu<MI_SECTION<N_("Materials")>, MI_FILAMENT_PRESETS,
 #if HAS_ANFC() // OpenPrintTag : pas sur l'INDX (comme le menu de Prusa)
                                     buddy::openprinttag::MI_OPT_SETTINGS,
 #endif
-                                    MI_SECTION<N_("Loading and sensors")>, MI_FILAMENT_SENSORS, MI_FILAMENT_CHANGE_PREHEAT_ALL, MI_ASK_COLOR_ON_LOAD> {
+                                    MI_SECTION<N_("Loading and sensors")>, MI_FILAMENT_SENSORS, MI_FS_AUTOLOAD, MI_FILAMENT_CHANGE_PREHEAT_ALL, MI_ASK_COLOR_ON_LOAD,
+#if HAS_CRASH_DETECTION()
+                                    MI_GCODE_INTERRUPTS,
+#endif
+#if HAS_SWITCHABLE_AUTO_RETRACT()
+                                    MI_AUTO_RETRACT_ENABLE,
+#endif
+#if HAS_AUTO_RETRACT()
+                                    MI_PRE_NOZZLE_CLEANING_RETRACT,
+#endif
+                                    MI_ALWAYS_HIDDEN> {
 public:
     ScreenSetFilament();
 };
@@ -232,8 +341,7 @@ protected:
     void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
 
 private:
-    void lock(); ///< revue de UI-32 : Matériel et Système éteints pendant une impression
-    void refresh_states(); ///< REGL-14 : les blocs Réseau et Système suivent la connexion et la recherche de mise à jour
+    void refresh_states(); ///< REGL-14 : les blocs Réseau et Infos suivent la connexion et la recherche de mise à jour
 
     Header header;
     SettingsModel model {};

@@ -12321,10 +12321,6 @@ msgid "Writing to the printer memory failed. The previous image is kept."
 msgstr "L'écriture dans la mémoire de l'imprimante a échoué. L'image précédente est gardée."
 
 #: src/gui/od3d/screen_plate_od3d.cpp
-msgid "Prusa (original)"
-msgstr "Prusa (d'origine)"
-
-#: src/gui/od3d/screen_plate_od3d.cpp
 msgid "Bambu smooth PEI"
 msgstr "Bambu PEI lisse"
 
@@ -13447,9 +13443,6 @@ msgstr "Dilat."
 msgid "Calib."
 msgstr "Calib."
 
-msgid "Unlock the printer"
-msgstr "Débrider l'imprimante"
-
 msgid "A bit unlocked"
 msgstr "Un peu débridé"
 
@@ -14036,28 +14029,6 @@ msgstr "Au châssis"
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Move axes\nBring the nozzle to the wiper"
 msgstr "Déplacer les axes\nAmener la buse à l'essuyeur"
-
-#: src/gui/od3d/screen_wiper_od3d.cpp
-msgid "Place by hand\nMotors off, then measured"
-msgstr "Placer à la main\nMoteurs coupés, puis mesure"
-
-#: src/gui/od3d/screen_wiper_od3d.cpp
-msgid "Save corner 1\nWhere the nozzle arrives"
-msgstr ""
-"Enregistrer le coin 1\n"
-"Par où la buse arrive"
-
-#: src/gui/od3d/screen_wiper_od3d.cpp
-msgid "Save corner 2\nThe opposite corner"
-msgstr ""
-"Enregistrer le coin 2\n"
-"Le coin opposé"
-
-#: src/gui/od3d/screen_wiper_od3d.cpp
-msgid "Save height\nNozzle just touching the top"
-msgstr ""
-"Enregistrer la hauteur\n"
-"La buse touche juste le dessus"
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "Add a row\nNozzle in the middle of it"
@@ -18067,3 +18038,270 @@ msgstr "L'imprimante redémarre"
 #, c-format
 msgid "New belts. Tests: %d, about %d min"
 msgstr "Nouvelles courroies. Tests : %d, environ %d min"
+
+#: src/gui/od3d/screen_files_od3d.cpp
+msgid "PETG tears smooth PEI: glue stick first"
+msgstr "Le PETG arrache le PEI lisse : colle en bâton"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa satin (original)"
+msgstr "Prusa satinée (d'origine)"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa smooth PEI"
+msgstr "Prusa PEI lisse"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid "Prusa textured"
+msgstr "Prusa texturée"
+
+#: src/gui/od3d/screen_plate_od3d.cpp
+msgid ""
+"1st layer height\n"
+"Minus: closer, for a coarse grain"
+msgstr ""
+"Hauteur 1re couche\n"
+"Moins : plus près, pour un gros grain"
+
+#: src/gui/od3d/screen_plate_od3d.hpp
+msgid ""
+"Smooth, satin or textured: same temperatures.\n"
+"Only the 1st layer height follows the grain."
+msgstr ""
+"Lisse, satinée ou texturée : mêmes températures.\n"
+"Seule la hauteur de 1re couche suit le grain."
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Purge bin\n"
+"In front of the bed"
+msgstr ""
+"Bac de purge\n"
+"Devant le plateau"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Bin in place\n"
+"Purges fall into it"
+msgstr ""
+"Bac en place\n"
+"Les purges tombent dedans"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Where it falls (X)\n"
+"Left of the brush"
+msgstr ""
+"Où ça tombe (X)\n"
+"À gauche de la brosse"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Filament pulled back\n"
+"Until the print begins"
+msgstr ""
+"Recul du filament\n"
+"Jusqu'au début de la pièce"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Show the place\n"
+"The head goes above the bin"
+msgstr ""
+"Montrer la place\n"
+"La tête va au-dessus du bac"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid "Purge bin"
+msgstr "Bac de purge"
+
+#: src/gui/od3d/screen_purge_bin_od3d.cpp
+msgid ""
+"Turn the bin\n"
+"on first"
+msgstr ""
+"Activez d'abord\n"
+"le bac"
+
+#: src/gui/od3d/screen_purge_bin_od3d.hpp
+msgid ""
+"At the start, the purge falls into the bin,\n"
+"not on the sheet. At the end too."
+msgstr ""
+"Au départ, la purge tombe dans le bac,\n"
+"pas sur la plaque. À la fin aussi."
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Safety"
+msgstr "Sécurité"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Start, speed"
+msgstr "Départ, buse"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Head, plate"
+msgstr "Tête, plaque"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid "Crashes, door"
+msgstr "Chocs, porte"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Speed and noise"
+msgstr "Vitesse et bruit"
+
+#: src/gui/od3d/screen_settings_od3d.hpp
+msgid "Accessories"
+msgstr "Accessoires"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Bring the tip above the front left corner."
+msgstr "Amenez la pointe au-dessus du coin avant gauche."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Bring the tip above the front right corner."
+msgstr "Amenez la pointe au-dessus du coin avant droit."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Bring the tip above the back right corner."
+msgstr "Amenez la pointe au-dessus du coin arrière droit."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Bring the tip above the back left corner."
+msgstr "Amenez la pointe au-dessus du coin arrière gauche."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"These 4 points do not make a rectangle. Start again from the first corner."
+msgstr "Ces 4 points ne font pas un rectangle. Recommencez au premier coin."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"The Prusa brush is not at its place. Refit it, or start again from the first"
+" corner."
+msgstr ""
+"La brosse Prusa n'est pas à sa place. Remontez-la, ou recommencez au premier"
+" coin."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Too low: the head would touch the bed. Save the top again."
+msgstr ""
+"Trop bas : la tête toucherait le plateau. Enregistrez à nouveau le dessus."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "The tip is above the top: raise the bed a little."
+msgstr "La pointe est au-dessus : montez un peu le plateau."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Too deep: 2 mm at most."
+msgstr "Trop profond : 2 mm au plus."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "The printer lost its home position. Start again."
+msgstr "L'imprimante a perdu son origine. Recommencez."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+#, c-format
+msgid "Corner %d of 4"
+msgstr "Coin %d sur 4"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Where is the wiper?"
+msgstr "Où est l'essuyeur ?"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Top of the wiper"
+msgstr "Le dessus"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Wiping depth"
+msgstr "Profondeur"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Position saved"
+msgstr "Place enregistrée"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "The printer finds where you put the head. Keep your hands away."
+msgstr ""
+"L'imprimante cherche où vous avez mis la tête. N'approchez pas les mains."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Cleaning. Check that the tip stays on the wiper."
+msgstr "Nettoyage. Regardez si la pointe reste sur l'essuyeur."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "The head moves. Keep your hands away."
+msgstr "La tête bouge. N'approchez pas les mains."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"Show the printer the 4 corners of the brush: it then wipes in the middle. It measures the height itself.\n"
+"Remove any print. The printer homes, then the head comes to the front."
+msgstr ""
+"Montrez à l'imprimante les 4 coins de la brosse : elle frottera au milieu. La hauteur, elle la mesure seule.\n"
+"Retirez la pièce. L'imprimante prend son origine, puis la tête vient devant."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"Show the printer the 4 corners of the wiper, then its height.\n"
+"Remove any print. The printer homes, then the head comes to the front."
+msgstr ""
+"Montrez à l'imprimante les 4 coins de l'essuyeur, puis sa hauteur.\n"
+"Retirez la pièce. L'imprimante prend son origine, puis la tête vient devant."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Raise the bed until the tip just touches the top."
+msgstr "Montez le plateau jusqu'à ce que la pointe touche juste le dessus."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Save the top"
+msgstr "Enregistrer"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Raise it a little more: the tip will wipe this deep."
+msgstr "Montez encore un peu : la pointe frottera à cette profondeur."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Save the depth"
+msgstr "Enregistrer"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"The printer now knows where the wiper is.\n"
+"Try it, and stay near the power switch the first time."
+msgstr ""
+"L'imprimante sait maintenant où est l'essuyeur.\n"
+"Essayez, en restant près de l'interrupteur la première fois."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Clean now"
+msgstr "Essayer"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"The motors are off. Push the head gently to the marked corner, then take "
+"your hand out."
+msgstr ""
+"Les moteurs sont coupés. Poussez doucement la tête jusqu'au coin marqué, "
+"puis retirez la main."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Move it by hand"
+msgstr "À la main"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Set the wiper position first, then put the nozzle in it. Four rows at most."
+msgstr ""
+"Réglez d'abord la place de l'essuyeur, puis mettez la buse dedans. Quatre "
+"rangées au plus."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Set the position\n"
+"Step by step, by hand or arrows"
+msgstr ""
+"Régler la place\n"
+"Pas à pas, à la main ou aux flèches"

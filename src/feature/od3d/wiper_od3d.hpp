@@ -21,6 +21,7 @@ enum class Action : uint8_t {
     clear_rows,
     release, ///< X et Y libres, la tête se pousse à la main
     measure, ///< mesure où elle a été posée, par la distance jusqu'aux butées
+    locate, ///< relève la place de la buse, pour l'assistant : place()
     count,
 };
 
@@ -35,6 +36,11 @@ enum class Result : uint8_t {
     failed,
 };
 
+/// Place de la buse, en coordonnées machine
+struct Place {
+    float x = 0, y = 0, z = 0;
+};
+
 // ---- Interface ou fil de Marlin ----
 
 Saved settings();
@@ -46,6 +52,9 @@ Result last_cleaning(); ///< du dernier nettoyage (audit du 22/12, n° 11 : gard
 /// Change à chaque action finie et à chaque réglage : le menu se redessine
 uint8_t revision();
 uint8_t run_count(); ///< actions finies
+Place place(); ///< de la dernière action locate
+BrushShift brush_shift();
+void set_brush_shift(BrushShift shift);
 
 // ---- Fil de Marlin ----
 

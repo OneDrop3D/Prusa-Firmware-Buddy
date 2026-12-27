@@ -3,6 +3,7 @@
 #include "mesh_memory_od3d.hpp"
 
 #include <array>
+#include <cmath>
 #include <feature/od3d/store_od3d.hpp>
 #include <gcode_info.hpp>
 #include <marlin_server.hpp>
@@ -28,6 +29,17 @@ Temps temps() {
 
 void set_temps(const Temps &t) {
     od3d_store().od3d_plate_temps.set(t);
+}
+
+float first_layer_z() {
+    return first_layer_z(current(), od3d_store().od3d_plate_z.get());
+}
+
+void set_first_layer_z(float mm) {
+    Heights h = od3d_store().od3d_plate_z.get();
+    h.z[size_t(current())] = int8_t(std::lround(mm * 100));
+    od3d_store().od3d_plate_z.set(h);
+    mesh_memory::forget(); // le maillage gardé compte l'ancienne hauteur
 }
 
 int16_t for_print(int16_t file_temp) {

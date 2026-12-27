@@ -14,6 +14,14 @@ namespace {
         .unit = Unit::celsius,
     };
 
+    constexpr NumericInputConfig height_config = {
+        .min_value = -plate::height_max / 100.f,
+        .max_value = plate::height_max / 100.f,
+        .step = 0.01f,
+        .max_decimal_places = 2,
+        .unit = Unit::millimeter,
+    };
+
     uint8_t &field(plate::Temps &t, plate::Id id, plate::Material m) {
         const bool pla = m == plate::Material::pla;
         return id == plate::Id::cryogrip_glacier ? (pla ? t.glacier_pla : t.glacier_petg) : (pla ? t.frostbite_pla : t.frostbite_petg);
@@ -23,7 +31,11 @@ namespace {
 string_view_utf8 plate_name(plate::Id id) {
     switch (id) {
     case plate::Id::prusa:
-        return _("Prusa (original)");
+        return _("Prusa satin (original)");
+    case plate::Id::prusa_smooth:
+        return _("Prusa smooth PEI");
+    case plate::Id::prusa_textured:
+        return _("Prusa textured");
     case plate::Id::bambu_smooth:
         return _("Bambu smooth PEI");
     case plate::Id::bambu_textured:
@@ -48,7 +60,7 @@ void MI_PLATE_SETTINGS::click(IWindowMenu &) {
 MI_PLATE::MI_PLATE()
     : MenuItemSelectMenu(_("Plate on the bed\nCold plates: cooler bed")) {
     SetIconId(&img::heatbed_16x16);
-    set_current_item(int(plate::current()));
+    set_current_item(plate::place_in_list(plate::current()));
 }
 
 int MI_PLATE::item_count() const {
@@ -56,11 +68,11 @@ int MI_PLATE::item_count() const {
 }
 
 string_view_utf8 MI_PLATE::build_item_text(int index, StringViewUtf8ParamBase &) const {
-    return plate_name(plate::id_of(uint8_t(index)));
+    return plate_name(plate::listed[size_t(index)]);
 }
 
 bool MI_PLATE::on_item_selected(const OnItemSelectedArgs &args) {
-    plate::set_current(plate::id_of(uint8_t(args.new_index))); // ScreenPlate montre ou cache les températures au LOOP
+    plate::set_current(plate::listed[size_t(args.new_index)]); // ScreenPlate montre ou cache les températures au LOOP
     return true;
 }
 
@@ -95,6 +107,13 @@ MI_PLATE_PLA::MI_PLATE_PLA()
 MI_PLATE_PETG::MI_PLATE_PETG()
     : MI_PLATE_TEMP(plate::Material::petg, _("PETG bed\nLimit, or exact for a Cold file")) {}
 
+MI_PLATE_Z::MI_PLATE_Z()
+    : WiSpin(plate::first_layer_z(), height_config, _("1st layer height\nMinus: closer, for a coarse grain"), &img::nozzle_16x16) {}
+
+void MI_PLATE_Z::OnClick() {
+    plate::set_first_layer_z(value());
+}
+
 ScreenPlate::ScreenPlate()
     : BasicScreenMenu(_("Build plate"))
     , shown(plate::current()) {
@@ -105,11 +124,13 @@ void ScreenPlate::sync() {
     // Le plateau posé change la consigne des M140/M190 qui suivent : pas pendant une impression (UI-32, revue) ; ses
     // températures restent réglables, comme celle du lit dans « Paramètres »
     lock_while_printing(Item<MI_PLATE>());
+    lock_while_printing(Item<MI_PLATE_Z>()); // lue au départ ; pendant l'impression, Live Z
     const plate::Id id = plate::current();
     if (id == shown) {
         return;
     }
     shown = id;
+    Item<MI_PLATE_Z>().set_value(plate::first_layer_z());
     Item<MI_PLATE_PLA>().sync(id);
     Item<MI_PLATE_PETG>().sync(id);
 }

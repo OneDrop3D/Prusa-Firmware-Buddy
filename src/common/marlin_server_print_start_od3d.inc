@@ -36,3 +36,6 @@
 #if HAS_NOZZLE_CLEANER_LITE()
         od3d::wiper::on_print_start(server.print_is_serial || media_position() == 0); // OneDrop3D (T226) ; après stylo
 #endif
+#if OD3D_PURGE_BIN()
+        od3d::purge_bin::on_print_start(!server.print_is_serial && media_position() == 0); // OneDrop3D (27/12) ; après stylo
+#endif

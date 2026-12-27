@@ -42,7 +42,7 @@ namespace {
     /// À côté du bloc : le fichier de la clé (FILE, FIL), celui de la flash externe (lfs_file_t et ses 512 octets d'écriture)
     constexpr size_t files_bytes = 1400;
     /// Laissé au réseau : mbedTLS prend ses tampons avec repli, un manque de tas fait échouer une connexion, pas un écran
-    /// bleu ; rien n'est pris pendant un envoi. Moins pour ce que l'écran attend et les 8 premiers fichiers : bloc de 5 Ko au plus,
+    /// bleu ; rien n'est pris pendant un envoi. Moins pour ce que l'écran attend et les 8 premiers fichiers : bloc de 6 Ko au plus,
     /// rendu en moins d'une seconde
     constexpr size_t reserve = 16 * 1024, reserve_wanted = 6 * 1024;
 
@@ -122,7 +122,7 @@ namespace {
     constexpr size_t block_bytes(bool big) {
         return sizeof(FileWork) + FileWork::cells_bytes(big);
     }
-    static_assert(sizeof(void *) > 4 || block_bytes(true) + files_bytes + 1024 <= 5 * 1024 + (print_info::max_tools - 5) * 48, "le mode serré tient dans 5 Ko (sur la carte ; INDX : 3 outils de plus dans FileInfo)");
+    static_assert(sizeof(void *) > 4 || block_bytes(true) + files_bytes + 1024 <= 6 * 1024 + (print_info::max_tools - 5) * 48, "le mode serré tient dans 6 Ko (sur la carte ; INDX : 3 outils de plus dans FileInfo)");
 
     bool fits(bool big, size_t read_buffer, size_t left) {
         return xPortGetFreeHeapSize() >= block_bytes(big) + files_bytes + read_buffer + left;

@@ -38,6 +38,7 @@
   #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T226)
 #endif
 
+#include <feature/od3d/purge_bin_od3d.hpp> // OneDrop3D (27/12)
 #include <option/has_cancel_object.h>
 #if HAS_CANCEL_OBJECT()
   #include <feature/cancel_object/cancel_object.hpp>
@@ -108,6 +109,12 @@ void GcodeSuite::G0_G1(TERN_(HAS_FAST_MOVES, const bool fast_move/*=false*/)) {
     // !!! MUST BE after get_destination_from_command
     // get_destination_from_command can also change the feedrate, effect of which we should keep
     if (buddy::cancel_object().is_current_object_cancelled()) {
+      return;
+    }
+  #endif
+
+  #if OD3D_PURGE_BIN()
+    if (od3d::purge_bin::take_move()) { // OneDrop3D (27/12) : la purge du départ, versée dans le bac
       return;
     }
   #endif

@@ -35,6 +35,7 @@
 #if HAS_NOZZLE_CLEANER_LITE()
   #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T226)
 #endif
+#include <feature/od3d/purge_bin_od3d.hpp> // OneDrop3D (27/12)
 
 #include <option/has_cancel_object.h>
 #if HAS_CANCEL_OBJECT()
@@ -469,6 +470,10 @@ void GcodeSuite::G2_G3(const bool clockwise) {
         SERIAL_ERROR_MSG(STR_ERR_ARC_ARGS);
     #else
       constexpr uint8_t circles_to_do = 0;
+    #endif
+
+    #if OD3D_PURGE_BIN()
+      od3d::purge_bin::give_back(); // OneDrop3D (27/12)
     #endif
 
     #if HAS_NOZZLE_CLEANER_LITE()

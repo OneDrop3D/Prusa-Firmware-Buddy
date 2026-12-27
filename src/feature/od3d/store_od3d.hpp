@@ -13,6 +13,7 @@
 
 #include <config_store/store_definition.hpp>
 #include <feature/od3d/plate_od3d.hpp>
+#include <feature/od3d/purge_bin_math_od3d.hpp>
 #include <feature/od3d/preset_priority_math_od3d.hpp>
 #include <journal/store.hpp>
 #include "store_od3d_names.hpp"
@@ -113,6 +114,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
 #endif
     /// OneDrop3D (T226) : essuyeur de buse : sorte, place relevée, couches entre deux nettoyages
     StoreItem<od3d::wiper::Saved, od3d::wiper::Saved {}, ItemFlag::features, names::wiper> od3d_wiper;
+    /// OneDrop3D (27/12) : bac de purge devant le plateau : posé, place en X, recul du filament
+    StoreItem<od3d::purge_bin::Saved, od3d::purge_bin::Saved {}, ItemFlag::features, names::purge_bin> od3d_purge_bin;
     /// OneDrop3D (F30) : reprise sans cicatrice (coupée par défaut) ; petite purge dans le remplissage et rétraction,
     /// en dixièmes de mm (la purge était en mm jusqu'au 25/11 : une ancienne valeur vaut 10 fois moins, toujours sûre)
     StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Clean Resume Enabled")> od3d_clean_resume;

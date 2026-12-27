@@ -55,6 +55,9 @@ void on_print_start(bool from_start);
 void on_print_move(float x0, float y0, float e0, float x1, float y1, float z1, float e1, float bulge = 0.f);
 /// M2031 ; periodic : demandé par on_print_move
 void run(Action action, bool periodic);
+/// Purge versée dans le bac (purge_bin_od3d.hpp), un fil pend peut-être de la buse, filament déjà reculé : la nettoie sans la
+/// poser. start : départ de l'impression, rien n'est encore sur la plaque
+void clean_after_purge(bool start);
 /// Arrêt du mode Soigné : la buse se nettoie aussi, si le nettoyage pendant l'impression est réglé et ne vient pas d'être fait
 bool wanted_with_origin_check();
 

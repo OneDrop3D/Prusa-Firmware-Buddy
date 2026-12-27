@@ -17,6 +17,7 @@
     #include <nozzle_cleaner.hpp>
 #endif
 
+#include <feature/od3d/purge_bin_od3d.hpp> // OneDrop3D (27/12)
 #include <option/has_toolchanger.h>
 #include <bsod/bsod.h>
 #if HAS_TOOLCHANGER()
@@ -46,7 +47,8 @@ constexpr bool is_in_wastebin_area(const ParkingPosition &position) {
 }
 #endif
 
-ParkingPosition get_parking_position(ParkPosition position, [[maybe_unused]] std::variant<PhysicalToolIndex, NoTool> tool) {
+/// OneDrop3D: \ref get_parking_position without a purge bin
+static ParkingPosition stock_parking_position(ParkPosition position, [[maybe_unused]] std::variant<PhysicalToolIndex, NoTool> tool) {
     switch (position) {
     case ParkPosition::park:
 #if HAS_INDX()
@@ -171,6 +173,19 @@ ParkingPosition get_parking_position(ParkPosition position, [[maybe_unused]] std
         bsod_unreachable();
     }
     bsod_unreachable();
+}
+
+ParkingPosition get_parking_position(ParkPosition position, std::variant<PhysicalToolIndex, NoTool> tool) {
+    ParkingPosition result = stock_parking_position(position, tool);
+#if OD3D_PURGE_BIN()
+    // OneDrop3D (27/12): with a purge bin in front of the bed, whatever leaves the nozzle falls into it
+    const bool pours = position == ParkPosition::purge || position == ParkPosition::load || position == ParkPosition::unload || position == ParkPosition::filament_change;
+    if (const auto bin = od3d::purge_bin::spot(); bin && pours) {
+        result.x = bin->x;
+        result.y = bin->y;
+    }
+#endif
+    return result;
 }
 
 xyz_bool_t ParkingPosition::axes_needing_homing() const {

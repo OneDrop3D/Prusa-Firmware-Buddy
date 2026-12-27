@@ -1721,6 +1721,12 @@ void Pause::unpark_nozzle_and_notify() {
         return;
     }
 
+#if OD3D_PURGE_BIN()
+    if (load_type == LoadType::unload) {
+        od3d::purge_bin::after_unload(); // OneDrop3D: the print ends here, wipe before leaving the bin
+    }
+#endif
+
     setPhase(PhasesLoadUnload::Unparking);
     // Move XY to starting position, then Z
     const bool x_greater_than_y = parkMoveXGreaterThanY(current_position.xyz(), settings.resume_pos.xyz());

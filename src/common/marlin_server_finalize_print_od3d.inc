@@ -1,5 +1,8 @@
 // OneDrop3D : recopié tel quel au début de finalize_print() (marlin_server.cpp) par son #include, à la même place
 // (socle-5, T133 : déplacement pur, sans changement de code). Il lit le paramètre finished.
+#if OD3D_PURGE_BIN()
+    od3d::purge_bin::on_print_end(); // OneDrop3D (27/12)
+#endif
     od3d::stylo::on_print_end(); // OneDrop3D : mode stylo, tout est remis comme avant
     Motion_Parameters::reset(); // OneDrop3D (T227) : M201, M203, M204 et M205 du fichier ne restent pas après lui (fin ou annulation)
     od3d::speed_mode::quiet = false; // OneDrop3D (retour du 26/11) : le mode Silencieux ne vaut que pour cette impression

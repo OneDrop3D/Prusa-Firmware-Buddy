@@ -33,6 +33,8 @@ struct CleanArgs {
     std::optional<int16_t> probe_temp;
     bool cooldown;
     bool keep_target;
+    /// OneDrop3D: do not touch down if the height is known since the last cleaning, the nozzle still carries a strand
+    bool reuse_height = false;
 };
 
 /// Home if needed, probe the cleaner's touchpoint reference point, run the

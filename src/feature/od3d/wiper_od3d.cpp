@@ -149,7 +149,7 @@ namespace {
 
     /// La brosse de Prusa : sa place, son palpage et ses gestes. Amenée d'abord à probe_from_mm : pas de palpage sur
     /// toute la hauteur de la pièce
-    bool wipe_prusa(PhysicalToolIndex tool) {
+    bool wipe_prusa(PhysicalToolIndex tool, bool after_purge) {
         const xy_pos_t p = nozzle_cleaner_lite::touchpoint();
         return go_xy(p.x, p.y) && go_z(probe_from_mm)
             && nozzle_cleaner_lite::is_available() // changée d'essuyeur pendant le trajet : clean() arrêterait l'imprimante
@@ -158,13 +158,14 @@ namespace {
                 .probe_temp = std::nullopt,
                 .cooldown = false,
                 .keep_target = false,
+                .reuse_height = after_purge,
             })
             && !planner.draining();
     }
 
     /// bed_empty : à la demande, l'utilisateur a confirmé que le plateau est vide (après un redémarrage, l'imprimante ne sait
-    /// plus ce qui est dessus)
-    Result clean(bool bed_empty) {
+    /// plus ce qui est dessus). after_purge : clean_after_purge
+    Result clean(bool bed_empty, bool after_purge = false) {
         const Saved s = settings();
         if (!placed(s) || (s.kind == Kind::prusa && !nozzle_cleaner_lite::is_available())) {
             return Result::not_placed;
@@ -174,7 +175,8 @@ namespace {
         if (planner.draining() || !tool) {
             return Result::failed;
         }
-        const float top = bed_empty ? 0.f : std::max(planner.max_printed_z, current_position.z);
+        const float top = bed_empty ? 0.f : after_purge ? planner.max_printed_z // fin de l'impression : le plateau est déjà descendu
+                                                        : std::max(planner.max_printed_z, current_position.z);
         const xy_pos_t touch = nozzle_cleaner_lite::touchpoint();
         const Rect r = rect(s);
         // Brosse de Prusa : 3 mm de large, de 1,5 mm devant à 3 mm derrière son point de palpage
@@ -205,11 +207,11 @@ namespace {
 
         const xyze_pos_t back = current_position;
         const feedRate_t saved_feedrate = feedrate_mm_s;
-        const bool hot = !thermalManager.tooColdToExtrude(*tool);
+        const bool hot = !after_purge && !thermalManager.tooColdToExtrude(*tool);
         if (hot) {
             mapi::extruder_move(-retract_mm, retract_mm_s);
         }
-        const bool ok = go_z(travel_z) && (prusa ? wipe_prusa(*tool) : wipe_at(s));
+        const bool ok = go_z(travel_z) && (prusa ? wipe_prusa(*tool, after_purge) : wipe_at(s));
 
         // Le retour se fait aussi après un palpage manqué : la pièce redescend avant tout trajet en X et Y
         if (planner.draining() || !go_z(travel_z)) {
@@ -393,6 +395,14 @@ void run(Action action, bool periodic) {
     default:
         return finish(save_point(action));
     }
+}
+
+void clean_after_purge(bool start) {
+    if (settings().kind == Kind::none || axes_need_homing()) {
+        return;
+    }
+    cleaning = clean(start, true);
+    ++changes;
 }
 
 bool wanted_with_origin_check() {

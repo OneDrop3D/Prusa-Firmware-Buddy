@@ -54,6 +54,16 @@ public:
     AwayFromPrint(const AwayFromPrint &) = delete;
     AwayFromPrint &operator=(const AwayFromPrint &) = delete;
 
+    /// L'impression avance sans la tête (purge versée dans le bac au lieu d'être tracée) : sa place à elle
+    static void set_position(const xyz_pos_t &native) {
+        const bool was = away.exchange(false, std::memory_order_acq_rel);
+        state.position = current_position;
+        state.position.set(native);
+        state.machine_position = to_machine_pos(state.position);
+        state.machine_position.e = current_position.e;
+        away.store(was, std::memory_order_release);
+    }
+
     /// Interruption de coupure : l'état d'avant l'arrêt ; nullptr : la tête est à l'impression
     static const State *current() { return away.load(std::memory_order_acquire) ? &state : nullptr; }
 

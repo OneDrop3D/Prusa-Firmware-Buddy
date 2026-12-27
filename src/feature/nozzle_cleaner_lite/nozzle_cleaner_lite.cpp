@@ -233,7 +233,9 @@ bool clean(CleanArgs args) {
         return false;
     }
 
-    const float probed_z = find_touchpoint_z();
+    static float last_probed_z = std::numeric_limits<float>::quiet_NaN(); // OneDrop3D: reuse_height
+    const float probed_z = args.reuse_height && !std::isnan(last_probed_z) ? last_probed_z : find_touchpoint_z();
+    last_probed_z = probed_z;
     if (std::isnan(probed_z)) {
         return false;
     }

@@ -16,6 +16,7 @@
 #include <feature/od3d/pa_od3d.hpp>
 #include <feature/od3d/plate_od3d.hpp>
 #include <feature/od3d/preset_priority_od3d.hpp>
+#include <feature/od3d/purge_bin_od3d.hpp>
 #include <feature/od3d/quick_start_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
 #include <feature/print_status_message/print_status_message_guard.hpp>
@@ -185,6 +186,13 @@ namespace {
             return;
         case Step::park:
             heat_to_print();
+#if OD3D_PURGE_BIN()
+            if (const auto bin = purge_bin::spot()) {
+                move_to(bin->x, bin->y, 15, 4800);
+                purge_bin::arrived(249, -2.5f, 15);
+                return;
+            }
+#endif
             move_to(249, -2.5f, 15, 4800);
             return;
         case Step::nozzle:

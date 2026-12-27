@@ -117,7 +117,7 @@ bool may_start_measure(float max_nozzle_c) {
     if (marlin_vars().is_processing.get() || calibration_assistant_active()) { // H18-4 : et pas en parallèle d'une série de l'assistant
         // CALIB-9 : comme l'assistant (ECR-1) : mise en file derrière un G-code long (une autre mesure, un chargement), la
         // mesure partirait seule des minutes plus tard, sans personne devant
-        warn_box(N_("Printer is busy. Please try repeating the action later."));
+        warn_box(ui::why::busy);
         return false;
     }
     auto &hotend = marlin_vars().active_hotend();
@@ -191,7 +191,7 @@ void show_action(ui::Targets &screen, MeasureFoot &foot, ui::Zone &zone, bool bu
     stopping = stopping && busy && same_step_as_stop();
     auto want = action_button(busy, msgid, icon);
     if (stopping) {
-        want.label = ui::tr(N_("Cancelling..."));
+        want.label = ui::tr(N_("Stopping..."));
     }
     if (!(foot.buttons[0].label == want.label) || foot.buttons[0].look != want.look) {
         foot.buttons[0] = want;

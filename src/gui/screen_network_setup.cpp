@@ -44,7 +44,7 @@ bool display_password_input(std::span<const char> ssid, std::span<char> password
 
     // if SSID is too long, use default
     if (prompt.computeNumUtf8Chars() > DialogTextInput::get_max_prompt_length()) {
-        _(text_password).formatted(params, "Wi-fi");
+        _(text_password).formatted(params, "Wi-Fi");
     }
 
     return DialogTextInput::exec(prompt, password);
@@ -75,7 +75,7 @@ class MI_ACTION_LOAD_INI : public FSMMenuItem {
 
 public:
     MI_ACTION_LOAD_INI()
-        : FSMMenuItem(Phase::action_select, FSMResponseVariant::make(NetworkSetupResponse::load_from_ini), _("Load Config From File")) {}
+        : FSMMenuItem(Phase::action_select, FSMResponseVariant::make(NetworkSetupResponse::load_from_ini), _("Load Config From File"), &img::folder_full_16x16) {}
 };
 
 #if HAS_NFC()
@@ -83,7 +83,7 @@ class MI_ACTION_LOAD_NFC : public FSMMenuItem {
 
 public:
     MI_ACTION_LOAD_NFC()
-        : FSMMenuItem(Phase::action_select, FSMResponseVariant::make(NetworkSetupResponse::scan_nfc), _("Setup Via NFC")) {
+        : FSMMenuItem(Phase::action_select, FSMResponseVariant::make(NetworkSetupResponse::scan_nfc), _("Setup Via NFC"), &img::transfer_icon_16x16) {
         set_is_hidden(!nfc::has_nfc_probably());
     }
 };
@@ -93,14 +93,14 @@ class MI_ACTION_SCAN : public FSMMenuItem {
 
 public:
     MI_ACTION_SCAN()
-        : FSMMenuItem(Phase::action_select, FSMResponseVariant::make(NetworkSetupResponse::scan_wifi), _("Scan Networks")) {}
+        : FSMMenuItem(Phase::action_select, FSMResponseVariant::make(NetworkSetupResponse::scan_wifi), _("Scan Networks"), &img::wifi_16x16) {}
 };
 
 class MI_ACTION_MANUAL : public IWindowMenuItem {
 
 public:
     MI_ACTION_MANUAL()
-        : IWindowMenuItem(_("Enter Credentials Manually")) {}
+        : IWindowMenuItem(_("Enter Credentials Manually"), &img::padlock_16x16) {}
 
 protected:
     virtual void click(IWindowMenu &) {

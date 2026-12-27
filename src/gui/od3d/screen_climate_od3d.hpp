@@ -106,7 +106,7 @@ protected:
 private:
     bool user;
     uint8_t index; ///< valeur de PresetFilamentType, ou indice du filament de l'utilisateur
-    std::array<char, 40> label;
+    std::array<char, 56> label; ///< UTF-8 : « PETG-CF\nCible 20 °C · max 38 °C · filtre » fait 45 octets
 };
 
 template <uint8_t i>

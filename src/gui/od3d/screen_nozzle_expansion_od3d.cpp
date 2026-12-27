@@ -185,7 +185,7 @@ ScreenNozzleExpansion::ScreenNozzleExpansion()
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     reread_slope();
     model.foot.lines = expansion_lines;
-    model.foot.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
+    model.foot.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::reset_16x16, .look = ui::Look::outline };
     model.slope = { .label = ui::raw(title_buf.data()), .value = ui::raw(slope_buf.data()), .sub = ui::raw(prusa_buf.data()), .big = true };
     model.at_250 = ui::raw(at_250_buf.data());
     model.spread = ui::raw(spread_buf.data());

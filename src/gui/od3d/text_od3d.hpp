@@ -211,14 +211,15 @@ struct Line {
     int width = 0;
 };
 
-/// L'espace s[i] tient ce qui l'entoure, comme une espace insécable (les .po n'en ont pas) : avant « : ; ! ? », et entre
+/// L'espace s[i] tient ce qui l'entoure, comme une espace insécable (les .po n'en ont pas) : avant « : ; ! ? », dans les
+/// guillemets « … » (retour du 27/12 : « touchez « » finissait une ligne), et entre
 /// un nombre et son unité, un mot de 4 octets au plus qui commence par une lettre, « % » ou « ° » (« 60 g. », « 9 mm »)
 constexpr bool glued_space(std::string_view s, size_t i) {
     if (i + 1 >= s.size()) {
         return false;
     }
     const char n = s[i + 1];
-    if (n == ':' || n == ';' || n == '!' || n == '?') {
+    if (n == ':' || n == ';' || n == '!' || n == '?' || (i >= 2 && s.substr(i - 2, 2) == "\xC2\xAB") || s.substr(i + 1, 2) == "\xC2\xBB") {
         return true;
     }
     if (i == 0 || s[i - 1] < '0' || s[i - 1] > '9') {

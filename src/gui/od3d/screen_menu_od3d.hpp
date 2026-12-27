@@ -228,7 +228,7 @@ class ScreenMenuAdvancedCalib final : public BasicScreenMenu<
                                           MI_SKEW_XY,
 #endif
                                           // Menus de Prusa : couper le phase stepping, revenir aux valeurs d'origine (audit X-14)
-                                          MI_SECTION<N_("Prusa functions")>, MI_INPUT_SHAPER
+                                          MI_SECTION<N_("Prusa settings")>, MI_INPUT_SHAPER
 #if HAS_PHASE_STEPPING()
                                           ,
                                           MI_PHASE_STEPPING_SCREEN

@@ -51,7 +51,7 @@ ScreenEJump::ScreenEJump(uint8_t slot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = e_jump_lines;
-    model.foot.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline }; // audit du 22/12, n° 108
+    model.foot.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::reset_16x16, .look = ui::Look::outline }; // audit du 22/12, n° 108
     constexpr const char *labels[] = { N_("Safe jump"), N_("Max filament accel."), N_("Line accel. (est.)") };
     for (uint8_t i = 0; i < model.values.size(); ++i) {
         model.values[i] = { .label = ui::tr(labels[i]), .value = ui::raw(value_buf[i].data()) };
@@ -214,7 +214,7 @@ void ScreenEJump::update() {
     // ECR-2 : pas pendant l'assistant, l'accéléromètre peut être sur la buse
     const bool flexible = pa::flexible(slot); // audit du 22/12, n° 106 : « Démarrer » éteint, avec la raison
     show_action(*this, model.foot, action, ours, ours || (!other && !printing && !flexible && !calibration_assistant_active() && loaded(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot))), N_("Start"), &img::print_16x16, why_off(other, flexible ? ui::why::flexible : ui::why::load_first));
-    enable_button(*this, model.foot, clear, 2, !running && !pending && e_jump::record(slot).has_jump(), running || pending ? ui::why::measuring : ui::why::prusa_already);
+    enable_button(*this, model.foot, clear, 2, !running && !pending && !printing && e_jump::record(slot).has_jump(), why_off(running || pending, ui::why::prusa_already));
     spin_note(*this, model.chrome, model.foot);
 
     // Un élément désactivé ne garde pas le focus (le retour de l'en-tête, premier élément, ferait quitter l'écran)

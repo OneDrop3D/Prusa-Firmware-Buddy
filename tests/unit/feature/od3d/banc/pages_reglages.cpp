@@ -168,7 +168,7 @@ ExampleList example_printing() {
         real(&img::print_16x16, style::tile, N_("Clean resume\nPrime inside the infill first"), nullptr, A::chevron),
         title(ui::tr(N_("Unlock the printer"))),
         real(&img::print_16x16, style::tile, N_("Speed limits\nTop speed allowed"), "Normal (Prusa)", ui::Accessory::chevron),
-        title(ui::tr(N_("Prusa functions"))),
+        title(ui::tr(N_("Machine"))),
         real(&img::settings_16x16, style::tile, N_("Printer functions\nStealth mode, sensors, alerts, crashes"), nullptr, A::chevron),
     };
     l.focus = 3;

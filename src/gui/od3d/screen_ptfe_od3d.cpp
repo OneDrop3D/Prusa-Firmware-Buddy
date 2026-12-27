@@ -33,7 +33,7 @@ namespace {
             return false;
         }
         if (calibration_assistant_active() || marlin_vars().is_processing.get()) {
-            warn_box(N_("Printer is busy. Please try repeating the action later."));
+            warn_box(ui::why::busy);
             return false;
         }
         return accelerometer_off_nozzle();
@@ -98,7 +98,7 @@ const char *ptfe_result_text(ptfe::Result result) {
 }
 
 MI_PTFE_AUTO::MI_PTFE_AUTO()
-    : MenuLink(N_("Measure automatically\nWith a preloaded spool"), &img::spool_16x16) {}
+    : MenuLink(N_("Measure the tube\nWith a preloaded spool"), &img::wizard_16x16) {}
 
 void MI_PTFE_AUTO::click(IWindowMenu &) {
     open_screen<ScreenPtfe>();
@@ -112,7 +112,7 @@ MI_PTFE_LENGTH_NOW::MI_PTFE_LENGTH_NOW()
 }
 
 MI_PTFE_START::MI_PTFE_START()
-    : MenuLink(N_("Measure the tube\nThe MMU loads the spool twice"), &img::wizard_16x16, expands_t::no) {}
+    : MenuLink(N_("Start the measurement\nThe MMU loads the spool twice"), &img::print_16x16, expands_t::no) {}
 
 void MI_PTFE_START::click(IWindowMenu &) {
     if (!printer_free()) {
@@ -168,7 +168,7 @@ void MI_PTFE_RESULT::show() {
 }
 
 ScreenPtfe::ScreenPtfe()
-    : BasicScreenMenu(_("MMU tube")) {
+    : BasicScreenMenu(_("Measure the tube")) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure (audit du 22/12, n° 28)
 }
 

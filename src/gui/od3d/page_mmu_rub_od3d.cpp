@@ -80,8 +80,7 @@ void draw_mmu_rub(ui::Canvas &c, const MmuRubModel &m) {
     }
     draw_note(c, m.note.data(), MmuRubModel::note_lines, m.note_tone);
 
-    const ui::ButtonSpec action = m.busy ? ui::ButtonSpec { .label = ui::tr(N_("Cancel")), .icon = &img::cancel_16x16, .look = ui::Look::outline }
-                                         : ui::ButtonSpec { .label = ui::tr(N_("Start")), .icon = &img::print_16x16, .look = ui::Look::primary };
+    const ui::ButtonSpec action = action_button(m.busy, N_("Start"), &img::print_16x16);
     ui::button(c, mmu_rub_page::target(T::tag_action, m.speed), action, ui::state(m.chrome.focus, T::tag_action, m.enabled[T::tag_action]));
     ui::button(c, mmu_rub_page::target(T::tag_cycles, m.speed), ui::raw(m.cycles.data()), ui::Look::raised, ui::state(m.chrome.focus, T::tag_cycles, m.enabled[T::tag_cycles]), &img::refresh_16x16);
     if (m.speed) {

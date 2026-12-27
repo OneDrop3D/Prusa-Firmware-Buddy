@@ -15,6 +15,7 @@ MI_PHASE_STEPPING_RESTORE_DEFAULTS::MI_PHASE_STEPPING_RESTORE_DEFAULTS()
     : MenuItemGcodeAction {
         _("Restore Defaults"),
         "M1977 D",
+        &img::reset_16x16,
     } {}
 
 ScreenMenuPhaseStepping::ScreenMenuPhaseStepping()

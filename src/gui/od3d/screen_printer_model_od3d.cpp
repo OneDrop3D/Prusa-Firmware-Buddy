@@ -158,7 +158,7 @@ void ScreenPrinterModel::apply() {
     }
     if ((stored ^ wanted) & mask(MachinePart::belts)) {
         StringViewUtf8Parameters<20> params;
-        if (!confirm_composed(_("Switch to %s? The belts change the X and Y scale: the printer restarts, then calibrates its homing again. Check only the parts you fitted.").formatted(params, model.editions[model.edition]), style::Tone::warning, N_("Apply"), N_("Cancel"))) {
+        if (!confirm_composed(_("Switch to %s? The belts change the X and Y scale: the printer restarts, then calibrates its homing again. Check only the parts you fitted.").formatted(params, model.editions[model.edition]), style::Tone::warning, N_("Apply"), N_("Not now"))) {
             return;
         }
     }

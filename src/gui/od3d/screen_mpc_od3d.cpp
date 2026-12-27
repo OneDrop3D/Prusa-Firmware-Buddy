@@ -140,7 +140,7 @@ bool MI_NOZZLE_CONTROL::on_item_selected(const OnItemSelectedArgs &args) {
 
 // TRADA-29 : la durée du registre (calib_registry_od3d.hpp, Test::mpc), comme la ligne du menu Calibrage
 MI_MPC_CALIBRATE::MI_MPC_CALIBRATE()
-    : IWindowMenuItem(_("Calibrate MPC model\nAbout 12 min, nozzle up to 200 °C"), &img::calibrate_white_16x16,
+    : IWindowMenuItem(_("Nozzle heating\nMPC model, about 12 min, up to 200 °C"), &img::wizard_16x16,
         marlin_client::is_printing() ? is_enabled_t::no : is_enabled_t::yes, is_hidden_t::no, expands_t::yes) {}
 
 void MI_MPC_CALIBRATE::Loop() {
@@ -243,7 +243,7 @@ MI_FLOW_TEMP_BOOST::MI_FLOW_TEMP_BOOST()
 
 ScreenMpcCalibration::ScreenMpcCalibration()
     : ui::PageScreen(true, ui::paint<MpcModel, draw_mpc>, &model, &model.chrome, style::page_area)
-    , header(this, ui::tr(N_("MPC calibration")), true)
+    , header(this, ui::tr(N_("Nozzle heating")), true)
     , action(this, foot_button(0, 0b001), tag_foot)
     , tabs(this, section_tab()) {
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la calibration

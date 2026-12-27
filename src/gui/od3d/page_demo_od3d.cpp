@@ -480,11 +480,11 @@ void draw_calibration(ui::Canvas &c, const CalibrationModel &m) {
     const CurveCtx curves { inner, style::accent };
     c.pixels(inner, curve_pixel, &curves);
     ui::progress_note(c, layout::note(2), m.note, m.percent, m.chrome.spin);
-    const ui::ButtonSpec action = m.measuring ? ui::ButtonSpec { .label = ui::tr(N_("Cancel")), .icon = &img::cancel_16x16, .look = ui::Look::outline }
+    const ui::ButtonSpec action = m.measuring ? ui::ButtonSpec { .label = ui::tr(N_("Stop")), .icon = &img::stop_16x16, .look = ui::Look::danger }
                                               : ui::ButtonSpec { .label = ui::tr(N_("Start")), .icon = &img::print_16x16, .look = ui::Look::primary };
     ui::button(c, layout::footer_button(0), action, ui::state(m.chrome.focus, CalibrationModel::tag_action));
-    ui::button(c, layout::footer_button(1), ui::tr(N_("Apply")), ui::Look::raised, ui::state(m.chrome.focus, CalibrationModel::tag_apply, m.can_apply), &img::ok_16x16);
-    ui::button(c, layout::footer_button(2), ui::tr(N_("Prusa value")), ui::Look::outline, ui::state(m.chrome.focus, CalibrationModel::tag_prusa), &img::arrow_left_16x16);
+    ui::button(c, layout::footer_button(1), ui::tr(N_("Apply")), ui::Look::raised, ui::state(m.chrome.focus, CalibrationModel::tag_apply, m.can_apply));
+    ui::button(c, layout::footer_button(2), ui::tr(N_("Prusa value")), ui::Look::outline, ui::state(m.chrome.focus, CalibrationModel::tag_prusa), &img::reset_16x16);
     ui::tab_bar(c, m.chrome);
 }
 

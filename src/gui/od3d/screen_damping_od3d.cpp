@@ -128,8 +128,8 @@ ScreenDamping::ScreenDamping()
     ClrMenuTimeoutClose(); // l'écran reste ouvert pendant la mesure
     model.foot.lines = damping_lines;
     model.foot.next = 1; // mesuré : « Appliquer » devient l'action principale
-    model.foot.buttons[1] = { .label = ui::tr(N_("Apply")), .icon = &img::ok_16x16 };
-    model.foot.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
+    model.foot.buttons[1] = { .label = ui::tr(N_("Apply")) };
+    model.foot.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::reset_16x16, .look = ui::Look::outline };
     for (uint8_t a = 0; a < damping::axis_count; ++a) {
         model.axes[a] = { .label = ui::raw(label_buf[a].data()), .value = ui::raw(value_buf[a].data()), .sub = ui::raw(sub_buf[a].data()), .big = true };
     }

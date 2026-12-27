@@ -3,6 +3,7 @@
 
 #include <bit>
 #include <img_resources.hpp>
+#include <option/has_od3d_ui.h>
 #include <raii/auto_restore.hpp>
 
 ScreenMenuInputShaper::ScreenMenuInputShaper()
@@ -10,6 +11,16 @@ ScreenMenuInputShaper::ScreenMenuInputShaper()
         _("INPUT SHAPER"),
         &img::settings_16x16,
     } {
+#if HAS_OD3D_UI()
+    #if HAS_INPUT_SHAPER_CALIBRATION()
+    Item<MI_IS_CALIB>().SetIconId(&img::calibrate_white_16x16);
+    #endif
+    Item<MI_IS_X_TYPE>().SetIconId(&img::metrics_16x16);
+    Item<MI_IS_X_FREQUENCY>().SetIconId(&img::x_axis_16x16);
+    Item<MI_IS_Y_TYPE>().SetIconId(&img::metrics_16x16);
+    Item<MI_IS_Y_FREQUENCY>().SetIconId(&img::y_axis_16x16);
+    Item<MI_IS_RESTORE_DEFAULTS>().SetIconId(&img::reset_16x16);
+#endif
     update_gui();
 }
 

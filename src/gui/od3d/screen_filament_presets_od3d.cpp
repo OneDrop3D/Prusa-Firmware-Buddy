@@ -281,7 +281,7 @@ void MI_PRESET_PRIORITY::Loop() {
 }
 
 MI_PRESET_RESTORE::MI_PRESET_RESTORE()
-    : MenuLink(N_("Restore Prusa value\nOne value or the whole preset"), &img::arrow_left_16x16) {
+    : MenuLink(N_("Restore Prusa value\nOne value or the whole preset"), &img::reset_16x16) {
     set_enabled(modified());
 }
 
@@ -303,7 +303,7 @@ ScreenFilamentPreset::ScreenFilamentPreset()
 // ---- Rétablir la valeur de Prusa ----
 
 MI_PRESET_RESET::MI_PRESET_RESET(uint8_t field)
-    : IWindowMenuItem(string_view_utf8::MakeNULLSTR(), &img::arrow_left_16x16, is_enabled_t::yes, is_hidden_t::no)
+    : IWindowMenuItem(string_view_utf8::MakeNULLSTR(), &img::reset_16x16, is_enabled_t::yes, is_hidden_t::no)
     , field(field) {
     if (field == fp::field_count) {
         SetLabel(_("Whole preset\nAll values back to Prusa's"));

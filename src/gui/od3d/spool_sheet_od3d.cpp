@@ -247,7 +247,7 @@ namespace {
                 zones[i].enable(a[i].enabled, !idle                                   ? ui::why::printing // un toucher dit pourquoi
                         : i == Tag::tag_material                                      ? ui::why::busy
                         : atelier::mmu_enabled() && !mmu                              ? ui::why::mmu
-                        : (in_mmu || i == Tag::tag_change) && !atelier::mmu_enabled() ? ui::why::other
+                        : (in_mmu || i == Tag::tag_change) && !atelier::mmu_enabled() ? ui::why::mmu_off
                         : in_mmu && nozzle_used                                       ? ui::why::in_nozzle
                                                                                       : ui::why::busy);
             }

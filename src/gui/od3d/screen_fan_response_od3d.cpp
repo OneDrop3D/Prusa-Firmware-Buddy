@@ -132,7 +132,7 @@ uint8_t fan_measure_percent(bool vibrations_follow) {
 
 ScreenFanResponse::ScreenFanResponse()
     : ui::PageScreen(true, ui::paint<FanModel, draw_fan>, &model, &model.chrome, style::page_area)
-    , header(this, ui::tr(N_("Print fan response")), true)
+    , header(this, ui::tr(N_("Fans")), true)
     , action(this, foot_button(0, 0b001), tag_foot)
     , curve(this, fan_curve())
     , tabs(this, section_tab()) {
@@ -278,7 +278,7 @@ void ScreenFanResponse::windowEvent(window_t *sender, GUI_event_t event, void *p
 // ---- Réglages › Fonctions OneDrop3D ----
 
 MI_FAN_RESPONSE::MI_FAN_RESPONSE()
-    : MenuLink(N_("Print fan response\nMeasured, sets the fan lead"), &img::fan_16x16) {}
+    : MenuLink(N_("Fans\nMeasured, sets the fan lead"), &img::fan_16x16) {}
 
 void MI_FAN_RESPONSE::click(IWindowMenu &) {
     open_screen<ScreenFanResponse>();

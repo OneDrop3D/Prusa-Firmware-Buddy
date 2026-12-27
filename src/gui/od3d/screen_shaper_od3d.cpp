@@ -35,7 +35,7 @@ namespace {
 
 ScreenShaper::ScreenShaper()
     : ui::PageScreen(true, ui::paint<DampingModel, draw_damping>, &model, &model.chrome, style::page_area)
-    , header(this, ui::tr(N_("Input Shaper")), true)
+    , header(this, ui::tr(N_("Ringing")), true)
     , action(this, foot_button(0, 0b101), tag_foot)
     , close(this, foot_button(2, 0b101), tag_foot + 2)
     , curves(this, damping_curves(), curve_of)

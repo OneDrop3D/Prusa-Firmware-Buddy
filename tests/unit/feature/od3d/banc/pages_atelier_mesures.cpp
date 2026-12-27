@@ -77,7 +77,7 @@ MmuSpeedModel example_speed(bool running) {
         m.cycle[3] = MmuSpeedModel::Cycle::running;
         m.cycle[4] = MmuSpeedModel::Cycle::none;
         set(m.time[4], "--");
-        say(m.note, N_("Test %d of %d, at %d mm/s. Cancel stops after this one."), 4, 6, 110);
+        say(m.note, N_("Test %d of %d, at %d mm/s. Stop waits for the end of this one."), 4, 6, 110);
     } else {
         set(m.time[5], "31.9");
         m.cycle[5] = MmuSpeedModel::Cycle::failed;
@@ -112,7 +112,7 @@ MmuRubModel example_rub(MmuRubModel::View view, bool interrupted = false) {
         m.phase = ui::tr(N_("Arriving at the extruder"));
         say(m.heard, N_("Rubbing noted: %d"), 3);
         say(m.left, N_("About %d min left"), 10);
-        say(m.note, N_("Cancel stops at the end of this cycle."));
+        say(m.note, N_("Stop waits for the end of this cycle."));
         break;
     case V::after:
         say(m.slot, N_("Slot %d"), 2);
@@ -293,9 +293,9 @@ void list_page(ui::Canvas &c, const List &l) {
 List example_mmu_settings(bool end) {
     using A = ui::Accessory;
     List l { .chrome = chrome_of(ui::tr(N_("MMU settings"))) };
-    l.items = { section(N_("Operation")), line(&img::spool_16x16, ui::raw("MMU"), A::toggle_on), line(&img::spool_16x16, ui::tr(N_("Cutter")), A::toggle_off),
-        line(&img::spool_16x16, ui::tr(N_("Spool Join"))), line(&img::spool_16x16, ui::tr(N_("Stealth Mode")), A::toggle_off),
-        section(N_("Tube and speed")), line(&img::metrics_16x16, ui::tr(N_("Front PTFE Length")), A::none, "341 mm"), line(&img::spool_16x16, ui::tr(N_("Measure automatically\nWith a preloaded spool"))),
+    l.items = { section(N_("Operation")), line(&img::finda_16x16, ui::raw("MMU"), A::toggle_on), line(&img::cutter_16x16, ui::tr(N_("Cutter")), A::toggle_off),
+        line(&img::transfer_icon_16x16, ui::tr(N_("Spool Join"))), line(&img::speaker_16x16, ui::tr(N_("Stealth Mode")), A::toggle_off),
+        section(N_("Tube and speed")), line(&img::width_16x16, ui::tr(N_("Front PTFE Length")), A::none, "341 mm"), line(&img::wizard_16x16, ui::tr(N_("Measure the tube\nWith a preloaded spool"))),
         line(&img::speed_16x16, ui::raw("Vitesse MMU\n115 mm/s, mesur\xC3\xA9" "e")), line(&img::selftest_16x16, ui::tr(N_("Rub test\nFinds where the filament rubs"))),
         section(N_("Update")), line(&img::spool_16x16, ui::tr(N_("Update the MMU via the front USB\nMMU micro-USB into the front port"))), line(&img::spool_16x16, ui::tr(N_("Update the MMU from a computer\nThe printer stops talking to it"))) };
     l.first = end ? 7 : 0;
@@ -304,11 +304,11 @@ List example_mmu_settings(bool end) {
 }
 
 List example_tube() {
-    List l { .chrome = chrome_of(ui::tr(N_("MMU tube"))) };
+    List l { .chrome = chrome_of(ui::tr(N_("Measure the tube"))) };
     static char result[96];
     std::snprintf(result, sizeof(result), "Derni\xC3\xA8re mesure\nFilament dans l'extrudeur : d\xC3\xA9" "chargez-le");
-    l.items = { line(&img::metrics_16x16, ui::tr(N_("Front PTFE Length")), ui::Accessory::none, "341 mm"),
-        line(&img::warning_16x16, ui::raw(result), ui::Accessory::none), line(&img::wizard_16x16, ui::tr(N_("Measure the tube\nThe MMU loads the spool twice")), ui::Accessory::none) };
+    l.items = { line(&img::width_16x16, ui::tr(N_("Front PTFE Length")), ui::Accessory::none, "341 mm"),
+        line(&img::warning_16x16, ui::raw(result), ui::Accessory::none), line(&img::print_16x16, ui::tr(N_("Start the measurement\nThe MMU loads the spool twice")), ui::Accessory::none) };
     l.focus = 2;
     return l;
 }

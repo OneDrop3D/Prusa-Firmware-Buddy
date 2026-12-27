@@ -21,7 +21,7 @@ ouvre les réglages expérimentaux de Prusa, comme son menu Réglages.
 | Calibration / Tuning | « n à faire » ou « À jour » (calibrations essentielles) | `ScreenMenuFeatures` |
 | Impression / Print jobs | Plaque, buse | `ScreenSetPrinting` |
 | Filament | Matières | `ScreenSetFilament` |
-| MMU (avec MMU) | Activé / Désactivé | `ScreenSetMMU` |
+| MMU (avec MMU) | Activé / Désactivé | `ScreenMenuMMUSettings` (« Réglages MMU », la page de l'Atelier) |
 | Matériel / Hardware | Tête, buse | `ScreenMenuHardware` (Prusa) |
 | Chambre / Chamber | Air, lumière | `ScreenSetChamber` |
 | Écran / Display | le thème choisi | `ScreenSetDisplay` |

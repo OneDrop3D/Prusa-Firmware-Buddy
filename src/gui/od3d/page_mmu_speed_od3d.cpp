@@ -49,11 +49,10 @@ void draw_mmu_speed(ui::Canvas &c, const MmuSpeedModel &m) {
     draw_note(c, m.note.data(), MmuSpeedModel::note_lines, m.tone);
 
     using T = MmuSpeedModel::Tag;
-    const ui::ButtonSpec action = m.busy ? ui::ButtonSpec { .label = ui::tr(N_("Cancel")), .icon = &img::cancel_16x16, .look = ui::Look::outline }
-                                         : ui::ButtonSpec { .label = ui::tr(N_("Start")), .icon = &img::print_16x16, .look = ui::Look::primary };
+    const ui::ButtonSpec action = action_button(m.busy, N_("Start"), &img::print_16x16);
     ui::button(c, layout::footer_button(T::tag_action), action, ui::state(m.chrome.focus, T::tag_action, m.enabled[T::tag_action]));
     ui::button(c, layout::footer_button(T::tag_slot), ui::raw(m.slot.data()), ui::Look::raised, ui::state(m.chrome.focus, T::tag_slot, m.enabled[T::tag_slot]));
-    ui::button(c, layout::footer_button(T::tag_prusa), ui::tr(N_("Prusa value")), ui::Look::outline, ui::state(m.chrome.focus, T::tag_prusa, m.enabled[T::tag_prusa]), &img::arrow_left_16x16);
+    ui::button(c, layout::footer_button(T::tag_prusa), ui::tr(N_("Prusa value")), ui::Look::outline, ui::state(m.chrome.focus, T::tag_prusa, m.enabled[T::tag_prusa]), &img::reset_16x16);
 }
 
 } // namespace od3d

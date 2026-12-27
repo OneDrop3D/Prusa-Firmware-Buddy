@@ -230,7 +230,7 @@ PrintExample example_step(const char *step, int8_t percent, bool can_cancel) {
     set(e.s.title, "Pr\xC3\xA9" "chargement 3");
     set(e.s.text, step);
     e.s.buttons = { ui::tr(N_("Stop")), ui::tr(N_("Hide")) };
-    e.s.looks = { ui::Look::outline, ui::Look::raised };
+    e.s.looks = { ui::Look::danger, ui::Look::raised };
     e.s.enabled = { can_cancel, true, true };
     e.s.count = 2;
     e.s.focus = can_cancel ? 0 : 1;

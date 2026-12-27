@@ -536,7 +536,7 @@ namespace {
         }
         if (marlin_vars().is_processing.get()) {
             // ECR-1 : la série attendrait derrière un G-code long (musique, MPC, chargement) sans pouvoir s'annuler avant
-            warn_box(N_("Printer is busy. Please try repeating the action later."));
+            warn_box(ui::why::busy);
             return;
         }
 #if HAS_INDX()
@@ -2037,11 +2037,11 @@ void ScreenCalibAssistant::show() {
         s = { N_("It's done"), nullptr, N_("Cancel") };
         break;
     case Stage::bed_full:
-        s = { N_("It's done"), nullptr, N_("Stop everything") };
+        s = { N_("It's done"), nullptr, N_("Stop everything"), true, true, true, ui::Look::danger };
         break;
     case Stage::accel_run:
     case Stage::cell_run:
-        s = { nullptr, N_("Skip this test"), N_("Stop everything") };
+        s = { nullptr, N_("Skip this test"), N_("Stop everything"), true, true, true, ui::Look::danger };
         break;
     case Stage::detach:
         s = { N_("It's done") };
@@ -2057,8 +2057,9 @@ void ScreenCalibAssistant::show() {
         stage_shown_ms = ticks_ms();
         const char *const labels[] = { s.a, s.b, s.c };
         const ui::Look looks[] = { ui::Look::primary, ui::Look::raised, s.c_look };
+        const bool start = flow.quick && (flow.stage == Stage::idle || flow.stage == Stage::propose); // « Démarrer », comme sur les pages de mesure
         for (uint8_t i = 0; i < std::size(labels); ++i) {
-            model.foot.buttons[i] = labels[i] ? ui::ButtonSpec { .label = ui::tr(labels[i]), .look = looks[i] } : ui::ButtonSpec {};
+            model.foot.buttons[i] = labels[i] ? ui::ButtonSpec { .label = ui::tr(labels[i]), .icon = start && i == 0 ? &img::print_16x16 : nullptr, .look = looks[i] } : ui::ButtonSpec {};
             zones[i]->set_visible(labels[i] != nullptr);
         }
         mark(layout::footer);

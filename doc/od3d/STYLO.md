@@ -237,7 +237,7 @@ lecture de moins d'une seconde, puis gardée en flash externe pour tout le trac�
 de suite et la lecture était coupée) ou un stylo couché si le fichier n'a pas de vignette, le bandeau « Tracé · stylo 2
 sur 3 » (ou l'étape du guide). Dans les blocs (essai du
 11/12) : « Vitesse » comme pour une impression (pourcentage ; T187 : jusqu'à la limite de la machine, Z 20 mm/s), puis
-« Appui » (l'appui réglé) à la place de Paramètres, qui ouvre sa feuille (l'éditeur de valeur : − et +, de −0,2 à +0,2 mm
+« Appui » (l'appui réglé) à la place d'« Ajuster », qui ouvre sa feuille (l'éditeur de valeur : − et +, de −0,2 à +0,2 mm
 par 0,02, appliqué pas à pas par les babysteps de Prusa, remis comme avant si on annule) ; rien à la place de Live Z ;
 « Pause », « Veille », « Arrêter ». Plus d'appui rapproche la pointe de la feuille (babystep négatif) ; total borné à ± 0,2 mm, défait à chaque `M2021` et à la fin (STY-12 : les babysteps décalent les moteurs sans changer
 la position connue ; sans cela ils s'ajoutaient d'un stylo et d'une feuille à l'autre) ; boutons éteints en butée, et hors du tracé (`stylo::trace()` : décalages posés, guide fini ; ni pause, ni

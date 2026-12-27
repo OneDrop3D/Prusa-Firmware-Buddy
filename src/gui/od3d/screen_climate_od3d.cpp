@@ -208,7 +208,7 @@ MI_CLIMATE_RECIPE::MI_CLIMATE_RECIPE(bool user, uint8_t list_index)
         return;
     }
 
-    // « PLA », puis « cible 20°C, max 38°C, filtre » (valeurs de Prusa)
+    // « PLA », puis « Cible 20 °C · max 38 °C · filtre » (valeurs de Prusa)
     const FilamentTypeParameters p = type.parameters();
     char target[24];
     if (p.chamber_target_temperature.has_value()) {
@@ -218,11 +218,11 @@ MI_CLIMATE_RECIPE::MI_CLIMATE_RECIPE(bool user, uint8_t list_index)
     }
     char max[24] = "";
     if (p.chamber_max_temperature.has_value()) {
-        ui::copy_tr(max, N_(", max %d°C"), int(*p.chamber_max_temperature));
+        ui::copy_tr(max, N_(" · max %d°C"), int(*p.chamber_max_temperature));
     }
     char filter[16] = "";
     if (p.requires_filtration) {
-        ui::copy_tr(filter, N_(", filter"));
+        ui::copy_tr(filter, N_(" · filter"));
     }
     snprintf(label.data(), label.size(), "%s\n%s%s%s", p.name.data(), target, max, filter);
     SetLabel(string_view_utf8::MakeRAM(label.data()));

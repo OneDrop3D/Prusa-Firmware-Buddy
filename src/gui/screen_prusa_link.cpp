@@ -8,6 +8,7 @@
 #include <gui/ScreenHandler.hpp>
 #include <netdev.h>
 #include <netif_settings.h>
+#include <option/has_od3d_ui.h>
 #include <wui.h>
 #include <wui_api.h>
 
@@ -83,6 +84,15 @@ ScreenMenuPrusaLink::ScreenMenuPrusaLink()
     } {
     // The user might want to read the password from here, don't time it out on them.
     ClrMenuTimeoutClose();
+#if HAS_OD3D_UI()
+    Item<MI_PL_ENABLED>().SetIconId(&img::power_16x16);
+    Item<MI_PL_USER>().SetIconId(&img::info_16x16);
+    Item<MI_PL_PASSWORD_VALUE>().SetIconId(&img::padlock_16x16);
+    Item<MI_IP4_ADDR>().SetIconId(&img::lan_16x16);
+    Item<MI_HOSTNAME>().SetIconId(&img::display_16x16);
+    Item<MI_PL_REGENERATE_PASSWORD>().SetIconId(&img::refresh_16x16);
+    Item<MI_PL_QRCODE>().SetIconId(&img::camera_16x16);
+#endif
 }
 
 void ScreenMenuPrusaLink::windowEvent(window_t *sender, GUI_event_t event, void *param) {

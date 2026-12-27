@@ -404,7 +404,7 @@ void ScreenPa::update() {
     const bool flexible = pa::flexible(slot); // audit du 22/12, n° 106 : refusé avant la question, pas après
     const bool can_measure = !busy && !other && !printing && !flexible && !calibration_assistant_active() && reachable(slot) && FilamentType::for_tool(VirtualToolIndex::from_raw(slot));
     show_action(*this, model.foot, action, ours, ours || can_measure, N_("Start"), &img::print_16x16, why_off(busy || other, flexible ? ui::why::flexible : ui::why::load_first));
-    enable_button(*this, model.foot, clear, 2, !busy && pa::record(slot).has_k(), busy ? ui::why::measuring : ui::why::not_measured);
+    enable_button(*this, model.foot, clear, 2, !busy && !printing && pa::record(slot).has_k(), why_off(busy, ui::why::not_measured));
     // Bascules : le motif de la mesure en cours ne change pas ; la meilleure ligne, s'il y a des lignes
     const uint8_t toggles = uint8_t(1u | (busy ? 0u : 2u) | (has_lines(slot) ? 4u : 0u));
     // À chaque passage : la raison change sans que l'état change (Zone::enable ne redessine qu'au changement)
@@ -496,7 +496,7 @@ void ScreenPa::windowEvent(window_t *sender, GUI_event_t event, void *param) {
             break;
         case tag_foot + 2:
             // L'effacement se confirme (retour du 23/11 : un K mesuré perdu)
-            if (confirm(N_("Forget the measured PA of this spool?"), style::Tone::danger, N_("Forget"), N_("Keep"))) {
+            if (confirm(N_("Forget the pressure advance?\nThe one measured for this spool will be lost."), style::Tone::danger, N_("Forget"), N_("Keep the measurement"))) {
                 pa::clear(slot);
                 show_values();
                 show_toggles();
@@ -565,7 +565,7 @@ void ScreenPaLines::choose(uint8_t index) {
     char k[12];
     format_k(k, sizeof(k), pa::k_to_e4(run.k[index]));
     StringViewUtf8Parameters<16> params;
-    if (!confirm_composed(_("Save line %d?\nK = %s for this spool.").formatted(params, int(index + 1), k), style::Tone::neutral, N_("Save"), N_("Cancel"))) {
+    if (!confirm_composed(_("Save line %d?\nK = %s for this spool.").formatted(params, int(index + 1), k), style::Tone::neutral, N_("Save"), N_("Not now"))) {
         return;
     }
     if (pa::choose_line(slot, index)) {

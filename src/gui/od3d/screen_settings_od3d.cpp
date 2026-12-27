@@ -9,6 +9,7 @@
 #include <feature/od3d/speed_limits_od3d.hpp>
 #include <img_resources.hpp>
 #include "menu_items_od3d.hpp"
+#include "screen_mmu_od3d.hpp"
 #include "screen_update_od3d.hpp"
 #include "text_od3d.hpp"
 #include "theme_od3d.hpp"
@@ -33,9 +34,6 @@
 #include <sound.hpp>
 #include <translator.hpp>
 #include <option/has_mmu2.h>
-#if HAS_MMU2()
-    #include <feature/od3d/mmu_flash_od3d.hpp>
-#endif
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION()
     #include <feature/od3d/calib_assistant_od3d.hpp>
 #endif
@@ -123,7 +121,7 @@ void ScreenSetPrinting::lock() {
 
 void ScreenSetPrinting::windowEvent(window_t *sender, GUI_event_t event, void *param) {
     if (event == GUI_event_t::LOOP) {
-        lock(); // REGL-21 : la ligne se rallume à la fin de l'impression, comme dans ScreenSetMMU
+        lock(); // REGL-21 : la ligne se rallume à la fin de l'impression, comme dans ScreenMenuMMUSettings
     }
     BasicScreenMenu::windowEvent(sender, event, param);
 }
@@ -133,35 +131,6 @@ ScreenSetFilament::ScreenSetFilament()
     Item<MI_FILAMENT_CHANGE_PREHEAT_ALL>().SetIconId(&img::temperature_16x16);
     Item<MI_ASK_COLOR_ON_LOAD>().SetIconId(&img::user_filament_16x16);
 }
-
-#if HAS_MMU2()
-ScreenSetMMU::ScreenSetMMU()
-    : BasicScreenMenu(string_view_utf8::MakeCPUFLASH("MMU")) {
-    Item<MI_MMU_ENABLE>().SetIconId(&img::finda_16x16);
-    Item<MI_MMU_CUTTER>().SetIconId(&img::cutter_16x16);
-    Item<MI_HW_MMU>().SetIconId(&img::width_16x16);
-    #if HAS_TOOL_MAPPING()
-    Item<MI_TOOL_MAPPING_PRESET>().SetIconId(&img::spool_16x16);
-    #endif
-    lock();
-}
-
-void ScreenSetMMU::lock() {
-    lock_while_printing(Item<MI_MMU_ENABLE>());
-    lock_while_printing(Item<MI_HW_MMU>()); // revue de UI-32 : la longueur du tube du MMU (menu de Prusa, sans garde)
-    // RG1-4 : l'écriture du firmware du MMU refuse le coupage (M709) : la ligne se grise au lieu de revenir en place sans rien dire
-    if (const auto phase = mmu_flash::status().phase; phase == mmu_flash::Phase::connecting || phase == mmu_flash::Phase::writing) {
-        Item<MI_MMU_ENABLE>().set_enabled(false);
-    }
-}
-
-void ScreenSetMMU::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-    if (event == GUI_event_t::LOOP) {
-        lock();
-    }
-    BasicScreenMenu::windowEvent(sender, event, param);
-}
-#endif
 
 ScreenSetChamber::ScreenSetChamber()
     : BasicScreenMenu(_("Chamber")) {
@@ -287,7 +256,7 @@ namespace {
         { &img::print_16x16, N_("Print jobs"), open_screen<ScreenSetPrinting>, Tile::heat, State::hint, N_("Plate, speed") },
         { &img::spool_16x16, N_("Filament"), open_screen<ScreenSetFilament>, Tile::filament, State::hint, N_("Materials") },
 #if HAS_MMU2()
-        { &img::finda_16x16, "MMU", open_screen<ScreenSetMMU>, Tile::filament, State::mmu, nullptr, false },
+        { &img::finda_16x16, "MMU", open_screen<ScreenMenuMMUSettings>, Tile::filament, State::mmu, nullptr, false },
 #endif
         { &img::nozzle_16x16, N_("Hardware"), open_screen<ScreenMenuHardware>, Tile::motion, State::hint, N_("Head, nozzle"), true, true },
         { &img::enclosure_16x16, N_("Chamber"), open_screen<ScreenSetChamber>, Tile::heat, State::hint, N_("Air, lights") },

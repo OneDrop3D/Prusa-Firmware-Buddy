@@ -123,11 +123,11 @@ msgstr "-"
 
 #: src/gui/screen_menu_network_status.hpp:37
 msgid "- DNS Server"
-msgstr "- Serveur DNS"
+msgstr "Serveur DNS"
 
 #: src/gui/screen_menu_network_status.hpp:30
 msgid "- Gateway"
-msgstr "- Passerelle"
+msgstr "Passerelle (box)"
 
 #: src/gui/wizard/selftest_frame_tool_offsets.cpp:77
 msgid ""
@@ -153,10 +153,9 @@ msgid ""
 "\n"
 "3. Follow on-screen instructions."
 msgstr ""
-"1. Ouvrez l'application Prusa sur votre appareil mobile.\n"
+"1. Ouvrez l'application Prusa sur le téléphone.\n"
 "\n"
-"2. Accédez au menu de l'application et sélectionnez \"Configurer le Wi-Fi de "
-"l'imprimante\".\n"
+"2. Dans son menu, touchez « Configurer le Wi-Fi de l'imprimante ».\n"
 "\n"
 "3. Suivez les instructions à l'écran."
 
@@ -268,7 +267,7 @@ msgstr ""
 #: src/common/client_response_texts.hpp:12
 #: src/common/client_response_texts.hpp:14
 msgid "ABORT"
-msgstr "ABANDONNER"
+msgstr "ARRÊTER"
 
 #: src/gui/screen_printing.cpp:699
 msgid "ABORTING ..."
@@ -305,11 +304,11 @@ msgstr "TOUJOURS"
 #: src/gui/screen/dialog_safety_timer.cpp:24
 #: tmp_error_headers/error_list.hpp:197
 msgid "Abort print?"
-msgstr "Annuler l'impression ?"
+msgstr "Arrêter l'impression ?"
 
 #: lib/Marlin/Marlin/src/feature/phase_stepping/calibration.cpp:1901
 msgid "Aborted."
-msgstr "Annulé."
+msgstr "Arrêté."
 
 #: src/feature/print_status_message/print_status_message_formatter_buddy.cpp:31
 msgid "Absorbing heat"
@@ -321,10 +320,9 @@ msgid ""
 "accelerometer cable is connected to the main board. You can also abort the "
 "calibration and continue using the printer with previous settings."
 msgstr ""
-"L'accéléromètre ne répond pas. Éteignez l'imprimante et assurez-vous que le "
-"câble de l'accéléromètre est connecté à la carte principale. Vous pouvez "
-"également interrompre la calibration et continuer à utiliser l'imprimante "
-"avec les paramètres précédents."
+"L'accéléromètre ne répond pas. Éteignez l'imprimante et vérifiez que son "
+"câble est branché à la carte mère. Vous pouvez aussi arrêter la calibration "
+"et garder les réglages précédents."
 
 #: src/gui/screen_menu_e2ee.cpp:67
 msgid "Accept all"
@@ -367,9 +365,9 @@ msgid ""
 "\n"
 "Please repeat the last step."
 msgstr ""
-"Le réglage de la vis de tension du capteur de porte n'a pas réussi.\n"
+"La vis du capteur de porte n'est pas encore bien réglée.\n"
 "\n"
-"Veuillez répéter la dernière étape."
+"Recommencez la dernière étape."
 
 #: src/feature/chamber_filtration/chamber_filtration.cpp:51
 msgid "Adv. filtration"
@@ -420,7 +418,7 @@ msgstr "Toutes les buses"
 
 #: src/gui/wizard/screen_fan_selftest.cpp:100
 msgid "All tests passed successfully."
-msgstr "Tous les tests ont été réussis avec succès."
+msgstr "C'est bon : tous les tests sont réussis."
 
 #: src/gui/MItem_experimental_tools.hpp:26
 msgid "Alt fan correction"
@@ -465,9 +463,9 @@ msgid ""
 "\n"
 "The current print will be cancelled and you will need to start over."
 msgstr ""
-"Annuler l'impression ?\n"
+"Arrêter l'impression ?\n"
 "\n"
-"L'impression actuelle sera perdue et devra être relancée."
+"Elle ne pourra pas reprendre : il faudra la relancer."
 
 #: src/gui/screen_menu_e2ee.cpp:34
 msgid ""
@@ -479,9 +477,7 @@ msgstr ""
 
 #: src/feature/door_sensor_calibration/screen_door_sensor_calibration.cpp:21
 msgid "Are you sure you want to skip the door sensor calibration for now?"
-msgstr ""
-"Êtes-vous sûr de vouloir ignorer la calibration du capteur de porte pour le "
-"moment ?"
+msgstr "Sauter la calibration du capteur de porte pour l'instant ?"
 
 #: src/gui/MItem_hardware.cpp:242 src/gui/screen_menu_e2ee.cpp:66
 msgid "Ask"
@@ -681,9 +677,9 @@ msgid ""
 "If you forgot to put the steel sheet on the heatbed, place it on and press "
 "Retry."
 msgstr ""
-"L'autotest de l'élément chauffant du plateau a échoué.\n"
+"Le test de chauffe du plateau a échoué.\n"
 "\n"
-"Si vous avez oublié de placer la plaque en acier sur le plateau chauffant, mettez-la et appuyez sur « Réessayer »."
+"Si la plaque en acier n'est pas dessus, posez-la, puis touchez « Réessayer »."
 
 #: tmp_error_headers/error_list.hpp:1570
 msgid "Bed leveling failed. Try again?"
@@ -738,8 +734,8 @@ msgid ""
 "Before you continue, unload the filament. Then press down the blue part on "
 "the fitting and pull the PTFE tube from the tool head."
 msgstr ""
-"Avant de continuer, déchargez le filament. Appuyez ensuite sur la pièce "
-"bleue du raccord et retirez le tube PTFE de la tête de l'outil."
+"Déchargez d'abord le filament. Ensuite, appuyez sur la bague bleue du "
+"raccord et retirez le tube PTFE de la tête."
 
 #: src/feature/gearbox_alignment/screen_gearbox_alignment.cpp:56
 msgid "Before you proceed, make sure filament is unloaded from the Nextruder."
@@ -757,7 +753,7 @@ msgstr "Réglage des courroies"
 #. Finish screen
 #: src/gui/screen/selftest/screen_manual_belt_tuning.cpp:51
 msgid "Belt tension has been successfully calibrated."
-msgstr "La tension de la courroie a été calibrée avec succès."
+msgstr "C'est bon : les courroies sont bien tendues."
 
 #: src/common/fanctl/print_fan_type.hpp:26
 #: src/gui/menu_item/menu_item_color.cpp:28
@@ -824,7 +820,7 @@ msgstr "CALIBRER LA PRISE D'ORIGINE À PARTIR DU MENU"
 
 #: src/gui/screen_menu_selftest_snake.hpp:93
 msgid "CALIBRATIONS & TESTS"
-msgstr "Calibrations et tests"
+msgstr "Calibrations"
 
 #: src/common/client_response_texts.hpp:26
 msgid "CANCEL"
@@ -997,9 +993,8 @@ msgid ""
 "Calibration of door sensor is only necessary for user-assembled printers or "
 "services door sensor. In all other cases you can skip this step."
 msgstr ""
-"La calibration du capteur de porte n'est nécessaire que pour les imprimantes "
-"assemblées par l'utilisateur ou la maintenance du capteur de porte. Dans "
-"tous les autres cas, vous pouvez ignorer cette étape."
+"Cette calibration n'est utile que si vous avez monté l'imprimante ou changé "
+"le capteur de porte. Sinon, sautez cette étape."
 
 #: tmp_error_headers/error_list.hpp:58
 msgid ""
@@ -1029,7 +1024,7 @@ msgstr ""
 
 #: src/gui/screen/screen_cancel_objects.cpp:167
 msgid "Cancel Object"
-msgstr "Annuler un objet"
+msgstr "Annuler des objets"
 
 #: src/gui/screen/screen_cancel_objects.cpp:18
 msgid "Canceled"
@@ -1330,7 +1325,7 @@ msgstr ""
 #: src/gui/wizard/selftest_frame_axis.cpp:28
 #: src/gui/screen_crash_recovery.cpp:93
 msgid "Checking axes"
-msgstr "Vérification axes"
+msgstr "Vérification des axes"
 
 #: src/gui/wizard/selftest_frame_firstlayer_questions.cpp:68
 msgid "Clean steel sheet."
@@ -1387,7 +1382,7 @@ msgstr "Traction à froid"
 
 #: src/gui/screen_cold_pull.cpp:312
 msgid "Cold Pull successfully completed"
-msgstr "Traction à froid terminée avec succès"
+msgstr "Traction à froid terminée"
 
 #. for XL only, enabled now because of translations
 #: src/gui/screen_cold_pull.cpp:316
@@ -1395,9 +1390,8 @@ msgid ""
 "Cold Pull successfully completed. Insert PTFE tube back in the fitting. You "
 "can continue printing. If the issue persists, repeat this procedure again."
 msgstr ""
-"Traction à froid terminée avec succès. Réinsérez le tube PTFE dans le "
-"raccord. Vous pouvez continuer à imprimer. Si le problème persiste, répétez "
-"cette procédure."
+"Traction à froid terminée. Remettez le tube PTFE dans son raccord. Vous "
+"pouvez imprimer. Si le problème revient, recommencez."
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:73
 #: src/gui/screen/openprinttag/screen_opt_info.cpp:297
@@ -1432,14 +1426,14 @@ msgid ""
 "  Y axis %3s %3dHz\n"
 "Store and use computed values?"
 msgstr ""
-"Shapers calculés :\n"
+"Filtres calculés :\n"
 "  Axe X %3s %3d Hz\n"
 "  Axe Y %3s %3d Hz\n"
-"Enregistrer et utiliser les valeurs calculées ?"
+"Les enregistrer et les utiliser ?"
 
 #: src/gui/screen_input_shaper_calibration.cpp:147
 msgid "Computing best shaper..."
-msgstr "Calcul du meilleur shaper..."
+msgstr "Calcul du meilleur filtre..."
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:381
 msgid "Confirm"
@@ -1543,11 +1537,11 @@ msgstr "Chocs en Y, au total"
 
 #: src/gui/screen_network_setup.cpp:369
 msgid "Credentials from INI"
-msgstr "Informations d'identification de l'INI"
+msgstr "Fichier de la clé USB"
 
 #: src/gui/screen_network_setup.cpp:393 src/gui/screen_network_setup.cpp:402
 msgid "Credentials via NFC"
-msgstr "Identifiants via NFC"
+msgstr "Wi-Fi par NFC"
 
 #: src/gui/screen/screen_cancel_objects.cpp:73
 msgid "Current Object"
@@ -1662,7 +1656,7 @@ msgstr "POSITION DU DOCK HORS LIMITES"
 
 #: src/common/client_response_texts.hpp:40
 msgid "DONE"
-msgstr "FINI"
+msgstr "TERMINÉ"
 
 #: tmp_error_headers/error_list.hpp:78
 msgid "DOOR OPEN"
@@ -1704,12 +1698,12 @@ msgstr "En douceur"
 
 #: src/gui/screen_network_setup.cpp:377
 msgid "Delete INI file"
-msgstr "Supprimer le fichier INI"
+msgstr "Supprimer le fichier"
 
 #: src/gui/screen_network_setup.cpp:377
 msgid "Delete credentials INI file? (Recommended)"
 msgstr ""
-"Supprimer le fichier INI des informations d'identification ? (Recommandé)"
+"Il contient le mot de passe du Wi-Fi. Le supprimer de la clé ? (Conseillé)"
 
 #: src/feature/print_status_message/print_status_message_formatter_buddy.cpp:39
 msgid "Detecting steel sheet"
@@ -1809,11 +1803,11 @@ msgstr "Avez-vous un capteur de filament installé ?"
 
 #: src/gui/screen/print/frame_tool_mapping.cpp:981
 msgid "Do you really want to abort print?"
-msgstr "Voulez-vous vraiment annuler l'impression ?"
+msgstr "Arrêter l'impression ? Elle ne pourra pas reprendre."
 
 #: src/gui/screen/dialog_safety_timer.cpp:24
 msgid "Do you really want to abort the print?"
-msgstr "Voulez-vous vraiment annuler l'impression ?"
+msgstr "Elle ne pourra pas reprendre."
 
 #: src/gui/screen/filament/screen_filaments_reorder.cpp:154
 msgid "Do you really want to restore default filament ordering?"
@@ -1871,10 +1865,10 @@ msgid ""
 "Default: %0.3f.\n"
 "Click NO to use the default value (recommended)"
 msgstr ""
-"Voulez-vous utiliser les valeurs actuelles ?\n"
-"Actuelles : %0.3f.\n"
-"Défaut : %0.3f.\n"
-"Cliquez sur NON pour utiliser la valeur par défaut (recommandé)"
+"Garder la valeur actuelle ?\n"
+"Actuelle : %0.3f.\n"
+"Par défaut : %0.3f.\n"
+"Touchez « Non » pour celle par défaut (conseillé)."
 
 #: src/gui/wizard/screen_heaters_selftest.cpp:81
 #: src/gui/wizard/selftest_frame_revise_printer_setup.cpp:35
@@ -1996,7 +1990,7 @@ msgstr "Ne touchez pas l'extrudeur."
 
 #: src/gui/screen_printer_setup.cpp:22
 msgid "Done"
-msgstr "Fini"
+msgstr "Terminé"
 
 #: src/gui/MItem_hardware.hpp:104 src/gui/selftest_action_helpers.cpp:81
 #: src/gui/MItem_tools.cpp:720
@@ -2183,7 +2177,7 @@ msgstr "Émuler le chien de garde"
 
 #: src/gui/MItem_menus.hpp:69
 msgid "Enable Filaments"
-msgstr "Activer les filaments"
+msgstr "Filaments affichés"
 
 #: src/gui/screen_menu_metrics.cpp:61
 msgid "Enable Metrics"
@@ -2248,7 +2242,7 @@ msgstr ""
 
 #: src/gui/screen_network_setup.cpp:97
 msgid "Enter Credentials Manually"
-msgstr "Saisir les informations d'identification manuellement"
+msgstr "Taper le nom et le mot de passe"
 
 #: src/gui/menu_item/menu_item_uuid.cpp:65
 msgid "Entered value is not a valid UUID"
@@ -2283,7 +2277,7 @@ msgid ""
 "Error saving crash dump report to the USB drive. Please reinsert the USB "
 "drive and try again."
 msgstr ""
-"Rapport non enregistré. Retirez la clé USB, remettez-la, puis réessayez."
+"Rapport non enregistré. Retirez la clé USB, remettez-la, puis recommencez."
 
 #: src/gui/MItem_menus.hpp:96
 msgid "Ethernet"
@@ -2396,7 +2390,7 @@ msgstr "ALERTE CHARGEMENT DU FILAMENT"
 #: src/gui/screen/filament/screen_filament_management_list.cpp:71
 #: src/gui/screen/filament/screen_filament_management.cpp:4
 msgid "FILAMENT MANAGEMENT"
-msgstr "GESTION DES FILAMENTS"
+msgstr "Mes filaments"
 
 #: src/gui/screen/screen_print_preview.cpp:178
 msgid "FILAMENT MAPPING"
@@ -2413,7 +2407,7 @@ msgstr "CAPTEURS FILAMENT"
 
 #: src/gui/screen/filament/screen_filaments_visibility.cpp:47
 msgid "FILAMENTS VISIBILITY"
-msgstr "VISIBILITÉ DES FILAMENTS"
+msgstr "Filaments affichés"
 
 #: src/gui/screen_change_filter.cpp:44
 msgid "FILTER CHANGE"
@@ -2644,7 +2638,7 @@ msgid ""
 "the USB drive and try again."
 msgstr ""
 "Réglages non chargés. Mettez sur la clé USB le fichier ini téléchargé depuis"
-" Connect, puis réessayez."
+" Connect, puis recommencez."
 
 #: src/common/gcode/gcode_info_scan.cpp:23
 #: src/common/gcode/gcode_info_scan.cpp:58
@@ -2703,7 +2697,7 @@ msgstr "Ventilateurs"
 
 #: src/gui/wizard/screen_fan_selftest.cpp:65
 msgid "Fan RPM tests"
-msgstr "Tests des RPM du ventilateur"
+msgstr "Vitesse des ventilateurs"
 
 #: src/gui/selftest_action_helpers.cpp:51
 msgid "Fan Test"
@@ -2832,8 +2826,8 @@ msgid ""
 "Filament detected. Unload filament now? Select NO to start the print with "
 "the currently loaded filament."
 msgstr ""
-"Filament détecté. Décharger le filament maintenant ? Sélectionnez NON pour "
-"démarrer l'impression avec le filament actuellement chargé."
+"Filament détecté. Le décharger maintenant ? Touchez « Non » pour imprimer "
+"avec lui."
 
 #.
 #: src/gui/screen/print/frame_compat_checks.cpp:152
@@ -2842,7 +2836,7 @@ msgstr "Incompatibilité de filament détectée"
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:217
 msgid "Filament inserted, press continue."
-msgstr "Filament inséré, appuyez sur continuer."
+msgstr "Filament inséré : touchez « Continuer »."
 
 #: src/feature/compatibility_checks/filament_compatibility.cpp:32
 msgid "Filament is abrasive, but tool does not have hardened nozzle installed."
@@ -2884,9 +2878,9 @@ msgid ""
 "Select NO to cancel the print.\n"
 "Select DISABLE FS to disable the filament sensor and continue print."
 msgstr ""
-"Filament non détecté. Charger le filament maintenant ?\n"
-"Choisissez NON pour annuler l'impression.\n"
-"Choisissez COUPER LE CAPTEUR pour imprimer sans lui."
+"Filament non détecté. En charger un maintenant ?\n"
+"Touchez « Non » pour arrêter l'impression.\n"
+"Touchez « Couper le capteur » pour imprimer sans lui."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:201
 msgid "Filament not loaded"
@@ -2894,7 +2888,7 @@ msgstr "Filament non chargé"
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:239
 msgid "Filament removed, press continue."
-msgstr "Filament retiré, appuyez sur continuer."
+msgstr "Filament retiré : touchez « Continuer »."
 
 #: src/feature/compatibility_checks/filament_compatibility.cpp:24
 msgid "Filament requires higher temperatures than what the tool can provide."
@@ -3471,7 +3465,7 @@ msgstr "Outil du GCode %i"
 
 #: src/feature/gearbox_alignment/screen_gearbox_alignment.cpp:14
 msgid "GEARBOX ALIGNMENT"
-msgstr "ALIGNEMENT DU RÉDUCTEUR"
+msgstr "Réducteur"
 
 #: src/gui/selftest_action_helpers.cpp:113
 msgid "Gantry Squareness"
@@ -3519,8 +3513,7 @@ msgstr "Alignement du réducteur"
 
 #: src/feature/gearbox_alignment/screen_gearbox_alignment.cpp:80
 msgid "Gearbox alignment in progress, please wait (approx. 20 seconds)"
-msgstr ""
-"Alignement du réducteur en cours, veuillez patienter (environ 20 secondes)"
+msgstr "Alignement du réducteur en cours, patientez (environ 20 secondes)."
 
 #: src/gui/MItem_mmu.hpp:208
 msgid "General Fails In Print"
@@ -3844,7 +3837,7 @@ msgstr "Températures des barrières thermiques"
 #: src/gui/wizard/screen_heaters_selftest.cpp:70
 #: src/gui/wizard/selftest_frame_temp.cpp:65
 msgid "Heatbreak status"
-msgstr "Statut du heatbreak"
+msgstr "État du heatbreak"
 
 #: tmp_error_headers/error_list.hpp:1479
 msgid "Heatbreak thermistor is disconnected. Inspect the wiring."
@@ -4096,7 +4089,7 @@ msgstr "SURINTENSITÉ PORT D'ENTRÉE"
 
 #: src/gui/screen_menu_input_shaper.cpp:10
 msgid "INPUT SHAPER"
-msgstr "Input shaper"
+msgstr "Ondulation"
 
 #: src/gui/screen_input_shaper_calibration.cpp:12
 msgid "INPUT SHAPER CALIBRATION"
@@ -4155,8 +4148,7 @@ msgid ""
 "If the filter on your enclosure is close to its expiration time (600 h), "
 "please change it for a new one."
 msgstr ""
-"Si le filtre de votre enceinte est proche de sa durée de péremption (600 h), "
-"veuillez le remplacer par un nouveau."
+"Si le filtre approche de 600 h d'utilisation, remplacez-le par un neuf."
 
 #: src/gui/wizard/selftest_frame_firstlayer_questions.cpp:61
 msgid ""
@@ -4391,7 +4383,7 @@ msgid ""
 msgstr ""
 "La porte de la chambre est-elle fermée ?\n"
 "\n"
-"Si ce n'est pas le cas, veuillez la fermer et confirmer."
+"Sinon, fermez-la, puis confirmez."
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:178
 msgid "Is there any filament in the tool or side filament sensors?"
@@ -4571,7 +4563,7 @@ msgstr "Tout charger"
 
 #: src/gui/screen_network_setup.cpp:72
 msgid "Load Config From File"
-msgstr "Charger la configuration à partir du fichier"
+msgstr "Lire un fichier de la clé USB"
 
 #: src/gui/MItem_mmu.hpp:184
 msgid "Load Fails In Print"
@@ -4832,7 +4824,7 @@ msgstr "MESSAGES"
 
 #: src/gui/screen_menu_metrics.cpp:83
 msgid "METRICS & LOG"
-msgstr "Métriques et journal"
+msgstr "Métriques"
 
 #: src/gui/screen_menu_metrics_list.cpp:44
 msgid "METRICS LIST"
@@ -5031,7 +5023,7 @@ msgstr ""
 
 #: src/gui/MItem_menus.hpp:60
 msgid "Manage Filaments"
-msgstr "Gérer les filaments"
+msgstr "Mes filaments"
 
 #: src/gui/MItem_hardware.cpp:221
 msgid "Manual"
@@ -5071,9 +5063,8 @@ msgid ""
 "Measured belt frequencies are out of the expected range.\n"
 "Please check that the gantry is aligned properly and repeat the calibration."
 msgstr ""
-"Les fréquences de courroie mesurées sont hors de la plage attendue.\n"
-"Veuillez vérifier que le portique est correctement aligné et répétez la "
-"calibration."
+"Les fréquences mesurées sont hors de la plage attendue.\n"
+"Vérifiez que le portique est bien aligné, puis recommencez."
 
 #: src/feature/indx_gantry_squareness/screen_gantry_squareness.cpp:105
 #, c-format
@@ -5230,7 +5221,7 @@ msgstr "Plus de détails sur"
 #: src/gui/screen_phase_stepping_calibration.cpp:222
 #, c-format
 msgid "Motor %c vibration reduced by %2d%%"
-msgstr "Vibrations du moteur %c réduites de %2d%%"
+msgstr "Vibrations du moteur %c réduites de %2d %%"
 
 #. Identical wording to dock_calibration's txt_lock_position; kept verbatim so both share one POT entry.
 #: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:34
@@ -5344,7 +5335,7 @@ msgstr "RÉSEAU"
 
 #: src/gui/screen_network_setup.cpp:465
 msgid "NETWORK SETUP"
-msgstr "CONFIGURATION DU RÉSEAU"
+msgstr "Réseau"
 
 #: src/gui/screen_menu_network_status.hpp:78
 msgid "NETWORK STATUS"
@@ -5524,10 +5515,9 @@ msgid ""
 "\n"
 "Press Continue to finish calibration or Adjust to repeat measuring."
 msgstr ""
-"Pas besoin de tourner les vis du tendeur.\n"
+"Les vis du tendeur sont bien réglées.\n"
 "\n"
-"Appuyez sur Continuer pour terminer la calibration ou sur Ajuster pour "
-"répéter la mesure."
+"Touchez « Continuer » pour finir, ou « Ajuster » pour remesurer."
 
 #: src/gui/screen_network_setup.cpp:334
 msgid "No network interface"
@@ -5769,11 +5759,11 @@ msgstr "Nettoyage de la buse"
 
 #: tmp_error_headers/error_list.hpp:1660
 msgid "Nozzle cleaning failed"
-msgstr "Échec du nettoyage de la buse."
+msgstr "Échec du nettoyage de la buse"
 
 #: tmp_error_headers/error_list.hpp:1577
 msgid "Nozzle cleaning failed."
-msgstr "Échec du nettoyage de la buse."
+msgstr "Le nettoyage de la buse a échoué."
 
 #: src/common/footer_def.cpp:51
 msgid "Nozzle diameter"
@@ -5857,10 +5847,9 @@ msgid ""
 msgstr ""
 "Le test de l'élément chauffant de la buse a échoué.\n"
 "\n"
-"La buse n'a pas atteint la température cible à temps. Vérifiez que la buse "
-"est correctement insérée dans la tête et réessayez.\n"
+"La buse n'a pas atteint la température cible à temps. Vérifiez que la buse est correctement insérée dans la tête et réessayez.\n"
 "\n"
-"Température atteinte : %u°C"
+"Température atteinte : %u °C"
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:193
 msgid "Nozzle high-flow mismatch"
@@ -6108,11 +6097,11 @@ msgstr "SURCHAUFFE DU PCB"
 
 #: src/gui/screen_menu_phase_stepping.cpp:22
 msgid "PHASE STEPPING"
-msgstr "PHASE STEPPING"
+msgstr "Vibrations moteurs"
 
 #: src/gui/screen_phase_stepping_calibration.cpp:40
 msgid "PHASE STEPPING CALIBRATION"
-msgstr "Vibration des moteurs"
+msgstr "Vibrations des moteurs"
 
 #: tmp_error_headers/error_list.hpp:57
 msgid "PIN NOT REACHED"
@@ -6227,7 +6216,7 @@ msgstr "Stationner outil %i"
 #: src/gui/screen/screen_filament_change.cpp:26
 #: src/gui/screen_input_shaper_calibration.cpp:108
 msgid "Parking"
-msgstr "Parking"
+msgstr "Rangement de la tête"
 
 #. //MSG_PROGRESS_RETURN_SELECTOR c=20
 #: src/gui/screen/screen_filament_change.cpp:77
@@ -6312,12 +6301,11 @@ msgstr "Calibration du Pas à pas en phase"
 
 #: src/gui/screen_phase_stepping_calibration.cpp:211
 msgid "Phase stepping calibration completed"
-msgstr "Calibration du pas à pas en phase terminée"
+msgstr "Vibrations des moteurs mesurées"
 
 #: src/gui/screen_phase_stepping_calibration.cpp:287
 msgid "Phase stepping defaults have been successfully restored."
-msgstr ""
-"Les valeurs par défaut du pas à pas en phase ont été restaurées avec succès."
+msgstr "Valeurs de Prusa remises pour les moteurs."
 
 #: src/gui/screen/toolhead/screen_toolhead_settings.cpp:237
 msgid "Pick Tool"
@@ -6345,7 +6333,7 @@ msgstr "Échecs de saisie"
 
 #: src/gui/screen_menu_network_status.hpp:21
 msgid "Ping | Loss"
-msgstr "Ping | Perte"
+msgstr "Réponse | Perte"
 
 #: src/gui/menu_item/menu_item_color.cpp:64
 msgid "Pink"
@@ -6354,9 +6342,7 @@ msgstr "Rose"
 #: src/gui/screen_home.cpp:186
 msgid ""
 "Please calibrate nozzle cleaner first before loading/unloading filaments."
-msgstr ""
-"Veuillez calibrer le nettoyeur de buse avant de charger/décharger les "
-"filaments."
+msgstr "Calibrez d'abord le nettoyeur de buse."
 
 #: src/gui/MItem_tools.cpp:1029
 msgid "Please calibrate the docks first."
@@ -6364,7 +6350,7 @@ msgstr "Veuillez d'abord calibrer les docks."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:149
 msgid "Please calibrate the nozzle cleaner first."
-msgstr "Veuillez d'abord calibrer le nettoyeur de buse."
+msgstr "Calibrez d'abord le nettoyeur de buse."
 
 #: tmp_error_headers/error_list.hpp:1304
 msgid "Please complete Calibrations & Tests before using the printer."
@@ -6376,9 +6362,9 @@ msgid ""
 "\n"
 "The configuration file can be generated in PrusaSlicer."
 msgstr ""
-"Veuillez insérer une clé USB contenant un fichier de configuration réseau.\n"
+"Insérez une clé USB avec un fichier de réglages réseau.\n"
 "\n"
-"Le fichier de configuration peut être généré dans PrusaSlicer."
+"PrusaSlicer peut le créer."
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:168
 msgid ""
@@ -6387,10 +6373,9 @@ msgid ""
 "\n"
 "You will need filament to finish this test later."
 msgstr ""
-"Veuillez vous assurer qu'il n'y a pas de filament dans les capteurs de "
-"filament latéraux et de l'outil.\n"
+"Vérifiez qu'il n'y a pas de filament dans le capteur de la tête, ni dans celui du côté.\n"
 "\n"
-"Vous aurez besoin de filament pour terminer ce test plus tard."
+"Il en faudra pour finir ce test."
 
 #: src/feature/indx_dock_calibration/screen_dock_calibration.cpp:35
 #, c-format
@@ -6411,11 +6396,11 @@ msgstr "Ouvrez l'idler et retirez le filament manuellement"
 
 #: src/gui/screen/screen_filament_change.cpp:32
 msgid "Please remove filament from filament sensor."
-msgstr "Veuillez retirer le filament du capteur de filament."
+msgstr "Retirez le filament du capteur de filament."
 
 #: tmp_error_headers/error_list.hpp:1528
 msgid "Please replace filament."
-msgstr "Veuillez remplacer le filament."
+msgstr "Remplacez le filament."
 
 #: tmp_error_headers/error_list.hpp:247
 msgid ""
@@ -6437,7 +6422,7 @@ msgstr ""
 
 #: src/gui/standard_frame/frame_wait.cpp:13 src/gui/screen_cold_pull.cpp:163
 msgid "Please wait"
-msgstr "Veuillez patienter"
+msgstr "Patientez"
 
 #: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:35
 msgid ""
@@ -6560,7 +6545,7 @@ msgstr "Prédef"
 
 #: src/gui/screen/screen_filament_change.cpp:91
 msgid "Press CONTINUE and push filament into MMU."
-msgstr "Appuyez sur CONTINUER et poussez le filament dans le MMU."
+msgstr "Touchez « Continuer », puis poussez le filament dans le MMU."
 
 #: src/gui/screen_menu_selftest_snake.cpp:366
 msgid "Previous Calibrations & Tests are not all done. Continue anyway?"
@@ -6693,13 +6678,12 @@ msgstr ""
 
 #: src/gui/MItem_tools.cpp:106
 msgid "Printer is busy. Please try repeating the action later."
-msgstr ""
-"L'imprimante est occupée. Veuillez essayer de répéter l'action plus tard."
+msgstr "Imprimante occupée. Recommencez plus tard."
 
 #. Waiting for homing and moving to wizard position
 #: src/gui/screen/selftest/screen_manual_belt_tuning.cpp:27
 msgid "Printer is homing, please wait."
-msgstr "L'imprimante est en cours de prise d'origine, veuillez patienter."
+msgstr "L'imprimante prend son origine. Patientez."
 
 #: tmp_error_headers/error_list.hpp:135
 msgid ""
@@ -6771,8 +6755,7 @@ msgid ""
 "Prusa Connect setup is not finished. Do you want to exit and abort the "
 "process?"
 msgstr ""
-"La configuration de Prusa Connect n'est pas terminée. Voulez-vous abandonner "
-"le processus ?"
+"La configuration de Prusa Connect n'est pas terminée. L'arrêter quand même ?"
 
 #: src/gui/MItem_menus.hpp:110
 msgid "PrusaLink"
@@ -6838,9 +6821,9 @@ msgid ""
 "\n"
 "Please wait until the purge is complete."
 msgstr ""
-"Purge du filament.\n"
+"Purge du filament en cours.\n"
 "\n"
-"Veuillez patienter."
+"Patientez."
 
 #: src/feature/wastebin_watcher/screen_wastebin_emptying.cpp:36
 msgid "Purging the nozzle"
@@ -6855,8 +6838,8 @@ msgid ""
 "Push the filament into the extruder and then, while still pushing, press "
 "CONTINUE."
 msgstr ""
-"Poussez le filament dans l'extrudeur puis, tout en continuant à pousser, "
-"appuyez sur CONTINUER."
+"Poussez le filament dans l'extrudeur et, sans relâcher, touchez « Continuer "
+"»."
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:196
 msgid ""
@@ -6940,7 +6923,7 @@ msgstr "RETIRER"
 
 #: src/gui/screen/filament/screen_filaments_reorder.cpp:188
 msgid "REORDER FILAMENTS"
-msgstr "Ordre des filaments"
+msgstr "Ordre filaments"
 
 #: src/common/client_response_texts.hpp:80
 msgid "REPLACE"
@@ -7132,7 +7115,7 @@ msgstr "Renommer"
 
 #: src/gui/MItem_menus.hpp:66
 msgid "Reorder Filaments"
-msgstr "Réorganiser les filaments"
+msgstr "Ordre des filaments"
 
 #: tmp_error_headers/error_list.hpp:1388
 msgid ""
@@ -7212,7 +7195,7 @@ msgstr "Redémarrage du MMU"
 #: src/gui/screen_menu_filament_sensors.hpp:14
 #: src/gui/MItem_input_shaper.cpp:122 src/gui/screen_menu_phase_stepping.cpp:16
 msgid "Restore Defaults"
-msgstr "Rétablir les valeurs par défaut"
+msgstr "Revenir aux valeurs de Prusa"
 
 #: src/gui/screen/screen_menu_internal_storage.cpp:67
 msgid "Restoring filesystem"
@@ -7288,9 +7271,7 @@ msgstr "Exécuter les autotests et les calibrations maintenant ?"
 #: src/gui/screen_phase_stepping_calibration.cpp:43
 msgid ""
 "Running the phase stepping calibration to reduce vibrations. Please wait..."
-msgstr ""
-"Exécution de la calibration du pas à pas en phase pour réduire les "
-"vibrations. Veuillez patienter..."
+msgstr "Mesure en cours pour réduire les vibrations des moteurs. Patientez..."
 
 #. Yes, this covers all GCode interupts, but try to explain what GCode interrupts mean to the user
 #: src/gui/MItem_crash.cpp:158
@@ -7355,12 +7336,12 @@ msgstr "RELAIS"
 
 #: src/gui/screen_network_setup.cpp:102
 msgid "SSID"
-msgstr "SSID"
+msgstr "Nom du Wi-Fi"
 
 #: src/gui/screen_network_setup.cpp:327
 #, c-format
 msgid "SSID: %s"
-msgstr "SSID : %s"
+msgstr "Wi-Fi : %s"
 
 #: src/gui/screen_network_setup.cpp:353
 #, c-format
@@ -7369,10 +7350,9 @@ msgid ""
 "\n"
 "You can now fully use all network features of the printer."
 msgstr ""
-"SSID : %s\n"
+"Wi-Fi : %s\n"
 "\n"
-"Vous pouvez désormais utiliser pleinement toutes les fonctionnalités réseau "
-"de l'imprimante."
+"Toutes les fonctions réseau de l'imprimante sont prêtes."
 
 #: src/gui/screen_network_setup.cpp:320
 #, c-format
@@ -7381,10 +7361,9 @@ msgid ""
 "\n"
 "You can press 'Finish' to continue connecting on the background."
 msgstr ""
-"SSID : %s\n"
+"Wi-Fi : %s\n"
 "\n"
-"Vous pouvez appuyer sur 'Terminer' pour continuer la connexion en arrière-"
-"plan."
+"Touchez « Terminer » : la connexion continue sans vous."
 
 #: src/gui/screen_menu_statistics.cpp:195
 msgid "STATISTICS"
@@ -7396,7 +7375,7 @@ msgstr "PLAQUE EN ACIER NON DÉTECTÉE"
 
 #: src/common/client_response_texts.hpp:100
 msgid "STOP"
-msgstr "STOP"
+msgstr "ARRÊTER"
 
 #: src/gui/screen_printing.cpp:702
 msgid "STOPPED"
@@ -7441,7 +7420,7 @@ msgstr "Enregistrement sur USB"
 
 #: src/gui/screen_network_setup.cpp:90
 msgid "Scan Networks"
-msgstr "Scanner les réseaux"
+msgstr "Chercher les Wi-Fi"
 
 #: src/gui/screen/selftest/screen_manual_belt_tuning.cpp:136
 #: src/gui/screen_error.cpp:33
@@ -7523,8 +7502,7 @@ msgstr ""
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:253
 msgid "Selftest FAILED. Enable logging to TXT from the settings for details."
 msgstr ""
-"ÉCHEC de l'autotest. Activez la journalisation au format TXT à partir des "
-"réglages pour plus de détails."
+"L'autotest a échoué. Pour les détails, activez le journal dans Réglages."
 
 #: tmp_error_headers/error_list.hpp:309
 msgid "Sensor Failure"
@@ -7572,7 +7550,7 @@ msgstr "Réglages"
 
 #: src/gui/screen_network_setup.cpp:80
 msgid "Setup Via NFC"
-msgstr "Configuration via NFC"
+msgstr "Par NFC, avec le téléphone"
 
 #: src/gui/MItem_steel_sheets.cpp:9
 msgid "Sheet Profile"
@@ -7597,7 +7575,7 @@ msgstr "Préparer un envoi"
 #. Shorthand for "short name". Max ~9 chars.
 #: src/gui/standard_frame/frame_opt_prompt.cpp:42
 msgid "Short"
-msgstr "Court"
+msgstr "Abrégé"
 
 #: src/gui/screen/filament/screen_filament_detail.cpp:22
 #: src/gui/screen/openprinttag/screen_opt_info.cpp:314
@@ -7679,7 +7657,7 @@ msgstr "Sauter"
 
 #: src/gui/screen_network_setup.cpp:58
 msgid "Skip Network Setup"
-msgstr "Ignorer la configuration du réseau"
+msgstr "Sauter ce réglage"
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:120
 msgid "Sliced for HT hotend"
@@ -7719,8 +7697,8 @@ msgid ""
 "Some of the parameters on the OpenPrintTag were missing or invalid. Please "
 "revise the highlighted fields."
 msgstr ""
-"Certains paramètres de l'OpenPrintTag étaient manquants ou invalides. "
-"Veuillez corriger les champs mis en évidence."
+"Des valeurs de l'OpenPrintTag manquent ou sont fausses. Corrigez les champs "
+"signalés."
 
 #: src/gui/MItem_tools.cpp:445
 msgid "Sort Files"
@@ -7791,8 +7769,8 @@ msgid ""
 "Steel sheet was not detected. Please put the sheet on to prevent printer "
 "damage."
 msgstr ""
-"Aucune plaque en acier n'a été détectée. Veuillez mettre la plaque pour "
-"éviter d'endommager l'imprimante."
+"La plaque en acier n'est pas sur le plateau. Posez-la pour ne pas abîmer "
+"l'imprimante."
 
 #: tmp_error_headers/error_list.hpp:1465
 msgid "Steppers disabled due to inactivity."
@@ -8070,7 +8048,7 @@ msgstr "RÉGLAGES DES OUTILS"
 
 #: src/gui/screen_menu_tune.hpp:105
 msgid "TUNE"
-msgstr "PARAMÈTRES"
+msgstr "Ajuster"
 
 #. Indicates that the filament data has been loaded from the OpenPrintTag
 #: src/common/filament.cpp:125
@@ -8129,8 +8107,7 @@ msgstr "Test du ventilateur de l'enceinte"
 #: src/gui/wizard/screen_fan_selftest.cpp:99
 #, c-format
 msgid "Testing fan rotation on %d%% power, please wait."
-msgstr ""
-"Test de rotation du ventilateur à %d%% de puissance, veuillez patienter."
+msgstr "Ventilateurs testés à %d %% de leur puissance. Patientez."
 
 #: src/gui/screen/screen_filament_change.cpp:169
 msgid "Testing filament"
@@ -8258,8 +8235,8 @@ msgid ""
 "The RPM test has failed, check both fans are free to spin and connected "
 "correctly."
 msgstr ""
-"Le test de RPM a échoué, vérifiez que les deux ventilateurs tournent "
-"librement et sont correctement connectés."
+"Le test a échoué. Vérifiez que les ventilateurs tournent librement et sont "
+"bien branchés."
 
 #: tmp_error_headers/error_list_mmu.hpp:67
 msgid ""
@@ -8360,7 +8337,7 @@ msgstr "L'impression en cours sera interrompue."
 
 #: src/feature/door_sensor_calibration/screen_door_sensor_calibration.cpp:32
 msgid "The door sensor is successfully calibrated now."
-msgstr "Le capteur de porte est maintenant calibré avec succès."
+msgstr "C'est bon : le capteur de porte est calibré."
 
 #: tmp_error_headers/error_list.hpp:324
 msgid ""
@@ -8428,9 +8405,8 @@ msgid ""
 "The gearbox alignment is only necessary for user-assembled or serviced "
 "gearboxes. In all other cases, you can skip this step."
 msgstr ""
-"L'alignement du réducteur n'est nécessaire que pour les réducteurs assemblés "
-"par l'utilisateur ou en cas de maintenance. Dans tous les autres cas, vous "
-"pouvez ignorer cette étape."
+"Cet alignement n'est utile que si vous avez monté ou réparé le réducteur. "
+"Sinon, sautez cette étape."
 
 #: tmp_error_headers/error_list.hpp:1367
 msgid ""
@@ -8713,9 +8689,7 @@ msgstr ""
 msgid ""
 "There was a timeout while waiting for measurement sample, please repeat the "
 "action."
-msgstr ""
-"Il y a eu un timeout lors de l'attente de l'échantillon de mesure, veuillez "
-"répéter l'action."
+msgstr "Le capteur n'a pas répondu à temps. Recommencez."
 
 #: src/gui/screen_network_setup.cpp:342
 msgid "There was an error connecting to the Wi-Fi."
@@ -8904,17 +8878,16 @@ msgid ""
 "To calibrate with currently loaded filament, press NEXT. To change filament, "
 "press UNLOAD."
 msgstr ""
-"Pour calibrer avec le filament déjà chargé, appuyez sur SUIVANT. Pour "
-"changer le filament, appuyez sur DÉCHARGER."
+"Pour calibrer avec le filament chargé, touchez « Suivant ». Pour en changer,"
+" touchez « Décharger »."
 
 #: src/gui/wizard/selftest_frame_firstlayer_questions.cpp:50
 msgid ""
 "To calibrate with currently loaded filament, press NEXT. To load filament, "
 "press LOAD. To change filament, press UNLOAD."
 msgstr ""
-"Pour calibrer avec le filament déjà chargé, appuyez sur SUIVANT. Pour "
-"charger un filament, appuyez sur CHARGER. Pour changer de filament, appuyez "
-"sur DÉCHARGER."
+"Pour calibrer avec le filament chargé, touchez « Suivant ». Pour en charger "
+"un, « Charger ». Pour en changer, « Décharger »."
 
 #: src/gui/screen_change_filter.cpp:32
 msgid ""
@@ -8927,19 +8900,15 @@ msgstr ""
 #: src/gui/screen_phase_stepping_calibration.cpp:41
 msgid ""
 "To learn more about the phase stepping calibration process, read the article:"
-msgstr ""
-"Pour en savoir plus sur le processus de calibration du pas à pas en phase, "
-"lisez l'article :"
+msgstr "Pour en savoir plus sur cette mesure (phase stepping), lisez :"
 
 #: src/gui/screen_help_fw_update.cpp:81
 msgid "To learn more including firmware downgrade, please visit:"
-msgstr ""
-"Pour en savoir plus, y compris sur la mise à niveau du firmware, veuillez "
-"visiter :"
+msgstr "Pour en savoir plus, même revenir à un firmware plus ancien :"
 
 #: src/gui/screen_network_setup.cpp:381
 msgid "To setup or troubleshoot your Wi-Fi, please visit:"
-msgstr "Pour configurer ou dépanner votre Wi-Fi, veuillez visiter :"
+msgstr "Pour régler ou dépanner le Wi-Fi :"
 
 #. Used in "The print will end:", keep it up to 10 characters
 #. here the "at" will be inconsistent with FormatMsgPrintWillEndOnDay_i18n @@TODO
@@ -9131,7 +9100,7 @@ msgid ""
 "sensitivity in the tune menu."
 msgstr ""
 "Vérifiez la tension des courroies, ou baissez\n"
-"la sensibilité dans Paramètres."
+"la sensibilité dans Réglages."
 
 #: src/gui/screen_crash_recovery.cpp:110
 msgid ""
@@ -9148,7 +9117,7 @@ msgstr "mar"
 
 #: src/gui/ScreenPrintingModel.cpp:47
 msgid "Tune"
-msgstr "Régler"
+msgstr "Ajuster"
 
 #: src/gui/screen/selftest/screen_manual_belt_tuning.cpp:48
 #, c-format
@@ -9161,7 +9130,7 @@ msgstr ""
 "Tournez les deux vis :\n"
 "%s %s tours\n"
 "\n"
-"Appuyez sur Continuer lorsque vous avez terminé."
+"Puis touchez « Continuer »."
 
 #: src/gui/screen/selftest/screen_selftest_fsensors.cpp:163
 msgid ""
@@ -9287,7 +9256,7 @@ msgstr "La clé USB contient un fichier BBF de firmware non pris en charge."
 
 #: src/gui/screen_menu_user_interface.cpp:8
 msgid "USER INTERFACE"
-msgstr "INTERFACE UTILISATEUR"
+msgstr "Interface"
 
 #: tmp_error_headers/error_list.hpp:1395
 msgid ""
@@ -9453,10 +9422,10 @@ msgstr ""
 "Courroie supérieure : %.1f Hz\n"
 "Courroie inférieure : %.1f Hz\n"
 "\n"
-"Tension optimale : %u à %u Hz\n"
+"Tension idéale : %u à %u Hz\n"
 "\n"
-"Prêt pour le calcul d'ajustement des vis.\n"
-"Appuyez sur « Continuer »."
+"Pour savoir de combien tourner les vis,\n"
+"touchez « Continuer »."
 
 #: tmp_error_headers/error_list.hpp:1297
 msgid ""
@@ -9587,9 +9556,7 @@ msgstr "En attente de temp."
 
 #: tmp_error_headers/error_list.hpp:1584
 msgid "Waiting for the user. Press \"Resume\" once the printer is ready."
-msgstr ""
-"En attente de l'utilisateur. Appuyez sur \"Reprendre\" une fois que "
-"l'imprimante est prête."
+msgstr "L'imprimante vous attend. Touchez « Reprendre » quand elle est prête."
 
 #: tmp_error_headers/error_list.hpp:1416
 msgid "Waiting for user input"
@@ -9619,7 +9586,7 @@ msgstr "Avertissement"
 
 #: src/gui/screen/screen_filament_change.cpp:46
 msgid "Was filament successfully extruded?"
-msgstr "Le filament a-t-il été extrudé avec succès ?"
+msgstr "Le filament est-il bien sorti ?"
 
 #: src/gui/screen/screen_filament_change.cpp:31
 msgid "Was filament unload successful?"
@@ -9639,14 +9606,13 @@ msgid ""
 "We need to start without the filament in the extruder. Please make sure "
 "there is no filament in the filament sensor."
 msgstr ""
-"Nous devons commencer sans filament dans l'extrudeur. Veuillez vous assurer "
-"qu'il n'y a pas de filament dans le capteur de filament."
+"Il faut commencer sans filament dans l'extrudeur. Vérifiez qu'il n'y en a "
+"pas dans le capteur."
 
 #: src/feature/gearbox_alignment/screen_gearbox_alignment.cpp:45
 msgid ""
 "We need to start without the filament in the extruder. Please unload it."
-msgstr ""
-"Nous devons commencer sans filament dans l'extrudeur. Veuillez le décharger."
+msgstr "Il faut commencer sans filament dans l'extrudeur. Déchargez-le."
 
 #: src/gui/wizard/selftest_frame_dock.cpp:161
 msgid "We suggest opening the online guide for the first-time calibration."
@@ -9716,8 +9682,8 @@ msgid ""
 "Wi-Fi credentials (SSID and password) discovered on the USB flash drive. "
 "Would you like to connect your printer to Wi-Fi now?"
 msgstr ""
-"Identifiants Wi-Fi (SSID et mot de passe) découverts sur la clé USB. "
-"Souhaitez-vous connecter votre imprimante au Wi-Fi maintenant ?"
+"La clé USB contient le nom et le mot de passe d'un Wi-Fi. S'y connecter "
+"maintenant ?"
 
 #: src/gui/screen_network_setup.cpp:403
 #, c-format
@@ -9727,10 +9693,10 @@ msgid ""
 "\n"
 "SSID: %s"
 msgstr ""
-"Identifiants Wi-Fi chargés via NFC.\n"
-"Appliquer les identifiants ?\n"
+"Wi-Fi reçu par NFC.\n"
+"L'utiliser ?\n"
 "\n"
-"SSID : %s"
+"Nom : %s"
 
 #: src/gui/wizard/selftest_result_eth.cpp:13
 msgid "WiFi connection"
@@ -9939,7 +9905,7 @@ msgid ""
 "You're already successfully connected through the ethernet cable.\n"
 "Switch to Wi-Fi and continue?"
 msgstr ""
-"Vous êtes déjà connecté avec succès via le câble Ethernet.\n"
+"Déjà connectée par le câble réseau.\n"
 "Passer au Wi-Fi et continuer ?"
 
 #: src/gui/screen_move_z.hpp:14
@@ -10023,7 +9989,7 @@ msgstr "fermée"
 
 #: src/gui/MItem_tools.cpp:728
 msgid "detached"
-msgstr "débranché"
+msgstr "Débranché"
 
 #: src/gui/screen/selftest/screen_manual_belt_tuning.cpp:46
 msgid "loosen"
@@ -10035,7 +10001,7 @@ msgstr "ouverte"
 
 #: src/gui/wizard/selftest_frame_calib_z.cpp:16
 msgid "please wait"
-msgstr "veuillez patienter"
+msgstr "patientez"
 
 #: src/gui/screen/selftest/screen_manual_belt_tuning.cpp:45
 msgid "tighten"
@@ -10119,7 +10085,7 @@ msgstr "Associer les couleurs"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Adjust"
-msgstr "Paramètres"
+msgstr "Ajuster"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Stop print"
@@ -10379,7 +10345,7 @@ msgstr "Pas pendant une impression."
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid "Pull the filament out of input %d at the back of the MMU, remove the spool, then press."
 msgstr ""
-"Tirez le filament hors de l'entrée %d, à l'arrière du MMU, puis enlevez la "
+"Tirez le filament hors de l'entrée %d, à l'arrière du MMU, puis retirez la "
 "bobine."
 
 #: src/gui/od3d/screen_skew_od3d.cpp
@@ -10589,7 +10555,7 @@ msgstr "Mesurer"
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Heating the nozzle to %d°"
-msgstr "Chauffe de la buse à %d°"
+msgstr "Chauffe de la buse à %d °C"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Purging..."
@@ -10644,10 +10610,6 @@ msgstr "Calibrez d'abord le modèle MPC."
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Calibration in progress."
 msgstr "Calibration en cours."
-
-#: src/gui/od3d/screen_mpc_od3d.cpp
-msgid "MPC calibration"
-msgstr "Calibration MPC"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Thermal model"
@@ -10705,10 +10667,6 @@ msgstr "Climat"
 msgid "Material recipes"
 msgstr "Recettes"
 
-#: src/gui/od3d/screen_climate_od3d.cpp
-msgid ", filter"
-msgstr ", filtre"
-
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid "Retraction\nPushed back exactly on return"
 msgstr ""
@@ -10726,7 +10684,7 @@ msgstr "Température mini"
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
 msgid "Nozzle down to %d° (%d/%d)"
-msgstr "Descente de la buse à %d° (%d/%d)"
+msgstr "Descente de la buse à %d °C (%d/%d)"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Another measurement is running."
@@ -10803,7 +10761,7 @@ msgstr "La ligne 1 est devant ; comptez les traits à droite de chaque ligne (tr
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
 msgid "Line at %d° (%d/%d)"
-msgstr "Ligne à %d° (%d/%d)"
+msgstr "Ligne à %d °C (%d/%d)"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "The accelerometer does not answer or reads wrongly. Attach it to the nozzle and plug it in, then Retry."
@@ -10870,7 +10828,7 @@ msgstr "Prévenir seulement"
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Last pulse\nPeak above the normal force"
 msgstr ""
-"Dernière impulsion\n"
+"Dernier choc\n"
 "Pic au-delà du normal"
 
 #: src/gui/od3d/screen_collision_od3d.cpp
@@ -10967,7 +10925,7 @@ msgstr "Débit"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Min temp"
-msgstr "Temp. min"
+msgstr "Temp. mini"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Speeds"
@@ -11017,7 +10975,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Turn the MMU on first (MMU settings)."
-msgstr "Activez d'abord le MMU (Réglages MMU)."
+msgstr "Activez le MMU dans Réglages MMU."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "MMU USB update"
@@ -11042,12 +11000,6 @@ msgstr "Installé :"
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "Restarting the MMU..."
 msgstr "Redémarrage du MMU..."
-
-#: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid "Measure automatically\nWith a preloaded spool"
-msgstr ""
-"Mesurer le tube\n"
-"Avec une bobine préchargée"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Last measurement"
@@ -11127,7 +11079,9 @@ msgstr "Filaments"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Restore Prusa value\nOne value or the whole preset"
-msgstr "Rétablir la valeur de Prusa\nUne valeur ou tout le préréglage"
+msgstr ""
+"Revenir aux valeurs de Prusa\n"
+"Une seule ou tout le préréglage"
 
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 msgid "Whole preset\nAll values back to Prusa's"
@@ -11342,14 +11296,6 @@ msgstr "Temps de montée"
 msgid "Print fan speed"
 msgstr "Régime"
 
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Print fan response"
-msgstr "Test ventilateur"
-
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Print fan response\nMeasured, sets the fan lead"
-msgstr "Réponse du ventilateur\nMesurée, règle la ventilation anticipée"
-
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Print fan rise time:"
 msgstr "Montée du ventilateur :"
@@ -11438,7 +11384,7 @@ msgstr "Accélération du filament\nSaut de l'extrudeur, bobine chargée"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Accel"
-msgstr "Accél"
+msgstr "Accél."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fil. accel."
@@ -11695,7 +11641,7 @@ msgstr "Nettoyage de la buse à %d °C sur la bande avant"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU not answering. Tests postponed, still to do: %d."
-msgstr "MMU muet. Tests reportés, encore à faire : %d."
+msgstr "Le MMU ne répond pas. Tests à faire : %d."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Homing without the accelerometer, please wait..."
@@ -11703,7 +11649,7 @@ msgstr "Prise d'origine sans l'accéléromètre, patientez..."
 
 #: src/gui/od3d/screen_mmu_usb_od3d.cpp
 msgid "The calibration assistant is using the MMU. Try again after this test."
-msgstr "L'assistant de calibration utilise le MMU. Réessayez après ce test."
+msgstr "L'assistant de calibration utilise le MMU. Recommencez après ce test."
 
 # lot UI-0
 #: src/gui/od3d/screen_menu_od3d.cpp
@@ -11843,7 +11789,7 @@ msgstr "Délai de la veille"
 msgid "Heaters delay\nAfter falling asleep, 0: immediately"
 msgstr ""
 "Délai des chauffes\n"
-"Une fois endormie, 0 : aussitôt"
+"Une fois en veille, 0 : aussitôt"
 
 #: src/gui/od3d/screen_sleep_od3d.cpp
 msgid "Heaters delay"
@@ -12050,14 +11996,14 @@ msgstr "Prise d'origine, patientez..."
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Start homes the printer first."
-msgstr "« Démarrer » cherche d'abord l'origine."
+msgstr "« Démarrer » prend d'abord l'origine."
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 #: src/gui/od3d/screen_mpc_od3d.cpp
 #: src/gui/od3d/screen_music_od3d.cpp
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Not enough memory, try again later."
-msgstr "Mémoire insuffisante, réessayez plus tard."
+msgstr "Mémoire insuffisante, recommencez plus tard."
 
 #: src/gui/od3d/screen_progress_od3d.cpp
 msgid "Stop the print"
@@ -12189,11 +12135,6 @@ msgstr "Intervention dans %s"
 msgid "Options"
 msgstr "Options"
 
-#: src/gui/od3d/screen_climate_od3d.cpp
-#, c-format
-msgid ", max %d°C"
-msgstr ", max %d °C"
-
 #: src/gui/od3d/spool_sheet_od3d.cpp
 #, c-format
 msgid "Head %d · %s"
@@ -12225,7 +12166,7 @@ msgstr "Pose de l'accéléromètre\nÀ plat et bien serré, ~%d min"
 #, c-format
 msgid "Motor vibrations\nPhase stepping, ~%d min"
 msgstr ""
-"Vibration des moteurs\n"
+"Vibrations des moteurs\n"
 "Phase stepping, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -12243,7 +12184,9 @@ msgstr "Chauffe de la buse\nModèle MPC, ~%d min"
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
 msgid "MMU tube length\nFront PTFE, ~%d min"
-msgstr "Longueur du tube du MMU\nPTFE avant, ~%d min"
+msgstr ""
+"Longueur du tube MMU\n"
+"PTFE avant, ~%d min"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 #, c-format
@@ -12457,10 +12400,6 @@ msgid "While printing"
 msgstr "Pendant l'impression"
 
 #: src/gui/od3d/screen_settings_od3d.hpp
-msgid "Prusa functions"
-msgstr "Fonctions de Prusa"
-
-#: src/gui/od3d/screen_settings_od3d.hpp
 msgid "Materials"
 msgstr "Matières"
 
@@ -12594,7 +12533,7 @@ msgstr "Calibration réussie"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Import from USB drive"
-msgstr "Importer depuis la clé USB"
+msgstr "Importer de la clé USB"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid ""
@@ -12602,7 +12541,7 @@ msgid ""
 "Remove the custom image"
 msgstr ""
 "Image d'origine\n"
-"Retirer l'image personnelle"
+"Supprimer votre image"
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Muted"
@@ -12686,7 +12625,7 @@ msgstr "Le thème n'a pas pu être enregistré"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Another theme is being stored, try again"
-msgstr "Un autre thème s'enregistre, réessayez"
+msgstr "Un autre thème s'enregistre, recommencez"
 
 #: src/gui/od3d/theme_perso_od3d.cpp
 msgid "Theme not found"
@@ -12860,7 +12799,7 @@ msgstr "Quand"
 
 #: src/gui/od3d/screen_sleep_od3d.hpp
 msgid "What sleeps"
-msgstr "Ce qui s'endort"
+msgstr "En veille"
 
 #: src/gui/od3d/screen_sleep_od3d.hpp
 msgid "Now"
@@ -12938,7 +12877,7 @@ msgid ""
 "Try again."
 msgstr ""
 "Imprimante occupée.\n"
-"Réessayez."
+"Recommencez."
 
 #: src/gui/od3d/op_status_gui_od3d.cpp
 msgid "Ending purge..."
@@ -13199,7 +13138,8 @@ msgstr "Activez le MMU dans Réglages MMU."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Toolhead sensor off or faulty. Check it in Settings > Filament."
-msgstr "Capteur de la tête éteint ou en panne. Vérifiez-le dans Réglages > Filament."
+msgstr ""
+"Capteur de la tête coupé ou en panne. Vérifiez-le dans Réglages > Filament."
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Filament in the extruder. Unload it first."
@@ -13228,7 +13168,7 @@ msgstr "Test du MMU en cours"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Wait until the MMU is ready."
-msgstr "Attendez que le MMU soit prêt."
+msgstr "MMU pas prêt : attendez."
 
 #: src/gui/od3d/atelier_od3d.cpp
 #, c-format
@@ -13493,7 +13433,7 @@ msgstr "Temps restant"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Temp"
-msgstr "Temp"
+msgstr "Temp."
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Fan test"
@@ -13553,7 +13493,7 @@ msgid ""
 "Below it or after 3 h: bed off"
 msgstr ""
 "Jusqu'à\n"
-"Dessous ou après 3 h : plateau coupé"
+"Puis plateau coupé (3 h au plus)"
 
 #: src/gui/od3d/screen_filament_presets_od3d.hpp
 msgid "My filaments"
@@ -13595,14 +13535,6 @@ msgstr "Vitesse de Prusa (marge)"
 #, c-format
 msgid "%d mm/s passed, but one level of safety margin keeps the Prusa speed."
 msgstr "%d mm/s passée, mais la marge de sécurité d'un palier garde la vitesse de Prusa."
-
-#: src/gui/od3d/screen_mpc_od3d.cpp
-msgid ""
-"Calibrate MPC model\n"
-"About 12 min, nozzle up to 200 °C"
-msgstr ""
-"Calibrer le modèle MPC\n"
-"Environ 12 min, buse jusqu'à 200 °C"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "After print"
@@ -13713,7 +13645,7 @@ msgstr "Ce fichier n'est pas une image QOI. Préparez-le avec image-demarrage.ht
 
 #: src/gui/od3d/screen_boot_sounds_od3d.cpp
 msgid "Could not remove the startup image."
-msgstr "Impossible de retirer l'image de démarrage."
+msgstr "Impossible de supprimer l'image de démarrage."
 
 #: src/gui/od3d/screen_settings_od3d.hpp
 msgid "Prepare OD3D_IMG.QOI with image-demarrage.html,\nthen copy it to the USB drive root."
@@ -13894,7 +13826,7 @@ msgid ""
 "wait a moment"
 msgstr ""
 "MMU pas prêt :\n"
-"patientez"
+"attendez"
 
 #: src/gui/od3d/why_od3d.hpp
 msgid ""
@@ -14182,8 +14114,8 @@ msgid ""
 "reopen that screen from the header, press Finish, then print again."
 msgstr ""
 "L'imprimante ne parle pas au MMU pendant sa mise à jour USB. Touchez « "
-"Abandonner », rouvrez son écran depuis l'en-tête, touchez « Terminer », puis"
-" relancez l'impression."
+"Arrêter », rouvrez son écran depuis l'en-tête, touchez « Terminer », puis "
+"relancez l'impression."
 
 #: src/gui/od3d/screen_damping_od3d.cpp
 msgid ""
@@ -14428,7 +14360,7 @@ msgid ""
 "0.05 to 0.15"
 msgstr ""
 "Hors limites :\n"
-"0,05 à 0,15"
+"0.05 à 0.15"
 
 #: src/gui/od3d/why_od3d.hpp
 msgid ""
@@ -14451,8 +14383,8 @@ msgid ""
 "MMU turned off\n"
 "in Settings"
 msgstr ""
-"MMU désactivé dans\n"
-"les Réglages"
+"MMU désactivé :\n"
+"voir Réglages MMU"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid ""
@@ -14488,7 +14420,7 @@ msgstr "L'imprimante n'a pas trouvé la tête. Replacez-la."
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "The action did not finish. Try again."
-msgstr "L'action ne s'est pas terminée. Réessayez."
+msgstr "L'action ne s'est pas terminée. Recommencez."
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""
@@ -15035,7 +14967,7 @@ msgstr "En attente du filament"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Choose a spool of the same material"
-msgstr "Choisissez une bobine de la même matière"
+msgstr "Choisissez une bobine de la même matière."
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid ""
@@ -15083,7 +15015,7 @@ msgstr "pas pendant une impression"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "printer busy, wait a moment"
-msgstr "imprimante occupée, patientez"
+msgstr "imprimante occupée : attendez"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "MMU off: turn it on in MMU settings"
@@ -15099,7 +15031,7 @@ msgstr "Firmware du MMU à mettre à jour"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "filament inside: unload it first"
-msgstr "filament engagé : déchargez-le"
+msgstr "filament chargé : déchargez-le"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -15209,7 +15141,7 @@ msgstr "Vitesse de Prusa"
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Keep mine"
-msgstr "Garder la mienne"
+msgstr "Garder les miennes"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid ""
@@ -15300,7 +15232,7 @@ msgstr "Pas pendant une impression"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "MMU not ready: wait, then try again"
-msgstr "MMU pas prêt : attendez et recommencez"
+msgstr "MMU pas prêt : attendez, puis recommencez"
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Toolhead sensor off: turn it on first"
@@ -15414,7 +15346,7 @@ msgstr "Matière à purger"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Motor vibration"
-msgstr "Vibration des moteurs"
+msgstr "Vibrations des moteurs"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Ringing on prints"
@@ -15554,7 +15486,7 @@ msgstr "Vous aurez l'accéléromètre à fixer, puis à retirer."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Touch a test to add or remove it."
-msgstr "Touchez un test pour l'ajouter ou l'enlever."
+msgstr "Touchez un test pour l'ajouter ou le retirer."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Touch a test to see its numbers."
@@ -15660,11 +15592,11 @@ msgstr "Arrêter cette mesure"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "Yes, it's removed"
-msgstr "Oui, il est retiré"
+msgstr "Il est retiré"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "No, still there"
-msgstr "Non, il y est encore"
+msgstr "Il est encore là"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
@@ -15800,7 +15732,7 @@ msgstr "Retirez l'accéléromètre"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Take it off the nozzle."
-msgstr "Enlevez-le de la buse."
+msgstr "Retirez-le de la buse."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Put the silicone sock back on the nozzle."
@@ -15848,7 +15780,7 @@ msgid ""
 "first."
 msgstr ""
 "Retirez l'accéléromètre s'il est sur la buse.\n"
-"« Démarrer » cherche d'abord l'origine."
+"« Démarrer » prend d'abord l'origine."
 
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "90% reached"
@@ -15872,7 +15804,7 @@ msgstr "Garde la première couche à la bonne hauteur quand la buse est chaude."
 
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "stalls"
-msgstr "cale"
+msgstr "bloque"
 
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "Finds the speeds that make the printer vibrate."
@@ -16038,7 +15970,7 @@ msgid ""
 "Nothing saved: stalls from the first step.\n"
 "Check the extruder, then start again."
 msgstr ""
-"Rien d'enregistré : cale au premier palier.\n"
+"Rien d'enregistré : blocage au premier palier.\n"
 "Vérifiez l'extrudeur, puis recommencez."
 
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
@@ -16402,7 +16334,7 @@ msgid ""
 "Position of the head, height of the bed.\n"
 "Keep your hands away."
 msgstr ""
-"L'imprimante prend ses repères.\n"
+"L'imprimante prend son origine.\n"
 "Position de la tête, hauteur du plateau.\n"
 "Éloignez les mains."
 
@@ -16536,7 +16468,7 @@ msgid ""
 "If the base has not moved, the head finds its home again, but the bed is not measured."
 msgstr ""
 "Même base, nouvelle feuille ?\n"
-"Si la base n'a pas bougé, la tête reprend ses repères, sans mesurer le plateau."
+"Si la base n'a pas bougé, la tête reprend son origine, sans mesurer le plateau."
 
 #: src/gui/od3d/stylo_steps_od3d.hpp
 msgid "The tip is centered"
@@ -16846,13 +16778,13 @@ msgid ""
 "again."
 msgstr ""
 "Le nettoyage ne s'est pas terminé. Vérifiez que rien ne bloque la tête, puis"
-" réessayez."
+" recommencez."
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid "The bed is too low. Raise it a little with Move axes, then try again."
 msgstr ""
 "Le plateau est trop bas. Montez-le un peu avec « Déplacer les axes », puis "
-"réessayez."
+"recommencez."
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "Not running"
@@ -16876,7 +16808,7 @@ msgstr ""
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 msgid "The nozzle is heating. Turn it off, then start again."
-msgstr "La buse chauffe. Éteignez-la, puis relancez."
+msgstr "La buse chauffe. Éteignez-la, puis recommencez."
 
 #: src/gui/od3d/screen_wiper_od3d.cpp
 msgid ""
@@ -17019,7 +16951,7 @@ msgid ""
 "Motor vibrations\n"
 "Phase stepping: back to Prusa"
 msgstr ""
-"Vibration des moteurs\n"
+"Vibrations des moteurs\n"
 "Phase stepping, valeurs de Prusa"
 
 #: src/gui/od3d/screen_menu_od3d.cpp
@@ -17039,7 +16971,7 @@ msgid ""
 "Turn on the\n"
 "setting above"
 msgstr ""
-"Activer\n"
+"Activez-le\n"
 "au-dessus"
 
 #: src/gui/screen_menu_network.cpp
@@ -17578,7 +17510,7 @@ msgid ""
 "As soon as they touch, press \"It touches\"."
 msgstr ""
 "Montez le plateau jusqu'à la pointe.\n"
-"Dès le contact, appuyez sur « Elle touche »."
+"Dès le contact, touchez « Elle touche »."
 
 #: src/gui/od3d/stylo_steps_od3d.hpp
 #, c-format
@@ -17756,8 +17688,8 @@ msgid ""
 "Automatic vent\n"
 "Opened by the head"
 msgstr ""
-"Aération automatique\n"
-"Ouverte par la tête"
+"Volets automatiques\n"
+"Ouverts par la tête"
 
 #: src/gui/od3d/screen_printer_model_od3d.cpp
 #, c-format
@@ -17869,11 +17801,11 @@ msgstr "Pas de couleur"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Printer busy, wait a moment"
-msgstr "Imprimante occupée, patientez"
+msgstr "Imprimante occupée : attendez"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Filament inside: unload it first"
-msgstr "Filament engagé : déchargez-le"
+msgstr "Filament chargé : déchargez-le"
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
 #, c-format
@@ -18029,3 +17961,96 @@ msgstr "Ligne 0.45 × 0.2 mm, mm/s² (estimé) :"
 msgid "The image must be 480 × 320 pixels. Make it with image-demarrage.html."
 msgstr ""
 "L'image doit faire 480 × 320 pixels. Préparez-la avec image-demarrage.html."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Stop waits for the end of this cycle."
+msgstr "« Arrêter » attend la fin de ce cycle."
+
+#: src/gui/od3d/screen_mmu_speed_od3d.cpp
+#, c-format
+msgid "Test %d of %d, at %d mm/s. Stop waits for the end of this one."
+msgstr ""
+"Essai %d sur %d, à %d mm/s.\n"
+"« Arrêter » attend la fin de celui-ci."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid ""
+"Forget the pressure advance?\n"
+"The one measured for this spool will be lost."
+msgstr ""
+"Oublier l'avance de pression ?\n"
+"Celle mesurée pour cette bobine sera perdue."
+
+#: src/gui/od3d/screen_shaper_od3d.cpp
+msgid "Ringing"
+msgstr "Ondulation"
+
+#: src/gui/od3d/screen_mpc_od3d.cpp
+msgid ""
+"Nozzle heating\n"
+"MPC model, about 12 min, up to 200 °C"
+msgstr ""
+"Chauffe de la buse\n"
+"Modèle MPC, environ 12 min, jusqu'à 200 °C"
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+msgid ""
+"Fans\n"
+"Measured, sets the fan lead"
+msgstr ""
+"Ventilateurs\n"
+"Mesurés pour la ventilation anticipée"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid "Measure the tube"
+msgstr "Mesurer le tube"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid ""
+"Measure the tube\n"
+"With a preloaded spool"
+msgstr ""
+"Mesurer le tube\n"
+"Avec une bobine préchargée"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid ""
+"Start the measurement\n"
+"The MMU loads the spool twice"
+msgstr ""
+"Démarrer la mesure\n"
+"Le MMU charge la bobine 2 fois"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Prusa settings"
+msgstr "Réglages de Prusa"
+
+#: src/gui/screen_menu_connect.cpp
+msgid "Server"
+msgstr "Serveur"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+#, c-format
+msgid " · max %d°C"
+msgstr " · max %d °C"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid " · filter"
+msgstr " · filtre"
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+msgid ""
+"Good: measured and saved.\n"
+"You will be warned if a file prints this spool colder."
+msgstr ""
+"C'est bon : mesuré et enregistré.\n"
+"Vous serez averti si un fichier l'imprime plus froid."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+#, c-format
+msgid ""
+"Good: the speeds to avoid are in color.\n"
+"Do not choose them in the slicer. Above %d mm/s, the measurement is less sure."
+msgstr ""
+"C'est bon : vitesses à éviter en couleur.\n"
+"Ne les choisissez pas dans le trancheur. Au-delà de %d mm/s, la mesure est moins sûre."

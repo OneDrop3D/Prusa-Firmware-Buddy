@@ -11,6 +11,7 @@
 #include <gui/od3d/page_screen_od3d.hpp>
 
 #include <algorithm> //find
+#include <utility>
 
 static constexpr uint8_t button_delim_size = 31;
 static constexpr uint8_t button_base_size = GuiDefaults::ButtonIconSize;
@@ -209,12 +210,37 @@ void IRadioButton::draw_0_btn() {
 
 static constexpr auto ButtonFont = Font::small; // OneDrop3D : la largeur de nos lettres (prusa_text_od3d.cpp)
 
-static void button_draw(Rect16 rc_btn, Color back_color, Color parent_color, const string_view_utf8 &text, bool is_selected);
+static void button_draw(Rect16 rc_btn, od3d::ui::Look look, Color parent_color, const string_view_utf8 &text, bool is_selected);
+
+/// OneDrop3D (interface G) : dans la rangée, la première réponse qui fait avancer est l'action principale ; ce qui arrête est
+/// rouge, comme sur nos pages
+static od3d::ui::Look look_of(Response response, bool &has_primary) {
+    switch (response) {
+    case Response::Abort:
+    case Response::Abort_invalidate_test:
+    case Response::Stop:
+        return od3d::ui::Look::danger;
+    case Response::Calibrate:
+    case Response::Continue:
+    case Response::Done:
+    case Response::Finish:
+    case Response::Next:
+    case Response::Ok:
+    case Response::Print:
+    case Response::Resume:
+    case Response::Retry:
+    case Response::Yes:
+        return std::exchange(has_primary, true) ? od3d::ui::Look::raised : od3d::ui::Look::primary;
+    default:
+        return od3d::ui::Look::raised;
+    }
+}
 
 // called internally, responses must exist
 void IRadioButton::draw_1_btn() {
     const char *txt_to_print = get_response_text(responseFromIndex(0));
-    button_draw(GetRect(), GetBackColor(), GetParent() ? GetParent()->GetBackColor() : GetBackColor(), _(txt_to_print),
+    bool has_primary = false;
+    button_draw(GetRect(), look_of(responseFromIndex(0), has_primary), GetParent() ? GetParent()->GetBackColor() : GetBackColor(), _(txt_to_print),
         IsEnabled(0) && !disabled_drawing_selected);
 }
 
@@ -222,6 +248,7 @@ void IRadioButton::draw_1_btn() {
 void IRadioButton::draw_n_btns(size_t btn_count) {
     const uint32_t MAX_TEXT_BUFFER = 128;
     Layout layout = getNormalBtnRects(btn_count);
+    bool has_primary = false;
 
     for (size_t i = 0; i < btn_count; ++i) {
         string_view_utf8 drawn = _(get_response_text(responseFromIndex(i)));
@@ -234,7 +261,7 @@ void IRadioButton::draw_n_btns(size_t btn_count) {
             drawn = string_view_utf8::MakeRAM(buffer);
         }
         if (responseFromIndex(i) != Response::_none) {
-            button_draw(layout.splits[i], GetBackColor(), GetParent() ? GetParent()->GetBackColor() : GetBackColor(), drawn,
+            button_draw(layout.splits[i], look_of(responseFromIndex(i), has_primary), GetParent() ? GetParent()->GetBackColor() : GetBackColor(), drawn,
                 GetBtnIndex() == i && IsEnabled(i) && !disabled_drawing_selected);
         }
     }
@@ -278,22 +305,23 @@ void IRadioButton::EnableDrawingSelected() {
     disabled_drawing_selected = false;
 }
 
-static void button_draw(Rect16 rc_btn, [[maybe_unused]] Color back_color, Color parent_color, const string_view_utf8 &text, bool is_selected) {
+static void button_draw(Rect16 rc_btn, od3d::ui::Look look, Color parent_color, const string_view_utf8 &text, bool is_selected) {
     // OneDrop3D (interface G) : notre bouton et notre police, une seule taille pour toute la rangée ; les capitales de Prusa
     // deviennent « Abandonner », comme les titres ; un ton plus clair : le choix de la molette
     struct Button {
         Rect16 rect;
         Color back;
+        od3d::ui::Look look;
         bool selected;
         std::array<char, 48> label {};
-    } button { rc_btn, parent_color, is_selected };
+    } button { rc_btn, parent_color, look, is_selected };
     text.copyToRAM(button.label.data(), button.label.size());
     od3d::text::title_case(button.label.data());
     od3d::ui::render(
         rc_btn, [](od3d::ui::Canvas &c, const void *model) {
             const Button &b = *static_cast<const Button *>(model);
             c.fill(b.rect, b.back);
-            od3d::ui::button(c, b.rect, { .label = od3d::ui::raw(b.label.data()) }, { .focused = b.selected });
+            od3d::ui::button(c, b.rect, { .label = od3d::ui::raw(b.label.data()), .look = b.look }, { .focused = b.selected });
         },
         &button, od3d::ui::screen_sink);
 }

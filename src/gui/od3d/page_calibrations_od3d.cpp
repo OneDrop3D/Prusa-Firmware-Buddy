@@ -134,7 +134,7 @@ Rect16 note_ring(const MeasureFoot &f) {
 }
 
 ui::ButtonSpec action_button(bool busy, const char *msgid, const img::Resource *icon) {
-    return busy ? ui::ButtonSpec { .label = ui::tr(N_("Cancel")), .icon = &img::cancel_16x16, .look = ui::Look::outline }
+    return busy ? ui::ButtonSpec { .label = ui::tr(N_("Stop")), .icon = &img::stop_16x16, .look = ui::Look::danger }
                 : ui::ButtonSpec { .label = ui::tr(msgid), .icon = icon, .look = ui::Look::primary };
 }
 

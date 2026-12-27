@@ -245,7 +245,7 @@ namespace {
             ui::copy_tr(m.text, text);
         }
         m.buttons[0] = ui::tr(op_status::cancel_is_purge() ? N_("Stop purging") : N_("Stop"));
-        m.looks[0] = ui::Look::outline;
+        m.looks[0] = ui::Look::danger;
         m.enabled[0] = op_status::can_cancel();
         m.buttons[1] = ui::tr(N_("Hide"));
         m.looks[1] = ui::Look::raised;
@@ -271,7 +271,7 @@ namespace {
             responses[n] = r;
             if (r == Response::Stop) {
                 m.buttons[n] = ui::tr(N_("Stop"));
-                m.looks[n] = ui::Look::outline;
+                m.looks[n] = ui::Look::danger;
             } else {
                 m.buttons[n] = ui::tr(op_status::response_text(r, phase));
                 m.looks[n] = primary_used ? ui::Look::raised : ui::Look::primary;

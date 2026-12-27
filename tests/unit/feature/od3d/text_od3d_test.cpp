@@ -174,6 +174,11 @@ TEST_CASE("paragraphe : pas de coupure entre un nombre et son unité, ni avant �
     CHECK(degre.substr(0, next_line(degre, 0, as("Chauffe 215 \xC2\xB0")).end) == "Chauffe");
     constexpr std::string_view mot = "Il reste 3 bobines vides";
     CHECK(mot.substr(0, next_line(mot, 0, as("Il reste 3 ")).end) == "Il reste 3"); // « bobines » n'est pas une unité
+    // Les guillemets restent avec leur mot, au début comme à la fin de la ligne
+    constexpr std::string_view cite = "Touchez \xC2\xAB Non \xC2\xBB pour finir";
+    CHECK(cite.substr(0, next_line(cite, 0, as("Touchez \xC2\xAB")).end) == "Touchez");
+    CHECK(cite.substr(0, next_line(cite, 0, as("Touchez \xC2\xAB Non")).end) == "Touchez");
+    CHECK(cite.substr(0, next_line(cite, 0, as("Touchez \xC2\xAB Non \xC2\xBB")).end) == "Touchez \xC2\xAB Non \xC2\xBB");
 }
 
 TEST_CASE("paragraphe : lignes de longueurs proches, jamais plus étroites que leur plus long mot") {

@@ -281,7 +281,7 @@ public:
 
         const auto response = marlin_server::wait_for_response(Phase::warn_abort);
         switch (response) {
-        case Response::Yes:
+        case Response::Abort:
             // Do not restore the original phase, we are aborting, this would cause unnecessary redraw
             return true;
         case Response::No:

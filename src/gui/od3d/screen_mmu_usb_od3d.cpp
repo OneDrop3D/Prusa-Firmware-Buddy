@@ -41,7 +41,7 @@ namespace {
         // MMU-3 : derrière un G-code (test du MMU, mesure), M709 S2 attendrait sa fin puis partirait seul, l'écran ayant
         // cessé d'attendre (pending_timeout_ms). Comme printer_free() de l'écran du tube ; entre deux tests d'une série, oui
         if (marlin_vars().is_processing.get()) {
-            warn_box(N_("Printer is busy. Please try repeating the action later."));
+            warn_box(ui::why::busy);
             return false;
         }
         if (calib_assistant::mmu_in_use()) { // la série reprend le MMU ensuite : les autres tests peuvent tourner pendant le flash

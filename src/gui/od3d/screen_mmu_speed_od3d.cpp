@@ -178,7 +178,7 @@ void ScreenMmuSpeed::show_info() {
         text(N_("Starting..."));
     } else if (ms::is_running()) {
         if (m.step < ms::levels.size()) {
-            put(info_text, N_("Test %d of %d, at %d mm/s. Cancel stops after this one."), m.step + 1, int(ms::levels.size()), int(ms::levels[m.step]));
+            put(info_text, N_("Test %d of %d, at %d mm/s. Stop waits for the end of this one."), m.step + 1, int(ms::levels.size()), int(ms::levels[m.step]));
         } else {
             put(info_text, N_("Checking %d mm/s..."), int(m.speed));
         }
@@ -231,7 +231,7 @@ void ScreenMmuSpeed::start() {
         return;
     }
     if (marlin_vars().is_processing.get() || calibration_assistant_active()) { // CALIB-9 : derrière un G-code long, la mesure partirait seule plus tard
-        warn_box(N_("Printer is busy. Please try repeating the action later."));
+        warn_box(ui::why::busy);
         return;
     }
     StringViewUtf8Parameters<4> params;
@@ -269,7 +269,7 @@ void ScreenMmuSpeed::windowEvent(window_t *sender, GUI_event_t event, void *para
             return;
         } else if (tag == Tag::tag_prusa) {
             // La vitesse vaut pour tout le MMU, pas pour la bobine choisie (audit du 22/12, n° 42)
-            if (confirm(N_("Go back to Prusa's speed?\nThe measured speed will be lost."), style::Tone::danger, N_("Prusa speed"), N_("Keep mine"))) { // la molette sur « Garder »
+            if (confirm(N_("Go back to Prusa's speed?\nThe measured speed will be lost."), style::Tone::danger, N_("Prusa value"), N_("Keep the measurement"))) { // la molette sur « Garder »
                 try_gcode("M2002 R");
             }
         }

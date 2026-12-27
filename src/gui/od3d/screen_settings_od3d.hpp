@@ -144,29 +144,6 @@ public:
     ScreenSetFilament();
 };
 
-#if HAS_MMU2()
-/// MMU : son fonctionnement (l'activer, le coupe-filament, le relais de bobine, la répartition des outils), puis son
-/// matériel (réglages du MMU, flash par l'USB, chargeur de démarrage)
-class ScreenSetMMU final : public BasicScreenMenu<MI_SECTION<N_("Operation")>, MI_MMU_ENABLE, MI_MMU_CUTTER,
-    #if HAS_LOADCELL()
-                               MI_SPOOL_JOIN_SLOTS,
-    #endif
-    #if HAS_TOOL_MAPPING()
-                               MI_TOOL_MAPPING_PRESET,
-    #endif
-                               MI_SECTION<N_("Hardware")>, MI_HW_MMU, MI_MMU_USB_FRONT, MI_MMU_USB, MI_MMU_BOOTLOADER_RESULT> {
-public:
-    ScreenSetMMU();
-
-protected:
-    /// UI-32 : « MMU » (M709 S0) et le matériel du MMU éteints pendant une impression
-    void windowEvent(window_t *sender, GUI_event_t event, void *param) override;
-
-private:
-    void lock();
-};
-#endif
-
 /// Chambre : l'air (filtration, pièce refroidie après l'impression, climat : consignes par matière), puis les lumières et la caméra
 class ScreenSetChamber final : public BasicScreenMenu<MI_SECTION<N_("Air")>, MI_CHAMBER_FILTRATION, MI_PART_COOLING, MI_CHAMBER_CLIMATE,
                                    MI_SECTION<N_("Lights and camera")>, MI_LIGHTS, MI_CAM_USB_PWR> {

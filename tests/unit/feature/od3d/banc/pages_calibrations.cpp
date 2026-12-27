@@ -119,7 +119,7 @@ void show(const char *name, const Model &m) {
 using FanPage = Page<FanModel, draw_fan>;
 
 FanPage fan(const char *rise, const char *lead, const char *rpm, MeasureFoot f, float done) {
-    FanPage p { .m = { .chrome = chrome_of(N_("Print fan response")), .rise = ui::raw(rise), .lead = ui::raw(lead), .rpm = ui::raw(rpm), .range = ui::raw("0-8 s"), .curve = done > 0, .foot = f } };
+    FanPage p { .m = { .chrome = chrome_of(N_("Fans")), .rise = ui::raw(rise), .lead = ui::raw(lead), .rpm = ui::raw(rpm), .range = ui::raw("0-8 s"), .curve = done > 0, .foot = f } };
     if (done > 0) {
         Rect16 r = fan_curve();
         r = Rect16(r.Left(), r.Top(), uint16_t(r.Width() * done), r.Height());
@@ -137,7 +137,7 @@ MeasureFoot with_start(MeasureFoot f) {
 /// Et le repli, en dernière colonne
 MeasureFoot with_prusa(MeasureFoot f, bool active) {
     f = with_start(f);
-    f.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::arrow_left_16x16, .look = ui::Look::outline };
+    f.buttons[2] = { .label = ui::tr(N_("Prusa value")), .icon = &img::reset_16x16, .look = ui::Look::outline };
     f.enabled = active ? 0b101 : 0b001;
     return f;
 }
@@ -174,7 +174,7 @@ DampingPage damping(bool measured, MeasureFoot f, bool y = true) {
 void dampings() {
     const auto buttons = [](MeasureFoot f, uint8_t enabled) {
         f = with_prusa(f, true);
-        f.buttons[1] = { .label = ui::tr(N_("Apply")), .icon = &img::ok_16x16 };
+        f.buttons[1] = { .label = ui::tr(N_("Apply")) };
         f.next = 1;
         f.enabled = enabled;
         return f;
@@ -197,7 +197,7 @@ void dampings() {
 /// Input shaper (18/12) : la même page, en mesure puis au bilan
 void shapers() {
     DampingPage p = damping(true, with_start(busy(say(N_("Measuring %c axis: %d%%"), 'Y', 40), damping_lines, 40)));
-    p.m.chrome = chrome_of("Input Shaper");
+    p.m.chrome = chrome_of(N_("Ringing"));
     p.m.range = ui::raw("30-99 Hz");
     p.m.axes = { {
         { .label = ui::tr(N_("X axis")), .value = ui::raw("MZV 62.2 Hz"), .sub = ui::raw(""), .big = true },
@@ -318,7 +318,7 @@ void speeds() {
 
 MpcModel mpc(int8_t current, bool failed, MeasureFoot f) {
     using Mark = ui::StepSpec::Mark;
-    MpcModel m { .chrome = chrome_of(N_("MPC calibration")), .temp = ui::raw("143 \xC2\xB0" "C"), .foot = f };
+    MpcModel m { .chrome = chrome_of(N_("Nozzle heating")), .temp = ui::raw("143 \xC2\xB0" "C"), .foot = f };
     m.foot.buttons[0] = action_button(f.busy, N_("Start"), &img::print_16x16);
     const char *texts[] = { N_("Cooling"), N_("Free heating"), N_("Measuring losses (fan)"), N_("Computing the model") };
     for (int8_t i = 0; i < 4; ++i) {
@@ -483,7 +483,7 @@ void foot(AssistantModel &m, const char *a, const char *b, const char *c, ui::Lo
     const char *const labels[] = { a, b, c };
     const ui::Look looks[] = { ui::Look::primary, ui::Look::raised, c_look };
     for (uint8_t i = 0; i < 3; ++i) {
-        m.foot.buttons[i] = labels[i] ? ui::ButtonSpec { .label = ui::tr(labels[i]), .look = looks[i] } : ui::ButtonSpec {};
+        m.foot.buttons[i] = labels[i] ? ui::ButtonSpec { .label = ui::tr(labels[i]), .icon = labels[i] == std::string_view("Start") ? &img::print_16x16 : nullptr, .look = looks[i] } : ui::ButtonSpec {};
     }
 }
 
@@ -509,7 +509,7 @@ void assistants() {
     m.foot.enabled = 0b110;
     draw("calib-assistant-tout-fait", m);
     m = assistant(true, "kkroo", said(N_("Axis %c: sweep around the resonance"), 'X') + "\n" + said(N_("Stay close: the accelerometer comes off after this.")), true);
-    foot(m, nullptr, N_("Skip this test"), N_("Stop everything"));
+    foot(m, nullptr, N_("Skip this test"), N_("Stop everything"), ui::Look::danger);
     status(m, 3, 5, 51, 18);
     m.chrome.focus = tag_foot + 2;
     draw("calib-assistant-serie", m);
@@ -526,7 +526,7 @@ void assistants() {
         draw(name.c_str(), m);
     }
     m = assistant(false, "kkkrook--------m", said(N_("Axis %c: short moves with its filter"), 'X'), true);
-    foot(m, nullptr, N_("Skip this test"), N_("Stop everything"));
+    foot(m, nullptr, N_("Skip this test"), N_("Stop everything"), ui::Look::danger);
     status(m, 4, 7, 50, 8);
     m.chrome.focus = tag_body + 3;
     draw("calib-assistant-serie-toutes", m);
@@ -549,7 +549,7 @@ void assistants() {
     foot(m, N_("It's done"), nullptr, nullptr);
     draw("calib-assistant-consigne-7-retirer", m);
     m = guide(Tone::warning, N_("The bed is full\nCareful: the nozzle and the bed are hot.\n1. Remove the test prints.\n2. Put the clean sheet back."));
-    foot(m, N_("It's done"), nullptr, N_("Stop everything"));
+    foot(m, N_("It's done"), nullptr, N_("Stop everything"), ui::Look::danger);
     draw("calib-assistant-consigne-6-plein", m);
     m = guide(Tone::neutral, N_("Empty the bed\n1. Remove everything from it.\n2. Check that it is clean.\nEach test prints in its own place on it."));
     foot(m, N_("It's done"), nullptr, N_("Cancel"));

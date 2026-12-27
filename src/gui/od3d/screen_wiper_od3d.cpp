@@ -127,7 +127,7 @@ namespace {
         case R::none:
         case R::done:
             // « Non » d'office : la tête part dès le « Oui »
-            if (asked.action == Action::release && confirm(N_("Push the head to the wiper\nThe motors are off: push it gently, then take your hand out. The head moves right after your answer."), style::Tone::warning, N_("In place, hand out"), N_("Cancel"))) {
+            if (asked.action == Action::release && confirm(N_("Push the head to the wiper\nThe motors are off: push it gently, then take your hand out. The head moves right after your answer."), style::Tone::warning, N_("In place, hand out"), N_("Not now"))) {
                 (void)send(Action::measure);
             }
             return;
@@ -303,7 +303,7 @@ void MI_WIPER_VALUE::click(IWindowMenu &) {
     }
     const Action action = Action(uint8_t(Action::corner_a) + which);
     if ((action == Action::corner_a || action == Action::corner_b) && wiper::settings().rows
-        && !confirm(N_("Save this corner?\nThe saved rows are forgotten."), style::Tone::danger, N_("Save the corner"), N_("Cancel"))) {
+        && !confirm(N_("Save this corner?\nThe saved rows are forgotten."), style::Tone::danger, N_("Save the corner"), N_("Not now"))) {
         return;
     }
     (void)send(action);
@@ -344,7 +344,7 @@ MI_WIPER_TEST::MI_WIPER_TEST()
 
 void MI_WIPER_TEST::click(IWindowMenu &) {
     // La garde d'abord : pas de question pour un nettoyage qui serait refusé. « Non » d'office (audit du 22/12, n° 8)
-    if (may_start_measure() && confirm(N_("Is the bed empty?\nAny print left on it would hit the head."), style::Tone::warning, N_("The bed is empty"), N_("Cancel"))) {
+    if (may_start_measure() && confirm(N_("Is the bed empty?\nAny print left on it would hit the head."), style::Tone::warning, N_("The bed is empty"), N_("Not now"))) {
         (void)send(Action::clean);
     }
 }

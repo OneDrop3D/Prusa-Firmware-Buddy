@@ -66,7 +66,7 @@ inline constexpr EnumArray<PhaseNozzleCleaningFailed, PhaseResponses, PhaseNozzl
 #if HAS_SWITCHABLE_AUTO_RETRACT()
         { PhaseNozzleCleaningFailed::offer_auto_retract_enable, { Response::Yes, Response::No } },
 #endif
-        { PhaseNozzleCleaningFailed::warn_abort, { Response::Yes, Response::No } },
+        { PhaseNozzleCleaningFailed::warn_abort, { Response::No, Response::Abort } },
 };
 
 } // namespace ClientResponses

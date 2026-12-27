@@ -967,9 +967,11 @@ void ScreenMMUMotors::windowEvent(window_t *sender, GUI_event_t event, void *par
 
 ScreenMenuMMUSettings::ScreenMenuMMUSettings()
     : ScreenMenuMMUSettingsBase(_("MMU settings"), &img::settings_16x16) {
-    // Les mêmes icônes que Réglages › MMU
     Item<MI_MMU_ENABLE>().SetIconId(&img::finda_16x16);
     Item<MI_MMU_CUTTER>().SetIconId(&img::cutter_16x16);
+#if HAS_TOOL_MAPPING()
+    Item<MI_TOOL_MAPPING_PRESET>().SetIconId(&img::spool_16x16);
+#endif
     Item<MI_MMU_STEALTH_MODE>().SetIconId(&img::speaker_16x16);
     Item<MI_MMU_FRONT_PTFE_LENGTH>().SetIconId(&img::width_16x16);
     lock();

@@ -10,6 +10,7 @@
 #include <gui/dialogs/DialogConnectReg.hpp>
 #include <gui/img_resources.hpp>
 #include <lang/i18n.h>
+#include <option/has_od3d_ui.h>
 #include <string.h>
 #include <utils/enum_array.hpp>
 #include <window_msgbox.hpp>
@@ -98,7 +99,7 @@ void MI_CONNECT_ERROR::Loop() {
 
 MI_CONNECT_HOST::MI_CONNECT_HOST()
     : WiInfo {
-        _("Hostname"),
+        _("Server"),
     } {}
 
 void MI_CONNECT_HOST::Loop() {
@@ -150,4 +151,12 @@ ScreenMenuConnect::ScreenMenuConnect()
         _("PRUSA CONNECT"),
         &img::connect_16x16,
     } {
+#if HAS_OD3D_UI()
+    Item<MI_CONNECT_ENABLED>().SetIconId(&img::power_16x16);
+    Item<MI_CONNECT_STATUS>().SetIconId(&img::info_16x16);
+    Item<MI_CONNECT_ERROR>().SetIconId(&img::warning_16x16);
+    Item<MI_CONNECT_HOST>().SetIconId(&img::lan_16x16);
+    Item<MI_CONNECT_REGISTER>().SetIconId(&img::connect_16x16);
+    Item<MI_CONNECT_LOAD_SETTINGS>().SetIconId(&img::folder_full_16x16);
+#endif
 }

@@ -4035,7 +4035,7 @@ msgstr "NADPROUD NA VSTUPNÍM PORTU"
 
 #: src/gui/screen_menu_input_shaper.cpp:10
 msgid "INPUT SHAPER"
-msgstr "INPUT SHAPER"
+msgstr "Zvlnění"
 
 #: src/gui/screen_input_shaper_calibration.cpp:12
 msgid "INPUT SHAPER CALIBRATION"
@@ -5147,7 +5147,7 @@ msgstr "Více informací na"
 #: src/gui/screen_phase_stepping_calibration.cpp:222
 #, c-format
 msgid "Motor %c vibration reduced by %2d%%"
-msgstr "Motor %c: vibrace sníženy o %2d%%"
+msgstr "Motor %c: vibrace sníženy o %2d %%"
 
 #. Identical wording to dock_calibration's txt_lock_position; kept verbatim so both share one POT entry.
 #: src/feature/indx_nozzle_cleaner_calibration/screen_nozzle_cleaner_calibration.cpp:34
@@ -6014,7 +6014,7 @@ msgstr "PŘEHŘÁTÍ PCB"
 
 #: src/gui/screen_menu_phase_stepping.cpp:22
 msgid "PHASE STEPPING"
-msgstr "PHASE STEPPING"
+msgstr "Vibrace motorů"
 
 #: src/gui/screen_phase_stepping_calibration.cpp:40
 msgid "PHASE STEPPING CALIBRATION"
@@ -8000,7 +8000,7 @@ msgstr "Test ventilátoru boxu"
 #: src/gui/wizard/screen_fan_selftest.cpp:99
 #, c-format
 msgid "Testing fan rotation on %d%% power, please wait."
-msgstr "Testují otáčky ventilátoru na %d%% výkonu, vyčkejte."
+msgstr "Testují otáčky ventilátoru na %d %% výkonu, vyčkejte."
 
 #: src/gui/screen/screen_filament_change.cpp:169
 msgid "Testing filament"
@@ -8646,8 +8646,8 @@ msgid ""
 "Empty: empty the nozzle cleaner now."
 msgstr ""
 "Při tomto tisku může dojít k přeplnění čistítka.\n"
-"Čistítko trysky: zaplněno z %u%%.\n"
-"Tento tisk přidá asi %u%%.\n"
+"Čistítko trysky: zaplněno z %u %%.\n"
+"Tento tisk přidá asi %u %%.\n"
 "\n"
 "Tisk: přesto spustit tisk\n"
 "Ignorovat: tisknout bez kontroly čistítka\n"
@@ -10378,7 +10378,7 @@ msgstr "Start"
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Let the nozzle cool below 50°C, then start again."
-msgstr "Nechte trysku vychladnout pod 50°C a začněte znovu."
+msgstr "Nechte trysku vychladnout pod 50 °C a začněte znovu."
 
 #: src/gui/od3d/screen_belts_od3d.cpp
 msgid "Accelerometer not responding."
@@ -10436,7 +10436,7 @@ msgstr "Měřit"
 #: src/gui/od3d/screen_pa_od3d.cpp
 #, c-format
 msgid "Heating the nozzle to %d°"
-msgstr "Ohřev trysky na %d°"
+msgstr "Ohřev trysky na %d °C"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Purging..."
@@ -10497,10 +10497,6 @@ msgstr "Nejdřív zkalibrujte model MPC."
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Calibration in progress."
 msgstr "Probíhá kalibrace."
-
-#: src/gui/od3d/screen_mpc_od3d.cpp
-msgid "MPC calibration"
-msgstr "Kalibrace MPC"
 
 #: src/gui/od3d/screen_mpc_od3d.cpp
 msgid "Thermal model"
@@ -10574,10 +10570,6 @@ msgstr "Klima komory"
 msgid "Material recipes"
 msgstr "Recepty materiálů"
 
-#: src/gui/od3d/screen_climate_od3d.cpp
-msgid ", filter"
-msgstr ", filtr"
-
 #: src/gui/od3d/screen_resume_od3d.cpp
 msgid ""
 "Retraction\n"
@@ -10597,7 +10589,7 @@ msgstr "Min. teplota"
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
 msgid "Nozzle down to %d° (%d/%d)"
-msgstr "Tryska chladne na %d° (%d/%d)"
+msgstr "Tryska chladne na %d °C (%d/%d)"
 
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 msgid "Another measurement is running."
@@ -10688,7 +10680,7 @@ msgstr ""
 #: src/gui/od3d/screen_spool_calib_od3d.cpp
 #, c-format
 msgid "Line at %d° (%d/%d)"
-msgstr "Čára při %d° (%d/%d)"
+msgstr "Čára při %d °C (%d/%d)"
 
 #: src/gui/od3d/accelerometer_guide_od3d.cpp
 msgid "The accelerometer does not answer or reads wrongly. Attach it to the nozzle and plug it in, then Retry."
@@ -10967,14 +10959,6 @@ msgid "Restarting the MMU..."
 msgstr "Restart MMU..."
 
 #: src/gui/od3d/screen_ptfe_od3d.cpp
-msgid ""
-"Measure automatically\n"
-"With a preloaded spool"
-msgstr ""
-"Měřit automaticky\n"
-"S předzavedenou cívkou"
-
-#: src/gui/od3d/screen_ptfe_od3d.cpp
 msgid "Last measurement"
 msgstr "Naposledy"
 
@@ -11182,7 +11166,7 @@ msgstr "Zastavit toto měření? Asistent pokračuje dalším."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "calibrating %d%%"
-msgstr "kalibrace %d%%"
+msgstr "kalibrace %d %%"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "%c axis, %d Hz"
@@ -11190,7 +11174,7 @@ msgstr "osa %c, %d Hz"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "computing %d%%"
-msgstr "výpočet %d%%"
+msgstr "výpočet %d %%"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "%c axis"
@@ -11226,7 +11210,7 @@ msgstr "Tlumení:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Cycles to damp ringing to 5% (estimated):"
-msgstr "Cykly do utlumení zvlnění na 5% (odhad):"
+msgstr "Cykly do utlumení zvlnění na 5 % (odhad):"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Critical speeds:"
@@ -11302,18 +11286,6 @@ msgstr "Doba náběhu"
 msgid "Print fan speed"
 msgstr "Otáčky"
 
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid "Print fan response"
-msgstr "Odezva vent. tisku"
-
-#: src/gui/od3d/screen_fan_response_od3d.cpp
-msgid ""
-"Print fan response\n"
-"Measured, sets the fan lead"
-msgstr ""
-"Odezva ventilátoru tisku\n"
-"Měří a nastaví předstih"
-
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Print fan rise time:"
 msgstr "Náběh vent. tisku:"
@@ -11352,7 +11324,7 @@ msgid ""
 "Probes the bed from 170 to 260°C"
 msgstr ""
 "Změřit roztažení\n"
-"Měření podložky od 170 do 260°C"
+"Měření podložky od 170 do 260 °C"
 
 #: src/gui/od3d/island_od3d.cpp
 msgid "Expansion"
@@ -11368,7 +11340,7 @@ msgstr "Sklon měřený:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "At 250°C vs Prusa:"
-msgstr "Při 250°C vs Prusa:"
+msgstr "Při 250 °C vs Prusa:"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Hysteresis:"
@@ -11560,11 +11532,11 @@ msgstr "Hotovo: %d OK, chyby: %d, vynecháno: %d. Klepněte na test pro čísla.
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Bed cooling to %d°C: %d°C"
-msgstr "Chlazení podložky na %d°C: %d°C"
+msgstr "Chlazení podložky na %d °C: %d °C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Bed heating to %d°C: %d°C"
-msgstr "Ohřev podložky na %d°C: %d°C"
+msgstr "Ohřev podložky na %d °C: %d °C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Nozzle cleaning on the front strip"
@@ -11576,15 +11548,15 @@ msgstr "Sondování podložky pod zkušebními čárami"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Nozzle at %d°C, steady in %d s"
-msgstr "Tryska %d°C, ustálí se za %d s"
+msgstr "Tryska %d °C, ustálí se za %d s"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Nozzle cooling to %d°C: %d°C"
-msgstr "Chlazení trysky na %d°C: %d°C"
+msgstr "Chlazení trysky na %d °C: %d °C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Nozzle heating to %d°C: %d°C"
-msgstr "Ohřev trysky na %d°C: %d°C"
+msgstr "Ohřev trysky na %d °C: %d °C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Purge line"
@@ -11592,15 +11564,15 @@ msgstr "Čisticí čára"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Bed at %d°C, letting it settle"
-msgstr "Podložka %d°C, čekání na ustálení"
+msgstr "Podložka %d °C, čekání na ustálení"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Probe %d/%d of the bed center at %d°C"
-msgstr "Sonda %d/%d středu podložky při %d°C"
+msgstr "Sonda %d/%d středu podložky při %d °C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Measured: %+d µm at %d°C vs %d°C"
-msgstr "Změřeno: %+d µm při %d°C vs %d°C"
+msgstr "Změřeno: %+d µm při %d °C vs %d °C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Accelerometer calibration"
@@ -11616,19 +11588,19 @@ msgstr "Osa %c: průchod kolem rezonance"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Fan cooling to find the room temperature: %d°C"
-msgstr "Ventilátor chladí k určení pokojové teploty: %d°C"
+msgstr "Ventilátor chladí k určení pokojové teploty: %d °C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Full-power heating to %d°C: %d°C"
-msgstr "Ohřev naplno na %d°C: %d°C"
+msgstr "Ohřev naplno na %d °C: %d °C"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Holding %d°C, fan off: heat losses"
-msgstr "Držím %d°C, vent. vyp.: tepelné ztráty"
+msgstr "Držím %d °C, vent. vyp.: tepelné ztráty"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Holding %d°C, fan at 100%%: fan losses"
-msgstr "Držím %d°C, vent. 100%%: ztráty ventilátorem"
+msgstr "Držím %d °C, vent. 100%%: ztráty ventilátorem"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Loading slot %d into the nozzle"
@@ -11636,7 +11608,7 @@ msgstr "Zavádění slotu %d do trysky"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Line %d/%d at %d°C, force measured"
-msgstr "Čára %d/%d při %d°C, měří se síla"
+msgstr "Čára %d/%d při %d °C, měří se síla"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Extruder speed jump %d/%d: %d mm/s"
@@ -11664,7 +11636,7 @@ msgstr "Vyjímání: test chce prázdnou trysku"
 
 #: src/feature/od3d/nozzle_expansion_od3d.cpp
 msgid "Nozzle cleaning at %d°C on the front strip"
-msgstr "Čištění trysky při %d°C na předním pásku"
+msgstr "Čištění trysky při %d °C na předním pásku"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "MMU not answering. Tests postponed, still to do: %d."
@@ -11708,19 +11680,19 @@ msgstr "Změřeno: osa %c až %d mm/s²"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Print fan alone at %d%%: vibration at its speed"
-msgstr "Jen ventilátor tisku na %d%%: vibrace"
+msgstr "Jen ventilátor tisku na %d %%: vibrace"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Hotend fan alone at %d%%: vibration at its speed"
-msgstr "Jen ventilátor hotendu na %d%%: vibrace"
+msgstr "Jen ventilátor hotendu na %d %%: vibrace"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Chamber fan 1 alone at %d%%: vibration at its speed"
-msgstr "Jen ventilátor komory 1 na %d%%: vibrace"
+msgstr "Jen ventilátor komory 1 na %d %%: vibrace"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Chamber fan 2 alone at %d%%: vibration at its speed"
-msgstr "Jen ventilátor komory 2 na %d%%: vibrace"
+msgstr "Jen ventilátor komory 2 na %d %%: vibrace"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "All fans off, waiting for them to stop"
@@ -11860,7 +11832,7 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "Axis %c: the filter removes only %d%% of the ringing. Redo the input shaper."
-msgstr "Osa %c: filtr odstraní jen %d%% zvlnění. Zopakujte input shaper."
+msgstr "Osa %c: filtr odstraní jen %d %% zvlnění. Zopakujte input shaper."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "No input shaper filter set: do the input shaper first."
@@ -11904,7 +11876,7 @@ msgstr "Osa %c: krátké pohyby, kterou osu vidí senzor"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Tilt %d deg, X %d%%, Y %d%%"
-msgstr "Sklon %d st., X %d%%, Y %d%%"
+msgstr "Sklon %d st., X %d %%, Y %d %%"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: short moves with its filter"
@@ -11916,7 +11888,7 @@ msgstr "Osa %c: stejné pohyby bez filtru"
 
 #: src/feature/od3d/live_od3d.hpp
 msgid "Axis %c: the filter removes %d%% of the ringing"
-msgstr "Osa %c: filtr odstraní %d%% zvlnění"
+msgstr "Osa %c: filtr odstraní %d %% zvlnění"
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid "Fans:"
@@ -12075,7 +12047,7 @@ msgid ""
 "80%, quieter fans"
 msgstr ""
 "Tichý\n"
-"80%, tišší ventilátory"
+"80 %, tišší ventilátory"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid ""
@@ -12083,7 +12055,7 @@ msgid ""
 "100%"
 msgstr ""
 "Normální\n"
-"100%"
+"100 %"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid ""
@@ -12091,7 +12063,7 @@ msgid ""
 "130%"
 msgstr ""
 "Rychlý\n"
-"130%"
+"130 %"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid ""
@@ -12099,7 +12071,7 @@ msgid ""
 "160%"
 msgstr ""
 "Velmi rychlý\n"
-"160%"
+"160 %"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid ""
@@ -12107,7 +12079,7 @@ msgid ""
 "250%"
 msgstr ""
 "Ultrarychlý\n"
-"250%"
+"250 %"
 
 #: src/gui/od3d/screen_objects_od3d.cpp
 msgid "Cancel objects"
@@ -12145,7 +12117,7 @@ msgstr "Nastavení zvuku"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Speed %d%%"
-msgstr "Rychlost %d%%"
+msgstr "Rychlost %d %%"
 
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "Pitch %+d"
@@ -12211,11 +12183,6 @@ msgstr "Další výměna za %s"
 #: src/gui/od3d/screen_mmu_od3d.cpp
 msgid "Options"
 msgstr "Možnosti"
-
-#: src/gui/od3d/screen_climate_od3d.cpp
-#, c-format
-msgid ", max %d°C"
-msgstr ", max. %d°C"
 
 #: src/gui/od3d/spool_sheet_od3d.cpp
 #, c-format
@@ -12527,10 +12494,6 @@ msgstr "Na začátku"
 #: src/gui/od3d/screen_settings_od3d.hpp
 msgid "While printing"
 msgstr "Během tisku"
-
-#: src/gui/od3d/screen_settings_od3d.hpp
-msgid "Prusa functions"
-msgstr "Funkce Prusa"
 
 #: src/gui/od3d/screen_settings_od3d.hpp
 msgid "Materials"
@@ -13397,8 +13360,8 @@ msgid ""
 "%s: the chamber stays at %d°C at most. Hotter, the filament softens in the "
 "extruder and jams."
 msgstr ""
-"%s: komora nejvýš %d°C. Při vyšší teplotě filament v extruderu změkne a ucpe"
-" ho."
+"%s: komora nejvýš %d °C. Při vyšší teplotě filament v extruderu změkne a "
+"ucpe ho."
 
 #: src/gui/od3d/page_printing_od3d.cpp
 msgid "Preset:"
@@ -13542,7 +13505,9 @@ msgstr "Verze %s\nVložte USB disk"
 
 #, c-format
 msgid "Version %s\nDownloading: %d %%"
-msgstr "Verze %s\nStahování: %d%%"
+msgstr ""
+"Verze %s\n"
+"Stahování: %d %%"
 
 #, c-format
 msgid "Install version %s\nWaits for an idle, cold printer"
@@ -13669,14 +13634,6 @@ msgstr "Rychlost Prusa (rezerva)"
 msgid "%d mm/s passed, but one level of safety margin keeps the Prusa speed."
 msgstr "%d mm/s prošlo, ale rezerva jednoho stupně ponechává rychlost Prusa."
 
-#: src/gui/od3d/screen_mpc_od3d.cpp
-msgid ""
-"Calibrate MPC model\n"
-"About 12 min, nozzle up to 200 °C"
-msgstr ""
-"Kalibrovat model MPC\n"
-"Asi 12 min, tryska až 200 °C"
-
 #: src/gui/od3d/screen_music_od3d.cpp
 msgid "After print"
 msgstr "Po tisku"
@@ -13684,7 +13641,7 @@ msgstr "Po tisku"
 #: src/gui/od3d/screen_nozzle_expansion_od3d.cpp
 #, c-format
 msgid "250°C: %+.1f µm"
-msgstr "250°C: %+.1f µm"
+msgstr "250 °C: %+.1f µm"
 
 #: src/gui/od3d/screen_pa_od3d.cpp
 msgid "Printer PA"
@@ -13861,7 +13818,7 @@ msgstr "Kód vypršel. Začněte znovu."
 #: src/gui/od3d/screen_climate_od3d.cpp
 #, c-format
 msgid "%u°C, %u min"
-msgstr "%u°C, %u min"
+msgstr "%u °C, %u min"
 
 #: src/gui/od3d/why_od3d.hpp
 msgid ""
@@ -14273,7 +14230,9 @@ msgstr "Bez polohy"
 
 #: src/gui/od3d/screen_printing_od3d.cpp
 msgid "Careful\n100%, cleaner walls"
-msgstr "Pečlivý\n100%, čistší stěny"
+msgstr ""
+"Pečlivý\n"
+"100 %, čistší stěny"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 #, c-format
@@ -14338,7 +14297,7 @@ msgid ""
 "filament, clear the bed. Probes up to 260°C. Start?"
 msgstr ""
 "\"Roztažení trysky\" je vypnuté: Z se výsledkem nebude řídit. Vyjměte "
-"filament, uvolněte podložku. Měří až do 260°C. Spustit?"
+"filament, uvolněte podložku. Měří až do 260 °C. Spustit?"
 
 #: src/gui/od3d/screen_e_jump_od3d.cpp
 msgid "set by the file"
@@ -15140,14 +15099,14 @@ msgstr ""
 
 #: src/gui/od3d/page_spool_od3d.cpp src/gui/od3d/screen_spool_od3d.cpp
 msgid "Set back to 100%"
-msgstr "Znovu na 100%"
+msgstr "Znovu na 100 %"
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 msgid ""
 "Set back to 100%?\n"
 "The weight counted so far is lost."
 msgstr ""
-"Znovu na 100%?\n"
+"Znovu na 100 %?\n"
 "Dosud počítaná hmotnost se ztratí."
 
 #: src/gui/od3d/screen_mmu_od3d.cpp
@@ -15297,7 +15256,7 @@ msgstr "Rychlost Prusa"
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Keep mine"
-msgstr "Nechat moji"
+msgstr "Nechat moje"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid ""
@@ -15768,8 +15727,8 @@ msgid ""
 "The fan helps it.\n"
 "You attach the accelerometer after that."
 msgstr ""
-"Tryska chladne: %d°C\n"
-"Počkejte, až klesne pod 40°C.\n"
+"Tryska chladne: %d °C\n"
+"Počkejte, až klesne pod 40 °C.\n"
 "Ventilátor pomáhá.\n"
 "Akcelerometr připevníte potom."
 
@@ -15781,8 +15740,8 @@ msgid ""
 "The fan helps it.\n"
 "The accelerometer tests start after that."
 msgstr ""
-"Tryska chladne: %d°C\n"
-"Počkejte, až klesne pod 40°C.\n"
+"Tryska chladne: %d °C\n"
+"Počkejte, až klesne pod 40 °C.\n"
 "Ventilátor pomáhá.\n"
 "Testy akcelerometru začnou potom."
 
@@ -15792,7 +15751,7 @@ msgid ""
 "The nozzle is cold: %d°C\n"
 "The head is finding its position. Please wait."
 msgstr ""
-"Tryska je studená: %d°C\n"
+"Tryska je studená: %d °C\n"
 "Hlava hledá svou výchozí polohu. Počkejte."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -15801,7 +15760,7 @@ msgid ""
 "The nozzle is cold: %d°C\n"
 "You can touch it. Continue."
 msgstr ""
-"Tryska je studená: %d°C\n"
+"Tryska je studená: %d °C\n"
 "Můžete se jí dotknout. Pokračujte."
 
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
@@ -15933,7 +15892,7 @@ msgstr ""
 
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "90% reached"
-msgstr "dosaženo 90%"
+msgstr "dosaženo 90 %"
 
 #: src/gui/od3d/page_calibrations_od3d.cpp
 msgid "Starts the fan in time for bridges."
@@ -17911,7 +17870,7 @@ msgstr "Obojí"
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #, c-format
 msgid "Target %d°C"
-msgstr "Cíl %d°C"
+msgstr "Cíl %d °C"
 
 #: src/gui/od3d/screen_climate_od3d.cpp
 #: src/gui/od3d/screen_temperatures_od3d.cpp
@@ -18005,7 +17964,7 @@ msgstr "Před"
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 #, c-format
 msgid "Preset %d°C"
-msgstr "Předv. %d°C"
+msgstr "Předv. %d °C"
 
 #: src/gui/od3d/screen_temperatures_od3d.cpp
 msgid "Turned off"
@@ -18030,22 +17989,22 @@ msgstr "Pomalé chl."
 #: src/gui/od3d/screen_damping_od3d.cpp
 #, c-format
 msgid "Calibrating accelerometer: %d%%"
-msgstr "Kalibrace akcelerometru: %d%%"
+msgstr "Kalibrace akcelerometru: %d %%"
 
 #: src/gui/od3d/screen_shaper_od3d.cpp
 #, c-format
 msgid "Measuring %c axis: %d%%"
-msgstr "Měření osy %c: %d%%"
+msgstr "Měření osy %c: %d %%"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
 msgid "Measuring the print fan: %d%%"
-msgstr "Měření vent. tisku: %d%%"
+msgstr "Měření vent. tisku: %d %%"
 
 #: src/gui/od3d/screen_fan_response_od3d.cpp
 #, c-format
 msgid "Measuring the fan vibrations: %d%%"
-msgstr "Měření vibrací ventilátorů: %d%%"
+msgstr "Měření vibrací ventilátorů: %d %%"
 
 #: src/gui/od3d/screen_mmu_rub_od3d.cpp
 msgid "Filament did not return to the MMU"
@@ -18105,3 +18064,94 @@ msgstr "Čára 0.45 × 0.2 mm, mm/s² (odhad):"
 msgid "The image must be 480 × 320 pixels. Make it with image-demarrage.html."
 msgstr ""
 "Obrázek musí mít 480 × 320 pixelů. Připravte ho v image-demarrage.html."
+
+#: src/gui/od3d/screen_mmu_rub_od3d.cpp
+msgid "Stop waits for the end of this cycle."
+msgstr "Stop počká na konec cyklu."
+
+#: src/gui/od3d/screen_mmu_speed_od3d.cpp
+#, c-format
+msgid "Test %d of %d, at %d mm/s. Stop waits for the end of this one."
+msgstr "Test %d z %d, %d mm/s. Stop počká na jeho konec."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+msgid ""
+"Forget the pressure advance?\n"
+"The one measured for this spool will be lost."
+msgstr ""
+"Zapomenout pressure advance?\n"
+"Změřený pro tuto cívku se ztratí."
+
+#: src/gui/od3d/screen_shaper_od3d.cpp
+msgid "Ringing"
+msgstr "Zvlnění"
+
+#: src/gui/od3d/screen_mpc_od3d.cpp
+msgid ""
+"Nozzle heating\n"
+"MPC model, about 12 min, up to 200 °C"
+msgstr ""
+"Ohřev trysky\n"
+"Model MPC, asi 12 min, až 200 °C"
+
+#: src/gui/od3d/screen_fan_response_od3d.cpp
+msgid ""
+"Fans\n"
+"Measured, sets the fan lead"
+msgstr ""
+"Ventilátory\n"
+"Měří a nastaví předstih"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid "Measure the tube"
+msgstr "Změřit trubičku"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid ""
+"Measure the tube\n"
+"With a preloaded spool"
+msgstr ""
+"Změřit trubičku\n"
+"S předzavedenou cívkou"
+
+#: src/gui/od3d/screen_ptfe_od3d.cpp
+msgid ""
+"Start the measurement\n"
+"The MMU loads the spool twice"
+msgstr ""
+"Spustit měření\n"
+"MMU zavede cívku dvakrát"
+
+#: src/gui/od3d/screen_menu_od3d.hpp
+msgid "Prusa settings"
+msgstr "Nastavení Prusa"
+
+#: src/gui/screen_menu_connect.cpp
+msgid "Server"
+msgstr "Server"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+#, c-format
+msgid " · max %d°C"
+msgstr " · max. %d °C"
+
+#: src/gui/od3d/screen_climate_od3d.cpp
+msgid " · filter"
+msgstr " · filtr"
+
+#: src/gui/od3d/screen_spool_calib_od3d.cpp
+msgid ""
+"Good: measured and saved.\n"
+"You will be warned if a file prints this spool colder."
+msgstr ""
+"Hotovo: změřeno a uloženo.\n"
+"Upozorníme, když ji soubor tiskne chladněji."
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+#, c-format
+msgid ""
+"Good: the speeds to avoid are in color.\n"
+"Do not choose them in the slicer. Above %d mm/s, the measurement is less sure."
+msgstr ""
+"Hotovo: rychlosti k vynechání jsou barevně.\n"
+"Nevolte je ve sliceru. Nad %d mm/s je měření méně jisté."

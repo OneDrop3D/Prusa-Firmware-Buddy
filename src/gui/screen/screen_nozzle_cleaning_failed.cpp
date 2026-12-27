@@ -47,7 +47,7 @@ using Frames = FrameDefinitionList<ScreenNozzleCleaningFailed::FrameStorage,
 } // namespace
 
 ScreenNozzleCleaningFailed::ScreenNozzleCleaningFailed()
-    : ScreenFSM(N_("WARNING"), GuiDefaults::RectScreenNoHeader) {
+    : ScreenFSM(N_("Nozzle cleaning"), GuiDefaults::RectScreenNoHeader) {
     header.SetIcon(&img::warning_16x16);
     create_frame();
 }

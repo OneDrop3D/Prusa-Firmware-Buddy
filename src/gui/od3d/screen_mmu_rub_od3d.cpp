@@ -178,7 +178,7 @@ void ScreenMmuRub::show() {
         // C7 : l'appui sur « Annuler » se voit tout de suite ; B1 : le 1er cycle n'est pas chronométré
         note(mr::stopping() ? N_("Stop asked: end of the current cycle.")
                 : m.done == 0 ? N_("The 1st cycle places the selector: it is not timed.")
-                              : N_("Cancel stops at the end of this cycle."));
+                              : N_("Stop waits for the end of this cycle."));
         break;
 
     case View::after: {
@@ -335,7 +335,7 @@ void ScreenMmuRub::windowEvent(window_t *sender, GUI_event_t event, void *param)
             } else if (marlin_client::is_printing()) {
                 warn_box(N_("Not while printing."));
             } else if (marlin_vars().is_processing.get() || calibration_assistant_active()) { // CALIB-9 : derrière un G-code long, le test partirait seul plus tard
-                warn_box(N_("Printer is busy. Please try repeating the action later."));
+                warn_box(ui::why::busy);
             } else {
                 // Titre court : l'en-tête n'en montre que 16 caractères (heure sur 12 h)
                 open_slot_pick(_("Which spool?"), _("Spool preloaded in the MMU"), chosen_slot, start_with);

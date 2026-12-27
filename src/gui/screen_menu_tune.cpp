@@ -34,6 +34,7 @@ ScreenMenuTune::ScreenMenuTune()
     #if EXTRUDERS > 1
     Item<MI_FLOW_FACTORS>().SetIconId(&img::speed_16x16);
     #endif
+    Item<MI_INPUT_SHAPER>().SetLabel(_("Ringing on prints")); // le nom de la page, comme dans « Autres calibrations »
     Item<MI_INPUT_SHAPER>().SetIconId(&img::metrics_16x16);
     #if HAS_MMU2()
     Item<MI_MMU_CUTTER>().SetIconId(&img::cutter_16x16);

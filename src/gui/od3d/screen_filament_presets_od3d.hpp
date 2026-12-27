@@ -61,10 +61,10 @@ public:
     void click(IWindowMenu &) override;
 };
 
-// REGL-19 : jusqu'à 15 lignes, deux sections
+// REGL-19 : jusqu'à 15 lignes, la dernière ouvre « Mes filaments »
 class ScreenFilamentPresets final : public BasicScreenMenu<MI_SECTION<N_("Materials")>, MI_PRESET_N<0>, MI_PRESET_N<1>, MI_PRESET_N<2>, MI_PRESET_N<3>, MI_PRESET_N<4>,
                                         MI_PRESET_N<5>, MI_PRESET_N<6>, MI_PRESET_N<7>, MI_PRESET_N<8>, MI_PRESET_N<9>, MI_PRESET_N<10>,
-                                        MI_PRESET_N<11>, MI_PRESET_N<12>, MI_PRESET_N<13>, MI_SECTION<N_("My filaments")>, MI_USER_FILAMENTS> {
+                                        MI_PRESET_N<11>, MI_PRESET_N<12>, MI_PRESET_N<13>, MI_USER_FILAMENTS> {
 public:
     ScreenFilamentPresets();
 };

@@ -70,10 +70,10 @@ using ScreenMenuTune__ = ScreenMenu<EFooter::On, MI_RETURN,
     // 24/11 : « dans une impression on peut pas géérer la température de la chambre ») ; M141, comme ce sous-menu
     MI_CHAMBER_TARGET_TEMP,
 #endif
+    MI_PRINTFAN,
 #if XBUDDY_EXTENSION_VARIANT_IS_STANDARD()
     MI_XBUDDY_EXTENSION_COOLING_FANS, // la consigne de chambre n'agit (et ne se règle) que ventilateurs en Auto
 #endif
-    MI_PRINTFAN,
     MI_TEMPERATURE_AND_FANS,
 #if HAS_CHAMBER_FILTRATION_API()
     MI_CHAMBER_FILTRATION,

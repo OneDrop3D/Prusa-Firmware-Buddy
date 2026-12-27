@@ -48,8 +48,10 @@ ScreenMenuAdvancedCalib::ScreenMenuAdvancedCalib()
     : BasicScreenMenu(_("Advanced calib.")) {
     // Les menus de Prusa par ce qu'ils règlent, avec les mots des calibrations essentielles
     Item<MI_INPUT_SHAPER>().SetLabel(_("Ringing on prints\nInput shaper filters, on or off"));
+    Item<MI_INPUT_SHAPER>().SetIconId(&img::metrics_16x16);
 #if HAS_PHASE_STEPPING()
     Item<MI_PHASE_STEPPING_SCREEN>().SetLabel(_("Motor vibrations\nPhase stepping: back to Prusa"));
+    Item<MI_PHASE_STEPPING_SCREEN>().SetIconId(&img::metrics_16x16);
     lock_while_printing(Item<MI_PHASE_STEPPING_SCREEN>());
 #endif
 }

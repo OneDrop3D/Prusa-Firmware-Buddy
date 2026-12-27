@@ -258,7 +258,7 @@ void ScreenSpoolCalib::show_note() {
         text = _("Not while printing.");
         tone = style::Tone::warning;
     } else if (mine && shown.phase == calib::Phase::done) {
-        text = at_floor ? _(floor_text) : _("Measured and saved. You will be warned if a file prints this spool colder.");
+        text = at_floor ? _(floor_text) : _("Good: measured and saved.\nYou will be warned if a file prints this spool colder.");
         tone = style::Tone::ok;
     } else if (mine && shown.phase == calib::Phase::failed && shown.error != calib::Error::not_loaded) {
         text = spool_calib_error_text(shown.error);
@@ -316,7 +316,7 @@ void ScreenSpoolCalib::update() {
     }
     spin_note(*this, model.chrome, model.foot);
     const calib::Record rec = calib::record(slot);
-    enable(Tag::tag_second, !busy && rec.has_min_temperature(), busy ? ui::why::measuring : ui::why::not_measured);
+    enable(Tag::tag_second, !busy && !marlin_client::is_printing() && rec.has_min_temperature(), why_off(busy, ui::why::not_measured));
     enable(Tag::tag_csv, !busy, ui::why::measuring);
 
     // Un élément éteint passe son focus à une voisine (Zone::enable) ; NAV-1 : s'il est parti sur l'en-tête ou un onglet (le
@@ -376,7 +376,7 @@ void ScreenSpoolCalib::windowEvent(window_t *sender, GUI_event_t event, void *pa
             break;
         case Tag::tag_second:
             // L'effacement se confirme
-            if (confirm(N_("Forget the min. temperature?\nThe one measured for this spool will be lost."), style::Tone::danger, N_("Forget"), N_("Keep"))) {
+            if (confirm(N_("Forget the min. temperature?\nThe one measured for this spool will be lost."), style::Tone::danger, N_("Forget"), N_("Keep the measurement"))) {
                 calib::clear(slot);
                 show_values();
             }

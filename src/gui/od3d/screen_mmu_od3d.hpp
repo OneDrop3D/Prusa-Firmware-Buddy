@@ -15,7 +15,9 @@
 #include <gui/od3d/screen_mmu_speed_od3d.hpp>
 #include <gui/od3d/screen_ptfe_od3d.hpp>
 #include <MItem_mmu.hpp>
+#include <MItem_tools.hpp>
 #include <option/has_mmu2.h>
+#include <option/has_tool_mapping.h>
 #include <tool_index.hpp>
 #include <array>
 #include <utility>
@@ -136,11 +138,15 @@ private:
 };
 
 /// Réglages du MMU (éléments Prusa, liste G) : MMU, coupe, mode furtif, longueur du tube et sa mesure automatique (F41,
-/// même écran que Réglages › Matériel › MMU), vitesse de la poulie (N4), test de frottement (T188), relais de bobine,
+/// même écran que Réglages › Matériel › MMU), répartition des outils, vitesse de la poulie (N4), test de frottement (T188), relais de bobine,
 /// mises à jour du MMU (par un ordinateur, par l'USB avant)
-using ScreenMenuMMUSettingsBase = BasicScreenMenu<MI_SECTION<N_("Operation")>, MI_MMU_ENABLE, MI_MMU_CUTTER, MI_SPOOL_JOIN_SLOTS, MI_MMU_STEALTH_MODE,
+using ScreenMenuMMUSettingsBase = BasicScreenMenu<MI_SECTION<N_("Operation")>, MI_MMU_ENABLE, MI_MMU_CUTTER, MI_SPOOL_JOIN_SLOTS,
+#if HAS_TOOL_MAPPING()
+    MI_TOOL_MAPPING_PRESET,
+#endif
+    MI_MMU_STEALTH_MODE,
     MI_SECTION<N_("Tube and speed")>, MI_MMU_FRONT_PTFE_LENGTH, MI_PTFE_AUTO, MI_MMU_SPEED, MI_MMU_RUB,
-    MI_SECTION<N_("Update")>, MI_MMU_USB_FRONT, MI_MMU_USB>;
+    MI_SECTION<N_("Update")>, MI_MMU_USB_FRONT, MI_MMU_USB, MI_MMU_BOOTLOADER_RESULT>;
 
 class ScreenMenuMMUSettings final : public ScreenMenuMMUSettingsBase {
 public:

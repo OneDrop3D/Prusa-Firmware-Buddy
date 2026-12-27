@@ -158,7 +158,7 @@ ScreenMusic::ScreenMusic()
     model.panel[1].cell[target_cell(tag_tempo)].label = ui::raw(tempo_text.data());
     model.panel[1].cell[target_cell(tag_pitch)].label = ui::raw(pitch_text.data());
     model.panel[2].cell[target_cell(tag_play)] = { .label = ui::tr(N_("Play")), .icon = &img::print_16x16, .look = ui::Look::primary, .first = 0 };
-    model.panel[2].cell[target_cell(tag_stop)] = { .label = ui::tr(N_("Stop")), .icon = &img::cancel_16x16, .look = ui::Look::outline, .first = 1 };
+    model.panel[2].cell[target_cell(tag_stop)] = { .label = ui::tr(N_("Stop")), .icon = &img::stop_16x16, .look = ui::Look::outline, .first = 1 };
     model.panel[2].cell[target_cell(tag_after_print)].span = 2; // comme sa cible (target_body)
 
     media = marlin_vars().media_inserted.get();

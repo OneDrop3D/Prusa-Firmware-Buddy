@@ -7,6 +7,7 @@
 #include <basic_screen_menu.hpp>
 #include <screen_menu_footer_settings.hpp>
 
+#include <option/has_od3d_ui.h>
 #include <option/has_tool_mapping.h>
 
 #include <option/has_touch.h>

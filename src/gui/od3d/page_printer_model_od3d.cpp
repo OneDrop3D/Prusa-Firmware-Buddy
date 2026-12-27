@@ -99,12 +99,12 @@ namespace {
             if (inside <= 0) {
                 continue;
             }
-            const float half = std::sqrt(float(inside)), thick = std::min(width * radius / half, 24.f), from = cx + side * half - thick / 2;
-            const int x = int(from), n = int(from + thick) - x;
-            const int first = 256 - int((from - float(x)) * 256);
-            c.fill(Rect16(int16_t(x), int16_t(y), 1, 1), color, uint8_t(std::min(first, 255)));
-            c.fill(Rect16(int16_t(x + 1), int16_t(y), uint16_t(std::max(n - 1, 0)), 1), color);
-            c.fill(Rect16(int16_t(x + n), int16_t(y), 1, 1), color, uint8_t(256 - first));
+            const float half = std::sqrt(float(inside)), thick = std::min(width * radius / half, 24.f), from = cx + side * half - thick / 2, to = from + thick;
+            // Chaque bord couvre une part de son point : lissé
+            const int x = int(from), last = int(to);
+            c.fill(Rect16(int16_t(x), int16_t(y), 1, 1), color, uint8_t(255 - int((from - float(x)) * 255)));
+            c.fill(Rect16(int16_t(x + 1), int16_t(y), uint16_t(std::max(last - x - 1, 0)), 1), color);
+            c.fill(Rect16(int16_t(last), int16_t(y), 1, 1), color, uint8_t((to - float(last)) * 255));
         }
     }
 

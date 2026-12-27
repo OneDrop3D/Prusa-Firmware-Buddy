@@ -358,6 +358,7 @@ void set_brush_shift(BrushShift shift) {
 
 void on_print_start(bool from_start) {
     origin_check::on_print_start();
+    nozzle_cleaner_lite::forget_height();
     trigger.reset();
     if (!from_start) {
         trigger.forget_printed();

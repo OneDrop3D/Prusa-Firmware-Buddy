@@ -1068,6 +1068,12 @@ void ac_fault_isr() {
             // so abuse the slot for the restore position instead
             state_buf.crash.sdpos = marlin_server::media_position();
             state_buf.crash.crash_native_position = resume.pos;
+#if HAS_NOZZLE_CLEANER_LITE()
+            // OneDrop3D (27/12) : pause au-dessus du bac de purge : la place où le fichier croit la tête
+            if (const auto *away = od3d::AwayFromPrint::current()) {
+                state_buf.crash.crash_native_position = away->position;
+            }
+#endif
         } else {
             state_buf.crash.sdpos = crash_s.sdpos;
             state_buf.crash.crash_native_position = crash_s.crash_native_position;

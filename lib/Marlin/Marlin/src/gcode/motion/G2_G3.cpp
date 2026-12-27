@@ -473,7 +473,9 @@ void GcodeSuite::G2_G3(const bool clockwise) {
     #endif
 
     #if OD3D_PURGE_BIN()
-      od3d::purge_bin::give_back(); // OneDrop3D (27/12)
+      if (!od3d::purge_bin::give_back()) { // OneDrop3D (27/12)
+        return;
+      }
     #endif
 
     #if HAS_NOZZLE_CLEANER_LITE()

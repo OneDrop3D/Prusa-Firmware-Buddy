@@ -31,12 +31,14 @@ std::optional<Spot> spot();
 /// from_start : le fichier part de son début ; sinon son G-code de départ ne passe pas
 void on_print_start(bool from_start);
 void on_print_end();
+/// La purge de cette impression sera suivie : M2030 peut aller au bac. Faux après une coupure de courant, qui saute le départ
+bool armed();
 /// M2030 : tête au-dessus du bac, au lieu de la place de la purge du fichier (x, y, z)
 void arrived(float x, float y, float z);
 /// G0 et G1, destination lue. \returns vrai : le mouvement est fait, d'une autre façon
 bool take_move();
-/// G2 et G3 : le filament reculé pendant la brosse est rendu avant de tracer
-void give_back();
+/// G2 et G3 : le filament reculé pendant la brosse est rendu avant de tracer. \returns faux : interrompu, la ligne sera relue
+bool give_back();
 /// Filament déchargé pendant une impression (sa fin), avant que la tête quitte le bac
 void after_unload();
 

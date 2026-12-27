@@ -9,6 +9,7 @@
 #include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
 #include <feature/od3d/wiper_od3d.hpp>
+#include <feature/prusa/crash_recovery.hpp>
 #include <gcode/gcode.h>
 #include <gcode/parser.h>
 #include <mapi/motion.hpp>
@@ -43,9 +44,10 @@ namespace {
     float owed = 0; ///< recul à rendre au premier filament que le fichier pousse [mm]
     std::optional<AwayFromPrint> away; ///< coupure de courant : la place du fichier, pas celle du bac
 
+    /// Au-dessus du bac, à une secousse près : un choc pendant elle la recommence
     bool there() {
         const auto s = spot();
-        return s && std::abs(current_position.x - s->x) < 1.f && std::abs(current_position.y - s->y) < 1.f;
+        return s && std::abs(current_position.x - s->x) < shake_mm + 1 && std::abs(current_position.y - s->y) < 1.f;
     }
 
     void forget() {
@@ -92,16 +94,21 @@ namespace {
         thermalManager.set_print_fan_speed(fan);
     }
 
-    /// La tête revient là où le fichier la croit ; purged : la buse d'abord nettoyée, filament reculé
-    void leave(bool purged) {
+    /// La tête revient là où le fichier la croit ; purged : la buse d'abord nettoyée, filament reculé. \returns faux :
+    /// interrompu (choc, arrêt, coupure), la ligne sera relue
+    bool leave(bool purged) {
+        // Un choc : retour à la place du choc, puis la ligne entière ; ses morceaux ne sont pas ceux du fichier. Un filament
+        // bloqué ou fini attend la fin de cette ligne (gcode_interrupt)
+        crash_s.set_gcode_replay_flags(Crash_s::RECOVER_DEFAULT_FLAGS);
         const feedRate_t feedrate = feedrate_mm_s;
-        planner.synchronize();
-        if (purged && !planner.draining()) {
-            const float mm = settings().retract / 10.f;
-            if (mapi::extruder_move(-mm, retract_mm_s)) {
-                owed = mm;
+        if (purged) {
+            if (owed == 0) {
+                const float mm = settings().retract / 10.f;
+                if (mapi::extruder_move(-mm, retract_mm_s)) {
+                    owed = mm;
+                }
+                planner.synchronize();
             }
-            planner.synchronize();
             drop_strand();
             wiper::clean_after_purge(true);
         }
@@ -111,7 +118,11 @@ namespace {
             do_blocking_move_to_z(file.z, z_mm_s, Segmented::yes);
         }
         feedrate_mm_s = feedrate;
+        if (planner.draining()) {
+            return false;
+        }
         away.reset();
+        return true;
     }
 
 } // namespace
@@ -140,8 +151,12 @@ void on_print_end() {
     forget();
 }
 
+bool armed() {
+    return start.active() && spot();
+}
+
 void arrived(float x, float y, float z) {
-    if (start.active() && there()) {
+    if (armed() && there()) {
         start.arrived();
         away.reset(); // M2030 refait après une pause
         away.emplace();
@@ -149,48 +164,78 @@ void arrived(float x, float y, float z) {
     }
 }
 
-void give_back() {
-    if (owed > 0 && destination.e > current_position.e) {
-        const float mm = std::exchange(owed, 0.f);
-        destination.e += mm; // extruder_move avance aussi current_position.e
-        mapi::extruder_move(mm, retract_mm_s);
+bool give_back() {
+    if (owed <= 0 || destination.e <= current_position.e) {
+        return true;
     }
+    // Exécuté avant de lire la suite : un choc sur la ligne d'après le perdrait
+    planner.synchronize();
+    if (planner.draining()) {
+        return false;
+    }
+    const float e = current_position.e;
+    mapi::extruder_move(owed, retract_mm_s);
+    planner.synchronize();
+    if (planner.draining()) {
+        return false;
+    }
+    owed = 0;
+    sync_e_position_to(e); // le fichier ne le compte pas, qu'il soit en E relatif ou absolu
+    return true;
 }
 
 bool take_move() {
-    give_back();
+    if (!give_back()) {
+        return true;
+    }
     if (!start.active()) {
         return false;
     }
-    if (!spot() || !GcodeSuite::axis_is_relative(E_AXIS) || GcodeSuite::axis_is_relative(X_AXIS) || GcodeSuite::axis_is_relative(Y_AXIS) || GcodeSuite::axis_is_relative(Z_AXIS)) {
-        const bool away_from_file = start.at_bin() && there(); // bac retiré, ou un départ qui n'est pas celui de Prusa
-        start.forget();
-        if (away_from_file) {
-            const xyze_pos_t asked = destination;
-            leave(false);
-            destination = asked;
+    if (start.at_bin()) {
+        planner.synchronize(); // rien de la purge n'attend dans la file : une interruption relit la ligne en cours, pas une déjà suivie
+        if (planner.draining()) {
+            return true;
         }
-        return false;
+    }
+    if (!start.at_bin() || !there()) { // la tête n'est pas, ou plus, au bac : G28, G29, retour d'un choc
+        file = current_position.xyz();
+        away.reset();
     }
 
-    if (!start.at_bin()) {
-        file = current_position.xyz();
-    }
+    const xyz_pos_t from = current_position.xyz();
+    const float e = destination.e - current_position.e;
     // Un axe absent de la ligne garde sa place dans le fichier, pas celle du bac
     xyz_pos_t to = file;
     LOOP_XYZ(i) {
         if (parser.seenval(axis_codes[i])) {
-            to[i] = destination[i];
+            to[i] = GcodeSuite::axis_is_relative(AxisEnum(i)) ? file[i] + destination[i] - from[i] : destination[i];
         }
     }
-    const float e = destination.e - current_position.e;
+    const StartPurge before = start;
+    /// Interrompu : comme si la ligne n'avait pas été lue
+    const auto undo = [&before, was = file] {
+        start = before;
+        file = was;
+    };
 
     using Do = StartPurge::Do;
-    const Do what = start.move(to != file, e, to.y, to.z, there());
+    // La purge ne se suit qu'en E relatif et en X, Y, Z absolus, comme les profils de Prusa
+    const bool readable = GcodeSuite::axis_is_relative(E_AXIS) && !GcodeSuite::axis_is_relative(X_AXIS) && !GcodeSuite::axis_is_relative(Y_AXIS) && !GcodeSuite::axis_is_relative(Z_AXIS);
+    Do what = Do::nothing;
+    if (readable && spot()) {
+        what = start.move(to != file, e, to.y, to.z, there());
+    } else if (to != file) {
+        what = start.at_bin() && there() ? Do::back : Do::nothing;
+        if (start.at_bin() || e > 0) { // sinon rien n'est encore tracé : le fichier peut repasser en absolu
+            start.forget();
+        }
+    }
+
     switch (what) {
     case Do::nothing:
         return false;
     case Do::go: {
+        crash_s.set_gcode_replay_flags(Crash_s::RECOVER_AXIS_STATE); // place absolue : après un choc, elle est refaite
         const feedRate_t feedrate = feedrate_mm_s;
         planner.synchronize();
         if (!away) {
@@ -199,6 +244,9 @@ bool take_move() {
         follow_file(to);
         go(to.z);
         feedrate_mm_s = feedrate;
+        if (planner.draining()) {
+            undo();
+        }
         return true;
     }
     case Do::hold:
@@ -206,7 +254,6 @@ bool take_move() {
         return true;
     case Do::pour: {
         const float speed = pour_mm_s(e, (to - file).magnitude(), feedrate_mm_s);
-        follow_file(to);
         float part = e;
 #if HAS_MMU2()
         part = filament_memory::start_purge_e(true, false, e, to.y); // même bobine que la dernière fois : purge courte (T70)
@@ -214,16 +261,24 @@ bool take_move() {
         destination = current_position;
         destination.e += part;
         prepare_move_to(destination, speed, { .move = { .is_printing_move = true } });
+        planner.synchronize();
+        if (planner.draining()) {
+            undo();
+        } else {
+            follow_file(to);
+        }
         return true;
     }
     case Do::back:
     case Do::finish:
-        leave(what == Do::finish);
+        if (!leave(what == Do::finish)) {
+            undo();
+            return true;
+        }
         destination = current_position;
         destination.set(to);
         destination.e += e;
-        give_back();
-        return false;
+        return !give_back();
     }
     return false;
 }

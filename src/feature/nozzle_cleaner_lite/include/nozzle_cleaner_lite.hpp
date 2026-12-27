@@ -21,6 +21,9 @@ bool is_available();
 /// OneDrop3D (T226) : place du point de palpage, en coordonnées machine
 xy_pos_t touchpoint();
 
+/// OneDrop3D (27/12) : une impression commence : autre plaque, autre brosse peut-être, sa hauteur se palpe de nouveau
+void forget_height();
+
 /// Touchpoint cool-down temperature sits this much below the cleaning
 /// temperature: no active ooze, yet as hot as possible so the nozzle
 /// thermal expansion stays close to printing conditions. The probing tool
@@ -33,7 +36,7 @@ struct CleanArgs {
     std::optional<int16_t> probe_temp;
     bool cooldown;
     bool keep_target;
-    /// OneDrop3D: do not touch down if the height is known since the last cleaning, the nozzle still carries a strand
+    /// OneDrop3D: do not touch down, the nozzle still carries a strand: use the height of the last cleaning. Fails if unknown
     bool reuse_height = false;
 };
 

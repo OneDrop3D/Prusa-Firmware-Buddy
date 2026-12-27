@@ -4,6 +4,7 @@
 #include "accelerometer_guide_od3d.hpp" // may_start_measure
 #include "atelier_od3d.hpp" // try_gcode
 #include "confirm_od3d.hpp"
+#include "menu_od3d.hpp" // section_tab
 #include "screen_move_od3d.hpp"
 #include "spinner_od3d.hpp"
 #include "why_od3d.hpp"
@@ -42,7 +43,7 @@ ScreenWiperGuide::ScreenWiperGuide()
     : ui::PageScreen(true, ui::paint<WiperGuideModel, draw_wiper_guide>, &model, &model.chrome, style::page_area)
     , header(this, ui::tr(N_("Wiper position")), true)
     , zones(this, wiper_guide_page::key)
-    , tabs(this, TabBar::Tab::settings)
+    , tabs(this, section_tab())
     , prusa(wiper::settings().kind == wiper::Kind::prusa)
     , height(!prusa && wiper::settings().mount == wiper::Mount::bed) {
     ClrMenuTimeoutClose(); // on quitte l'écran des yeux pour amener la tête
@@ -77,13 +78,13 @@ void ScreenWiperGuide::say(const char *msgid) {
 void ScreenWiperGuide::go(Step s) {
     model.step = s;
     problem = nullptr;
-    char gcode[40] = "";
+    char gcode[40] = ""; // Z5 P2 : le plateau descend de 5 mm avant le trajet, la pointe a pu être laissée dans l'essuyeur
     if (s == Step::corner4) { // il se déduit des trois autres : la tête y va, il reste à vérifier
         const wiper::Point p = wiper_guide::fourth(corners);
-        snprintf(gcode, sizeof(gcode), "G27 X%.1f Y%.1f", double(p.x), double(p.y));
+        snprintf(gcode, sizeof(gcode), "G27 X%.1f Y%.1f Z5 P2", double(p.x), double(p.y));
     } else if (s == Step::top) {
         if (const auto r = wiper_guide::rectangle(corners)) {
-            snprintf(gcode, sizeof(gcode), "G27 X%.1f Y%.1f", double((r->x0 + r->x1) / 2), double((r->y0 + r->y1) / 2));
+            snprintf(gcode, sizeof(gcode), "G27 X%.1f Y%.1f Z5 P2", double((r->x0 + r->x1) / 2), double((r->y0 + r->y1) / 2));
         }
     }
     if (!gcode[0] || !send(gcode, Wait::bring)) {

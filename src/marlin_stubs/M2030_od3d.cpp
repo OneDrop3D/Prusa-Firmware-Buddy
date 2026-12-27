@@ -187,7 +187,7 @@ namespace {
         case Step::park:
             heat_to_print();
 #if OD3D_PURGE_BIN()
-            if (const auto bin = purge_bin::spot()) {
+            if (const auto bin = purge_bin::spot(); bin && purge_bin::armed()) {
                 move_to(bin->x, bin->y, 15, 4800);
                 purge_bin::arrived(249, -2.5f, 15);
                 return;

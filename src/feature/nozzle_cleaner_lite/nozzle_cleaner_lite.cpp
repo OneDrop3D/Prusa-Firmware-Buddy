@@ -171,6 +171,9 @@ namespace {
         return current_machine_position().z;
     }
 
+    /// OneDrop3D: of the last touch down of this print, for reuse_height
+    float last_probed_z = std::numeric_limits<float>::quiet_NaN();
+
     // Queue a move given in pad coordinates.
     void line_to_pad(float along, float across, feedRate_t fr_mm_s) {
         const auto target = pad_length_runs_along_x
@@ -198,6 +201,10 @@ namespace {
 
 bool is_available() {
     return config_store().nozzle_cleaner_lite_installed.get();
+}
+
+void forget_height() { // OneDrop3D (27/12)
+    last_probed_z = std::numeric_limits<float>::quiet_NaN();
 }
 
 xy_pos_t touchpoint() { // OneDrop3D (T226)
@@ -241,8 +248,7 @@ bool clean(CleanArgs args) {
         return false;
     }
 
-    static float last_probed_z = std::numeric_limits<float>::quiet_NaN(); // OneDrop3D: reuse_height
-    const float probed_z = args.reuse_height && !std::isnan(last_probed_z) ? last_probed_z : find_touchpoint_z();
+    const float probed_z = args.reuse_height ? last_probed_z : find_touchpoint_z(); // OneDrop3D
     last_probed_z = probed_z;
     if (std::isnan(probed_z)) {
         return false;

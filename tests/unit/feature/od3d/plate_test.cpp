@@ -80,3 +80,17 @@ TEST_CASE("plate: IMP-102, our measures heat the bed like a print of their singl
     CHECK(measure_target(0, Id::cryogrip_glacier, "PLA", t) == 0);
     CHECK(measure_target(100, Id::cryogrip_glacier, "ASA", t) == 100); // autre matière : comme une impression
 }
+
+TEST_CASE("plate: lisse, satiné, granuleux (27/12)") {
+    for (int i = 0; i < int(Id::count); ++i) {
+        CHECK(listed[size_t(place_in_list(id_of(uint8_t(i))))] == id_of(uint8_t(i))); // toutes dans la liste, une fois
+    }
+    constexpr Heights stock {};
+    CHECK(first_layer_z(Id::prusa, stock) == 0.f);
+    CHECK(first_layer_z(Id::bambu_textured, stock) == -0.02f);
+    Heights odd = stock;
+    odd.z[size_t(Id::prusa_textured)] = -100; // fichier de réglages abîmé : jamais plus de 0,1 mm
+    CHECK(first_layer_z(Id::prusa_textured, odd) == -0.1f);
+    CHECK((tears(Id::prusa_smooth, Material::petg) && tears(Id::bambu_smooth, Material::petg)));
+    CHECK_FALSE((tears(Id::prusa, Material::petg) || tears(Id::prusa_smooth, Material::pla)));
+}

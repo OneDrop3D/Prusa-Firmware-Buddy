@@ -133,8 +133,9 @@ bool print_start_tool_change_pending() {
 }
 
 bool take_print_start_tool_change() {
-    const bool taken = print_start_tool_change.exchange(false);
-    start_running = start_running || taken;
+    // Encore vrai : un choc l'a interrompu, le fichier le relit
+    const bool taken = print_start_tool_change.exchange(false) || start_running;
+    start_running = taken;
     return taken;
 }
 
@@ -155,7 +156,7 @@ float start_purge_e(bool xy, bool e_only, float de, float y_to) {
 }
 
 StartHeat::Order start_heat(int16_t target, bool trusted) {
-    if (!print_start_tool_change_pending() || !marlin_server::is_printing() || !(trusted || queue.od3d_from_file())) {
+    if (!(print_start_tool_change || start_running) || !marlin_server::is_printing() || !(trusted || queue.od3d_from_file())) {
         return { target, true };
     }
     // Filament reculé après une mesure du PA : M109 le remet, buse chaude ; jamais après le T, dans un autre filament

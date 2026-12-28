@@ -592,8 +592,8 @@ bool MMU2::ToolChangeCommonOnce(uint8_t slot) {
     for (uint8_t retries = MAX_RETRIES; retries; --retries) {
         for (;;) {
             // OneDrop3D (T95) : « Annuler » avant un T (le premier, ou un nouvel essai) : le filament est au repos, la
-            // poulie l'a repris (UnloadInner) ; on n'en lance pas d'autre
-            if (od3d::load_cancel::requested()) {
+            // poulie l'a repris (UnloadInner) ; on n'en lance pas d'autre. Ni après un arrêt de l'impression (28/12)
+            if (od3d::load_cancel::requested() || planner_draining()) {
                 return false;
             }
             Disable_E0(); // it may seem counterintuitive to disable the E-motor, but it gets enabled in the planner whenever the E-motor is to move
@@ -1047,8 +1047,8 @@ bool MMU2::cut_filament(uint8_t slot, bool enableFullScreenMsg /*= true*/) {
         if (FindaDetectsFilament()) {
             unload();
         }
-        if (od3d::load_cancel::given_up()) {
-            return false;
+        if (od3d::load_cancel::given_up() || planner_draining()) {
+            return false; // annulé, ou impression arrêtée (28/12) : le filament est peut-être encore dans les roues
         }
 
         CommandInProgressGuard cipg(CommandInProgress::CutFilament, commandInProgressManager);
@@ -1173,8 +1173,8 @@ bool MMU2::eject_filament(uint8_t slot, bool enableFullScreenMsg /* = true */) {
         if (FindaDetectsFilament()) {
             unload();
         }
-        if (od3d::load_cancel::given_up()) {
-            return false;
+        if (od3d::load_cancel::given_up() || planner_draining()) {
+            return false; // annulé, ou impression arrêtée (28/12) : le filament est peut-être encore dans les roues
         }
 
         CommandInProgressGuard cipg(CommandInProgress::EjectFilament, commandInProgressManager);
@@ -1479,10 +1479,7 @@ bool MMU2::manage_response(const bool move_axes, const bool turn_off_nozzle) {
 }
 
 bool MMU2::SelectorCanMove() const {
-    if (lastErrorCode == ErrorCode::FINDA_DIDNT_SWITCH_OFF || lastErrorCode == ErrorCode::FSENSOR_DIDNT_SWITCH_OFF) {
-        return false; // un filament est resté derrière le FINDA, et « Réessayer » reviendrait à l'emplacement sans refaire l'origine
-    }
-    return logic.Progress() == ProgressCode::ERRWaitingForUser && lastErrorSource == ErrorSourceMMU && !FindaDetectsFilament() && SelectorSlot() <= selector_park;
+    return !unload_failed && logic.Progress() == ProgressCode::ERRWaitingForUser && lastErrorSource == ErrorSourceMMU && !FindaDetectsFilament() && SelectorSlot() <= selector_park;
 }
 
 StepStatus MMU2::LogicStep(bool reportErrors) {
@@ -1498,6 +1495,7 @@ StepStatus MMU2::LogicStep(bool reportErrors) {
     switch (ss) {
 
     case Finished:
+        unload_failed = false;
         // At this point it is safe to trigger a runout and not interrupt the MMU protocol
         CheckFINDARunout();
         [[fallthrough]]; // let Finished be reported the same way like Processing
@@ -1622,6 +1620,7 @@ void MMU2::ReportError(ErrorCode ec, ErrorSource res) {
         return;
     }
 
+    unload_failed = unload_failed || ec == ErrorCode::FINDA_DIDNT_SWITCH_OFF || ec == ErrorCode::FSENSOR_DIDNT_SWITCH_OFF;
     if (ec != ErrorCode::OK) {
         ++errorReports; // OneDrop3D (N4) : avant le dédoublonnage, une erreur répétée compte aussi
     }

@@ -457,6 +457,9 @@ private:
     ErrorSource lastErrorSource = ErrorSource::ErrorSourceNone;
     Buttons lastButton = Buttons::NoButton;
     std::atomic<int8_t> selector_step = 0; ///< OneDrop3D : RequestSelectorStep
+    /// OneDrop3D (28/12) : erreur pendant un déchargement, jusqu'à la fin de la commande : un filament est peut-être resté derrière le
+    /// FINDA, et « Réessayer » revient à l'emplacement sans refaire l'origine du sélecteur
+    std::atomic<bool> unload_failed = false;
     uint16_t lastReadRegisterValue = 0;
     Buttons printerButtonOperation = Buttons::NoButton;
 

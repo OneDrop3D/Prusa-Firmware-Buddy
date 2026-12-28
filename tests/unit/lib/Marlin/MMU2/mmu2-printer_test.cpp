@@ -756,6 +756,21 @@ TEST_CASE("Marlin::MMU2::MMU2 print stopped while the start toolchange unloads t
     CHECK(fm::starts_done == 0); // une coupure de courant le refait
 }
 
+// 28/12 : de même pour un chargement jusqu'à la buse (mesure du PA au départ) et une éjection : l'autre filament est encore dedans
+TEST_CASE("Marlin::MMU2::MMU2 print stopped while a load or an eject unloads the previous filament", "[Marlin][MMU2]") {
+    InitEnvironment(MMU2::FilamentState::AT_FSENSOR);
+    SimulateCommStart(MMU2::mmu2);
+    MMU2::mmu2.RestoreLoadedTool(2);
+    marlinLogSim.log.clear();
+    SetPlannerDraining(true);
+    std::ignore = MMU2::mmu2.load_filament_to_nozzle(1);
+    CHECK(MMU2::mmu2.logic.plannedRq.code == modules::protocol::RequestMsgCodes::unknown);
+    std::ignore = MMU2::mmu2.eject_filament(1);
+    CHECK(MMU2::mmu2.logic.plannedRq.code == modules::protocol::RequestMsgCodes::unknown);
+    SetPlannerDraining(false);
+    CHECK(MMU2::mmu2.get_current_tool() == 2);
+}
+
 // Préchargement annulé, puis le MMU signale une erreur : pas de nouvel essai, pas d'écran d'erreur
 TEST_CASE("Marlin::MMU2::MMU2 preload cancelled, then an error", "[Marlin][MMU2]") {
     InitEnvironment(MMU2::FilamentState::NOT_PRESENT);

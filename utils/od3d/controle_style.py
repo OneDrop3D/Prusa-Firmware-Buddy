@@ -183,7 +183,8 @@ C4_POLICE = re.compile(r'\bFont::(?:small|normal|big|large|special)\b')
 C6_INTERDITS = re.compile(r'(?<![\w])_\(|\bsnprintf\b|\bmarlin_vars\b|\bmarlin_client\b|\bconfig_store\b|\bod3d_store\b|'
                           r'\bScreens::|\bwindow_t\b|\bticks_ms\b|\bstatic\b')
 C6_INCLUDES = {'ui_od3d.hpp', 'canvas_od3d.hpp', 'style_od3d.hpp', 'layout_od3d.hpp', 'spool_draw.hpp', 'text_od3d.hpp',
-               'island_face_od3d.hpp', 'print_info_od3d.hpp', 'img_resources.hpp'}
+               'island_face_od3d.hpp', 'print_info_od3d.hpp', 'img_resources.hpp',
+               'feature/od3d/wiper_guide_od3d.hpp', 'wiper_guide_od3d.hpp'}  # pur, comme print_info
 C6_C_STD = {'stdint.h', 'stddef.h', 'stdlib.h', 'string.h', 'math.h', 'limits.h', 'inttypes.h', 'assert.h'}
 
 ANCRE = re.compile(r'\bRect16\b|\bpoint_u?i16(?:_t)?\b|(?:\.|->)(?:Left|Top|Right|Bottom|Width|Height)\s*\(\s*\)|radius|'

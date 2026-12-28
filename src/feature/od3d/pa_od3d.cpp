@@ -1338,7 +1338,7 @@ void calibrate_auto_step(uint8_t slot) {
     fail(e);
     report_slot(slot, e);
     // Mesurée pour rien, ou « Passer » : pas de nouveau à l'impression suivante. Chauffe, origine, chargement : elle n'a pas eu lieu
-    const bool passed = e == Error::stopped && print_goes_on();
+    const bool passed = e == Error::stopped && marlin_vars().print_state.get() == marlin_server::State::Printing; // ni pause, ni arrêt
     if (passed || e == Error::weak_signal || e == Error::no_crossing || e == Error::too_few_points || e == Error::out_of_range || e == Error::low_confidence || e == Error::no_force) {
         set_record(slot, { .confidence = Record::auto_failed });
     }

@@ -133,7 +133,8 @@ void waitForHotendTargetTemp(uint16_t delay, F f, bool (*stop)() = nullptr) {
 
 void WaitForHotendTargetTempBeep() {
     // OneDrop3D (T95) : « Annuler » pendant la chauffe d'un chargement ou d'un déchargement : rien n'a encore bougé
-    waitForHotendTargetTemp(200, [] {}, od3d::load_cancel::requested);
+    // 28/12 : ni après un arrêt de l'impression (planner_draining)
+    waitForHotendTargetTemp(200, [] {}, [] { return od3d::load_cancel::requested() || planner_draining(); });
     MakeSound(Prompt);
 }
 
@@ -752,6 +753,13 @@ bool MMU2::tool_change(uint8_t slot) {
     // déchargé avec sa pointe façonnée (ramming), comme Prusa le faisait à l'arrêt
     namespace fm = od3d::filament_memory;
     const bool print_start = fm::take_print_start_tool_change() && marlin_printingIsActive();
+    struct Done {
+        ~Done() {
+            if (!planner_draining()) {
+                fm::print_start_tool_change_done(); // interrompu par une coupure de courant : la reprise le refait en entier
+            }
+        }
+    } done;
     const fm::StartLoad start = print_start
         ? fm::start_load(slot, get_current_tool(), get_tool_change_tool(), FindaDetectsFilament(), WhereIsFilament() == FilamentState::AT_FSENSOR)
         : fm::StartLoad::load;
@@ -779,6 +787,9 @@ bool MMU2::tool_change(uint8_t slot) {
             // we need to unload manually as well -- but only if FINDA detects filament
             const UnloadHeat heat;
             unload();
+        }
+        if (planner_draining()) {
+            return true; // OneDrop3D (28/12) : impression arrêtée pendant ce déchargement, rien d'autre à charger
         }
         if (print_start) {
             fm::start_heat_release(); // OneDrop3D (28/12) : la buse monte pendant que le MMU charge
@@ -917,8 +928,8 @@ void MMU2::UnloadObeyAutoRetracted() {
     if (!marlin_is_retracted()) {
         // if not already auto-retracted, do the ramming ourself
         WaitForHotendTargetTempBeep();
-        if (od3d::load_cancel::requested()) {
-            return; // OneDrop3D (T95) : annulé pendant la chauffe : le filament reste dans la buse, rien n'a bougé
+        if (od3d::load_cancel::requested() || planner_draining()) {
+            return; // OneDrop3D (T95) : annulé ou arrêté pendant la chauffe : le filament reste dans la buse, rien n'a bougé
         }
         UnloadInner(PreUnloadPolicy::Ramming);
     } else {
@@ -968,6 +979,12 @@ void MMU2::UnloadInner(PreUnloadPolicy preUnloadPolicy) {
     case PreUnloadPolicy::Nothing:
         break;
     };
+
+    if (planner_draining()) {
+        // OneDrop3D (28/12) : arrêt pendant le ramming, jeté : le filament est encore dans les roues. Le MMU tirerait dessus, puis
+        // refuserait toute commande, sans écran d'erreur, jusqu'à son redémarrage
+        return;
+    }
 
     // we assume the printer managed to relieve filament tip from the gears,
     // so repeating that part in case of an MMU restart is not necessary
@@ -1462,6 +1479,9 @@ bool MMU2::manage_response(const bool move_axes, const bool turn_off_nozzle) {
 }
 
 bool MMU2::SelectorCanMove() const {
+    if (lastErrorCode == ErrorCode::FINDA_DIDNT_SWITCH_OFF || lastErrorCode == ErrorCode::FSENSOR_DIDNT_SWITCH_OFF) {
+        return false; // un filament est resté derrière le FINDA, et « Réessayer » reviendrait à l'emplacement sans refaire l'origine
+    }
     return logic.Progress() == ProgressCode::ERRWaitingForUser && lastErrorSource == ErrorSourceMMU && !FindaDetectsFilament() && SelectorSlot() <= selector_park;
 }
 

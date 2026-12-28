@@ -18678,3 +18678,7 @@ msgstr "Selettore: a riposo"
 #, c-format
 msgid "%d, then %d°C"
 msgstr "%d, poi %d°C"
+
+#: src/gui/od3d/page_status_od3d.cpp
+msgid "First take the filament out of the selector"
+msgstr "Prima togliete il filamento dal selettore"

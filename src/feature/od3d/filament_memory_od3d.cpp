@@ -100,6 +100,7 @@ uint8_t single_tool_slot(const char *file_material) {
 
 namespace {
     std::atomic<bool> print_start_tool_change = false;
+    std::atomic<bool> start_running = false; ///< pris, pas encore fini
     StartPurge start_purge; ///< fil de Marlin
     StartHeat heat; ///< fil de Marlin
 
@@ -124,6 +125,7 @@ void on_print_start(bool from_file_start) {
     print_start_tool_change = from_file_start;
     start_purge = {}; // celle d'une impression arrêtée ne passe pas à la suivante
     heat = {};
+    start_running = false;
 }
 
 bool print_start_tool_change_pending() {
@@ -131,7 +133,13 @@ bool print_start_tool_change_pending() {
 }
 
 bool take_print_start_tool_change() {
-    return print_start_tool_change.exchange(false);
+    const bool taken = print_start_tool_change.exchange(false);
+    start_running = start_running || taken;
+    return taken;
+}
+
+void print_start_tool_change_done() {
+    start_running = false;
 }
 
 void start_short_purge() {
@@ -159,7 +167,7 @@ bool start_keeps() {
 }
 
 StartState save_start() {
-    return { heat, print_start_tool_change };
+    return { heat, print_start_tool_change || start_running };
 }
 
 void restore_start(const StartState &state) {
@@ -179,6 +187,9 @@ bool start_heat_by_hand(int16_t celsius) {
 }
 
 void start_heat_release() {
+    if (heat.wanted && !marlin_server::is_printing()) {
+        heat = {}; // impression arrêtée avant son premier T : un mouvement à la main ne rallume rien
+    }
     heat.held = false;
     // Buse éteinte entre-temps (erreur, minuterie) : elle ne se rallume pas ici
     if (heat.wanted && thermalManager.degTargetHotend(PhysicalToolIndex::from_raw(0)) > 0) {
@@ -186,7 +197,7 @@ void start_heat_release() {
     }
 }
 
-void start_heat_wait() {
+void start_heat_wait() { // après start_heat_release()
     if (std::exchange(heat, {}).wanted && !planner.draining()) {
         std::ignore = thermalManager.wait_for_hotend(PhysicalToolIndex::from_raw(0), { .no_wait_for_cooling = true });
     }

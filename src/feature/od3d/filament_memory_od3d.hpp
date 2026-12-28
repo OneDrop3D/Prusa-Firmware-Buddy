@@ -68,6 +68,8 @@ bool print_start_tool_change_pending();
 
 /// MMU2::tool_change : premier changement d'outil depuis on_print_start(), rendu une seule fois
 bool take_print_start_tool_change();
+/// Il est fini. Avant, une coupure de courant le garde (save_start) : la reprise le refait
+void print_start_tool_change_done();
 
 // ---- Purge du départ raccourcie quand le filament est gardé (retour du 26/11) ----
 // La ligne de purge du profil MMU3 de PrusaSlicer, devant le plateau (Y −2,5), extrude 51 mm pour chasser le filament

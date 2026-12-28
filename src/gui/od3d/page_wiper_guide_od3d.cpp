@@ -35,9 +35,9 @@ namespace {
         c.fill(layout::top(pad, style::line_w), style::accent);
         const int16_t tip = int16_t(pad.Top() + (pressed ? style::pad : 0)), cx = int16_t(r.Left() + r.Width() / 2);
         for (int16_t i = 0; i < style::pad; ++i) { // le cône de la buse
-            c.fill(Rect16(int16_t(cx - 2 - i), int16_t(tip - 1 - i), uint16_t(2 * i + 4), 1), style::text_strong);
+            c.fill(Rect16(int16_t(cx - 2 - i), int16_t(tip - 1 - i), uint16_t(2 * i + style::gap_s), 1), style::text_strong);
         }
-        c.fill(Rect16(int16_t(cx - style::pad - 2), int16_t(tip - 2 * style::pad), uint16_t(2 * style::pad + 4), style::pad), style::text_strong);
+        c.fill(Rect16(int16_t(cx - style::pad - 2), int16_t(tip - 2 * style::pad), uint16_t(2 * style::pad + style::gap_s), style::pad), style::text_strong);
     }
 
     void keys(ui::Canvas &c, const M &m) {

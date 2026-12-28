@@ -18542,3 +18542,7 @@ msgstr "Selektor: odłożony"
 #, c-format
 msgid "%d, then %d°C"
 msgstr "%d > %d°C"
+
+#: src/gui/od3d/page_status_od3d.cpp
+msgid "First take the filament out of the selector"
+msgstr "Najpierw wyjmij filament z selektora"

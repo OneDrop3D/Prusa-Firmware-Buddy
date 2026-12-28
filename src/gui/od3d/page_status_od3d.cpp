@@ -73,7 +73,11 @@ void draw_load_error(ui::Canvas &c, const LoadErrorModel &m) {
     const int lh = style::line_h(style::font_body);
     const bool selector = m.selector[0];
     const Rect16 foot = layout::bottom(inner, int16_t(selector ? lh + style::h_button : 2 * lh));
-    const Rect16 text = Rect16::fromLTRB(inner.Left(), int16_t(inner.Top() + std::max<int>(title_lines, 1) * style::line_h(style::font_title) + style::pad_s), inner.Left() + inner.Width(), foot.Top() - style::pad_s);
+    const Rect16 hint = layout::above(inner, foot.Height(), style::gap_s);
+    if (selector) {
+        ui::label(c, layout::bottom(hint, int16_t(lh)), ui::tr(N_("First take the filament out of the selector")), style::tone_color(style::Tone::warning));
+    }
+    const Rect16 text = Rect16::fromLTRB(inner.Left(), int16_t(inner.Top() + std::max<int>(title_lines, 1) * style::line_h(style::font_title) + style::pad_s), inner.Left() + inner.Width(), foot.Top() - style::pad_s - (selector ? lh : 0));
     ui::paragraph(c, text, ui::raw(m.text.data()), style::font_body, style::text, uint8_t(text.Height() / lh));
     ui::label(c, layout::top(foot, int16_t(lh)), ui::raw(m.during.data()), style::text_soft);
     ui::label(c, layout::bottom(foot, int16_t(lh)), ui::raw(m.link.data()), style::text_muted);

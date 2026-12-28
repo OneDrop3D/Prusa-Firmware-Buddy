@@ -290,7 +290,8 @@ public:
     /// OneDrop3D (N4) : erreurs signalées depuis l'allumage (MMU ou imprimante, réessais automatiques compris)
     inline uint16_t ErrorReports() const { return errorReports; }
     /// OneDrop3D (28/12) : écran d'une erreur du MMU, « laisse les boutons ouverts » : le sélecteur s'écarte d'un emplacement pour
-    /// atteindre ce qui bloque. Boutons gauche et droit du MMU, ou l'écran. « Réessayer » refait son origine (InvalidateHoming)
+    /// atteindre ce qui bloque. Boutons gauche et droit du MMU, ou l'écran. Après une erreur de chargement, « Réessayer » refait son
+    /// origine (ToolChange::GoToFeedingToFinda)
     static constexpr uint8_t selector_park = 5; ///< à droite de l'emplacement 5
     void RequestSelectorStep(int8_t by) { selector_step = by; } ///< -1 ou +1 ; de toute tâche
     /// Une erreur du MMU attend, sa place est connue, et le FINDA ne voit pas de filament : il le couperait

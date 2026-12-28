@@ -102,7 +102,7 @@ constexpr Rect16 load_error_button(uint8_t i, uint8_t n) {
     return layout::column(layout::bottom(load_error_page, style::h_button), n, i);
 }
 /// Le sélecteur du MMU, en bas à droite du panneau : flèche, place, flèche
-inline constexpr Rect16 load_error_selector = layout::right(layout::bottom(layout::inset(layout::above(load_error_page, style::h_button), style::pad), style::h_button), 252);
+inline constexpr Rect16 load_error_selector = layout::share(layout::bottom(layout::inset(layout::above(load_error_page, style::h_button), style::pad), style::h_button), { 3, 4 }, 1);
 constexpr Rect16 load_error_arrow(bool to_the_right) {
     return to_the_right ? layout::right(load_error_selector, style::h_key) : layout::left(load_error_selector, style::h_key);
 }

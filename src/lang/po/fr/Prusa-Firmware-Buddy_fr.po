@@ -18336,3 +18336,7 @@ msgstr "Sélecteur : rangé"
 #, c-format
 msgid "%d, then %d°C"
 msgstr "%d, puis %d°C"
+
+#: src/gui/od3d/page_status_od3d.cpp
+msgid "First take the filament out of the selector"
+msgstr "Retirez d'abord le filament du sélecteur"

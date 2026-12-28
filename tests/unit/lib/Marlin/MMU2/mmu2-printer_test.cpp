@@ -727,6 +727,35 @@ TEST_CASE("Marlin::MMU2::MMU2 print stopped on an unload error keeps the loaded 
     CHECK(MMU2::mmu2.get_current_tool() == 2);
 }
 
+namespace od3d::filament_memory {
+extern bool print_start;
+extern int starts_done;
+} // namespace od3d::filament_memory
+
+// 28/12 : « Arrêter » pendant que le premier T sort l'autre filament, avant que le MMU ait commencé : rien ne lui est demandé, ni U
+// (le filament est encore dans les roues), ni T (il se chargerait après l'arrêt)
+TEST_CASE("Marlin::MMU2::MMU2 print stopped while the start toolchange unloads the previous filament", "[Marlin][MMU2]") {
+    namespace fm = od3d::filament_memory;
+    InitEnvironment(MMU2::FilamentState::AT_FSENSOR);
+    SimulateCommStart(MMU2::mmu2);
+    MMU2::mmu2.RestoreLoadedTool(2);
+    marlinLogSim.log.clear();
+    fm::print_start = true;
+    fm::starts_done = 0;
+
+    SetMarlinIsPrinting(true);
+    SetPlannerDraining(true);
+    CHECK(MMU2::mmu2.tool_change(1));
+    SetPlannerDraining(false);
+    SetMarlinIsPrinting(false);
+    CHECK(CountSent("U0") == 0);
+    CHECK(CountSent("T1") == 0);
+    CHECK(MMU2::mmu2.logic.plannedRq.code == modules::protocol::RequestMsgCodes::unknown); // ni en attente d'envoi
+    CHECK(MMU2::mmu2.get_current_tool() == 2);
+    CHECK_FALSE(fm::print_start); // pris une seule fois
+    CHECK(fm::starts_done == 0); // une coupure de courant le refait
+}
+
 // Préchargement annulé, puis le MMU signale une erreur : pas de nouvel essai, pas d'écran d'erreur
 TEST_CASE("Marlin::MMU2::MMU2 preload cancelled, then an error", "[Marlin][MMU2]") {
     InitEnvironment(MMU2::FilamentState::NOT_PRESENT);

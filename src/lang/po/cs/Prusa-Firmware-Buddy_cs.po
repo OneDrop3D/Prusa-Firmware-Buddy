@@ -18425,3 +18425,7 @@ msgstr "Volič: odstaven"
 #, c-format
 msgid "%d, then %d°C"
 msgstr "%d, pak %d°C"
+
+#: src/gui/od3d/page_status_od3d.cpp
+msgid "First take the filament out of the selector"
+msgstr "Nejdřív vyndejte filament z voliče"

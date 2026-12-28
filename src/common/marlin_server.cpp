@@ -2476,6 +2476,9 @@ static bool abort_crash_recovery() {
 
 static void _server_print_loop(void) {
     static bool did_not_start_print = true, abort_resuming = false;
+#if HAS_MMU2()
+    static bool mmu_was_fine = false; // OneDrop3D (28/12) : au moment de l'arrêt ; « Arrêter » sur son écran d'erreur le redémarre, et l'efface
+#endif
     switch (server.print_state) {
     case State::Idle:
         break;
@@ -2965,6 +2968,9 @@ static void _server_print_loop(void) {
             break; // Wait for homing to end
         }
 
+#if HAS_MMU2()
+        mmu_was_fine = MMU2::mmu2.Enabled() && (MMU2::mmu2.MMUCurrentErrorCode() == ErrorCode::OK || MMU2::mmu2.MMUCurrentErrorCode() == ErrorCode::RUNNING);
+#endif
         // Unstuck any operation that is skippable
         skippable_gcode().request_skip();
 
@@ -3050,7 +3056,7 @@ static void _server_print_loop(void) {
     #if HAS_EMERGENCY_STOP()
         emergency = buddy::emergency_stop().in_emergency();
     #endif
-        if (!server.print_is_serial && !emergency && all_axes_homed() && MMU2::mmu2.Enabled() && MMU2::mmu2.MMUCurrentErrorCode() == ErrorCode::OK
+        if (!server.print_is_serial && !emergency && all_axes_homed() && mmu_was_fine && MMU2::mmu2.Enabled() && MMU2::mmu2.MMUCurrentErrorCode() == ErrorCode::OK
             && od3d::filament_memory::loaded_slot() && !od3d::filament_memory::print_start_tool_change_pending()) {
             safely_unload_filament_from_nozzle_to_mmu();
         }

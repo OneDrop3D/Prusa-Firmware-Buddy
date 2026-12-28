@@ -107,6 +107,7 @@
 #include <option/has_mmu2.h>
 #include <option/has_loadcell.h>
 #if HAS_MMU2()
+    #include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (28/12)
     #include <feature/od3d/hand_temps_od3d.hpp> // OneDrop3D (19/12)
 #endif
 #if HAS_LOADCELL() && HAS_MMU2()
@@ -459,6 +460,7 @@ void resume_loop() {
 #endif
 #if HAS_MMU2()
         od3d::hand_temps::restore(state_buf.od3d_hand_temps); // OneDrop3D (19/12)
+        od3d::filament_memory::restore_start(state_buf.od3d_start); // OneDrop3D (28/12)
 #endif
 #if HAS_CHAMBER_API()
         if (state_buf.chamber_target_temp == chamber_temp_off) {
@@ -870,6 +872,7 @@ void panic_loop() {
 #endif
 #if HAS_MMU2()
             state_buf.od3d_hand_temps = od3d::hand_temps::save(); // OneDrop3D (19/12)
+            state_buf.od3d_start = od3d::filament_memory::save_start(); // OneDrop3D (28/12)
 #endif
 #if HAS_FILAMENT_TRACKER() && HAS_MMU2()
             state_buf.od3d_printed_mm = od3d::spool_usage::printed(); // OneDrop3D (MMU-9)

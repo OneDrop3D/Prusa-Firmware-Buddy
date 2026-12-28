@@ -202,6 +202,9 @@ bool retract_for_start();
 /// tard possible avant le premier mouvement qui extrude (pa_math : start_hold_release)
 void release_start_hold();
 
+/// Le filament est reculé par ce verrou ou par retract_for_start(), pas encore remis
+bool start_retracted();
+
 /// La mesure automatique est en cours (de M1994 A jusqu'à sa mesure) : son chargement ne demande pas la couleur
 bool auto_active();
 

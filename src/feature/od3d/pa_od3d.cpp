@@ -256,6 +256,10 @@ bool retract_for_start() {
     return true;
 }
 
+bool start_retracted() {
+    return start_hold.active || start_hold.retracted || start_hold.carry_mm != 0.f;
+}
+
 void release_start_hold() {
     if (!marlin_server::is_printing()) {
         start_hold = {}; // impression finie ou arrêtée : rien à remettre

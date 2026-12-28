@@ -226,6 +226,42 @@ struct StartPurge {
     }
 };
 
+/// Chauffe d'impression du G-code de départ (M104 S, M109 S avant le premier T ; 28/12). Prusa sortait l'autre filament avant
+/// l'impression : la buse montait à 230 °C, coulait, redescendait à 170 pour palper, puis remontait. Le premier T le sort, après
+/// le palpage :
+/// - rien dans la buse : elle monte pendant que le MMU charge, le filament s'arrête avant la zone chaude ;
+/// - un autre filament : elle prend d'abord la température de celui-là, un PETG sorti à 215 °C bourre ;
+/// - le même : comme le fichier le demande.
+struct StartHeat {
+    static constexpr int16_t min_celsius = 175; ///< plus bas, ce n'est pas une température d'impression : palpage, attente
+
+    int16_t wanted = 0; ///< celle du fichier, que le premier T pose et attend ; 0 : rien d'attendu
+    bool held = false; ///< la buse est à la température du filament à sortir
+
+    struct Order {
+        int16_t target;
+        bool wait; ///< M109 : attendre ici
+        constexpr bool operator==(const Order &) const = default;
+    };
+
+    /// load : ce que fera le premier T ; old : température du filament à sortir, 0 si elle n'est pas connue
+    constexpr Order on_order(int16_t target, StartLoad load, int16_t old) {
+        *this = {};
+        if (target < min_celsius || load == StartLoad::keep || (load == StartLoad::unload_first && old <= 0)) {
+            return { target, true };
+        }
+        wanted = target;
+        held = load == StartLoad::unload_first;
+        return { held ? old : target, false };
+    }
+};
+
+/// Gardé par la coupure de courant (power_panic_storage.hpp) : sans lui, le premier T d'une reprise ne sortait pas l'autre filament
+struct StartState {
+    StartHeat heat;
+    bool pending = false; ///< le premier T n'est pas passé
+};
+
 /// La bobine (matière de l'emplacement) convient à la matière du fichier, comme le contrôle de Prusa
 /// (CompatibilityReport, VirtualToolCheck::filament_type) : même nom, ou matière absente du fichier (vide ou « --- »)
 constexpr bool material_fits(std::string_view file_material, std::string_view spool_material) {

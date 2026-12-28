@@ -9,7 +9,14 @@
 #include <feature/filament_sensor/filament_sensors_handler.hpp>
 #include <feature/prusa/MMU2/mmu2_mk4.h>
 #include <filament.hpp>
+#include <gcode/queue.h>
+#include <gcode_info.hpp>
 #include <marlin_server.hpp>
+#include <module/planner.h>
+#include <module/temperature.h>
+#include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
+#include <feature/od3d/pa_od3d.hpp>
+#include <feature/od3d/preset_priority_od3d.hpp>
 #include <timing.h>
 #include <tool_index.hpp>
 
@@ -94,11 +101,29 @@ uint8_t single_tool_slot(const char *file_material) {
 namespace {
     std::atomic<bool> print_start_tool_change = false;
     StartPurge start_purge; ///< fil de Marlin
+    StartHeat heat; ///< fil de Marlin
+
+    /// Ce que fera le premier T du fichier ; son outil pas connu : comme s'il gardait le filament, rien ne change
+    StartLoad first_load() {
+        const auto tool = GCodeInfo::getInstance().get_first_tool();
+        const auto slot = tool && *tool < GcodeToolIndex::count ? stdext::get_optional<VirtualToolIndex>(GcodeToolIndex::from_raw(*tool).to_virtual()) : std::nullopt;
+        const NozzleView v = nozzle_view();
+        if (!slot || !v.mmu_active) {
+            return StartLoad::keep;
+        }
+        if (surely_empty(v)) {
+            return StartLoad::load;
+        }
+        // Capteur de la tête coupé ou en panne : la buse n'est pas sûrement vide, l'ordre du fichier est gardé
+        const StartLoad load = start_load(slot->to_raw(), v.prusa_slot, v.changing_slot, v.finda, v.extruder == Sensor::has);
+        return load == StartLoad::load ? StartLoad::keep : load;
+    }
 }
 
 void on_print_start(bool from_file_start) {
     print_start_tool_change = from_file_start;
     start_purge = {}; // celle d'une impression arrêtée ne passe pas à la suivante
+    heat = {};
 }
 
 bool print_start_tool_change_pending() {
@@ -119,6 +144,71 @@ void forget_start_purge() {
 
 float start_purge_e(bool xy, bool e_only, float de, float y_to) {
     return start_purge.extrude(xy, e_only, de, y_to);
+}
+
+StartHeat::Order start_heat(int16_t target, bool trusted) {
+    if (!print_start_tool_change_pending() || !marlin_server::is_printing() || !(trusted || queue.od3d_from_file())) {
+        return { target, true };
+    }
+    // Filament reculé après une mesure du PA : M109 le remet, buse chaude ; jamais après le T, dans un autre filament
+    return heat.on_order(target, pa::start_retracted() ? StartLoad::keep : first_load(), unload_celsius());
+}
+
+bool start_keeps() {
+    return first_load() == StartLoad::keep;
+}
+
+StartState save_start() {
+    return { heat, print_start_tool_change };
+}
+
+void restore_start(const StartState &state) {
+    heat = state.heat;
+    print_start_tool_change = state.pending;
+}
+
+bool start_heat_by_hand(int16_t celsius) {
+    if (!heat.wanted) {
+        return false;
+    }
+    heat.wanted = celsius;
+    if (!heat.held) {
+        thermalManager.setTargetHotend(celsius, PhysicalToolIndex::from_raw(0));
+    }
+    return true;
+}
+
+void start_heat_release() {
+    heat.held = false;
+    // Buse éteinte entre-temps (erreur, minuterie) : elle ne se rallume pas ici
+    if (heat.wanted && thermalManager.degTargetHotend(PhysicalToolIndex::from_raw(0)) > 0) {
+        thermalManager.setTargetHotend(heat.wanted, PhysicalToolIndex::from_raw(0));
+    }
+}
+
+void start_heat_wait() {
+    if (std::exchange(heat, {}).wanted && !planner.draining()) {
+        std::ignore = thermalManager.wait_for_hotend(PhysicalToolIndex::from_raw(0), { .no_wait_for_cooling = true });
+    }
+}
+
+bool heat_while_probing() {
+    if (!print_start_tool_change_pending() || !marlin_server::is_printing() || !queue.od3d_from_file() || !buddy::nozzle_thermal_compensation::is_enabled()
+        || first_load() != StartLoad::load) {
+        return false;
+    }
+    const auto file = GCodeInfo::getInstance().get_hotend_preheat_temp();
+    const int16_t target = file ? preset_priority::nozzle_for_print(int16_t(*file)) : 0;
+    if (target <= thermalManager.degTargetHotend(PhysicalToolIndex::from_raw(0))) {
+        return false;
+    }
+    thermalManager.setTargetHotend(target, PhysicalToolIndex::from_raw(0));
+    return true;
+}
+
+int16_t unload_celsius() {
+    const auto slot = slot_to_unload();
+    return slot ? int16_t(FilamentType::for_tool(VirtualToolIndex::from_raw(*slot)).parameters().nozzle_temperature) : int16_t(0);
 }
 
 void step() {

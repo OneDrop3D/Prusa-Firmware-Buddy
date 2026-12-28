@@ -271,6 +271,12 @@ IPrintPreview::State PrintPreview::stateFromFilamentPresence() const {
             // Connect attendaient une réponse sur l'imprimante) ; sinon la question reste, et M702 demande la matière.
             // Mis en file une seule fois : chaque appel de cette fonction est l'argument d'un ChangeState, qui n'y revient pas
             if (od3d::filament_memory::slot_to_unload()) {
+                // OneDrop3D (28/12) : le premier T le sort, pendant l'impression et après le palpage (MMU2::tool_change) ; ici, la
+                // buse montait à 230 °C, coulait, redescendait à 170, et l'écran ne disait pas que l'impression était lancée. Un
+                // fichier sans T : ici, tête garée
+                if (!GCodeInfo::getInstance().is_singletool_gcode()) {
+                    return State::checks_done;
+                }
                 marlin_server::enqueue_gcode("M702 W0"); // unload, no return or cooldown
                 return State::mmu_filament_inserted_unload;
             }

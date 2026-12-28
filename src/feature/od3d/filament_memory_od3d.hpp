@@ -84,4 +84,29 @@ float start_purge_e(bool xy, bool e_only, float de, float y_to);
 /// Un autre T : la purge raccourcie de la bobine gardée ne vaut plus
 void forget_start_purge();
 
+// ---- Chauffe du départ (28/12, règles : StartHeat). Fil de Marlin ----
+
+/// Consigne d'impression avant le premier T : M104 S et M109 S du fichier, ou M2030 (trusted). Une autre commande : inchangée
+StartHeat::Order start_heat(int16_t target, bool trusted = false);
+
+/// Buse réglée à la main entre-temps. Faux : le départ n'attend rien, à poser comme d'habitude
+bool start_heat_by_hand(int16_t celsius);
+
+/// Premier T : la consigne du fichier est posée (le filament d'avant est sorti), puis atteinte (le nouveau est chargé)
+void start_heat_release();
+void start_heat_wait();
+
+/// G29 P1 … C du fichier, derniers points palpés avant la purge : buse vide et dilatation corrigée, elle monte déjà vers sa
+/// température d'impression, comme avec M2030. Vrai : à palper à la température mesurée
+bool heat_while_probing();
+
+/// Le premier T du fichier garde le filament qui est dans la buse (ou on ne sait pas ce qu'il fera)
+bool start_keeps();
+
+StartState save_start();
+void restore_start(const StartState &state);
+
+/// Température où sortir le filament qui est dans la buse : celle de sa matière ; 0 : inconnue
+int16_t unload_celsius();
+
 } // namespace od3d::filament_memory

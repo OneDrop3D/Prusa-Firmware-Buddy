@@ -41,6 +41,11 @@
   #include "../../../libs/least_squares_fit.h"
   #include "../../../feature/print_area.h"
   #include <feature/od3d/mesh_memory_od3d.hpp>
+  #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
+  #include <option/has_mmu2.h>
+  #if HAS_MMU2()
+    #include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (28/12) : chauffe du départ
+  #endif
   #include <feature/od3d/stylo_od3d.hpp> // OneDrop3D (T180) : ventilateur du heatbreak en mode stylo
   #include <fanctl.hpp>
   #include <option/has_love_board.h>
@@ -493,6 +498,14 @@
               // probe area is print area enlarged by one major point
               print_area.get_bounding_rect().inset(-MESH_X_DIST * GRID_MAJOR_STEP,
                                                    -MESH_Y_DIST * GRID_MAJOR_STEP);
+
+            #if HAS_MMU2()
+              // OneDrop3D (28/12) : près de la purge, buse vide : elle monte déjà vers sa température d'impression
+              std::optional<buddy::nozzle_thermal_compensation::ProbeAtMeasuredTemperature> measured;
+              if (extend_mesh && od3d::filament_memory::heat_while_probing()) {
+                measured.emplace();
+              }
+            #endif
 
             // OneDrop3D (F44) : maillage gardé repris si rien n'a changé (od3d/mesh_memory_od3d.hpp) : ses points remis,
             // 3 points de contrôle palpés ici comme les autres, puis maillage corrigé de leur écart, ou palpé en entier

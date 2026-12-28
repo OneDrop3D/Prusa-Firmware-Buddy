@@ -160,6 +160,10 @@ void GcodeSuite::G0_G1(TERN_(HAS_FAST_MOVES, const bool fast_move/*=false*/)) {
       // exactement le recul du T (PURGE-12). E relatif seulement (M83 de PrusaSlicer)
       const bool xy = destination.x != current_position.x || destination.y != current_position.y;
       const float asked = destination.e - current_position.e;
+      if (asked > 0) {
+        od3d::filament_memory::start_heat_release(); // OneDrop3D (28/12) : pas de T avant ce tracé, la température que M109 n'a pas attendue
+        od3d::filament_memory::start_heat_wait();
+      }
       const float given = axis_is_relative(E_AXIS)
         ? od3d::filament_memory::start_purge_e(xy, !xy && destination.z == current_position.z && parser.seenval('E'), asked, destination.y)
         : asked;

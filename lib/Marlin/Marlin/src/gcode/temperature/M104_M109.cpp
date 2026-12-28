@@ -36,6 +36,9 @@
   #include <feature/od3d/pa_od3d.hpp> // OneDrop3D (F4) : buse gardée chaude après la mesure automatique du PA
 #endif
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D (17/12) : préréglage prioritaire sur le fichier
+#if HAS_MMU2()
+  #include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (28/12) : chauffe du départ
+#endif
 #include "../../Marlin.h"
 
 #if ENABLED(PRINTJOB_TIMER_AUTOSTART)
@@ -76,6 +79,9 @@ void GcodeSuite::M104() {
     int16_t temp = od3d::preset_priority::nozzle_for_print(static_cast<int16_t>(parser.value_celsius())); // OneDrop3D
     #if HAS_LOADCELL() && HAS_MMU2()
       temp = od3d::pa::start_nozzle_target(temp);
+    #endif
+    #if HAS_MMU2()
+      temp = od3d::filament_memory::start_heat(temp).target; // OneDrop3D (28/12) : autre filament à sortir d'abord
     #endif
     #if ENABLED(SINGLENOZZLE)
       singlenozzle_temp[tool->to_raw()] = temp;
@@ -122,6 +128,15 @@ void GcodeSuite::M109() {
     .display_temp = parser.seenval('D') ? std::optional<float>(parser.value_celsius()) : std::nullopt,
     .early_return_temperature = parser.seenval('C') ? std::optional<float>(parser.value_celsius()) : std::nullopt,
   };
+  #if HAS_MMU2()
+    // OneDrop3D (28/12) : avant le premier T, buse vide ou autre filament à sortir : c'est lui qui attend la température
+    if (flags.wait_heat && !DEBUGGING(DRYRUN)) {
+      if (const auto start = od3d::filament_memory::start_heat(flags.target_temp); !start.wait) {
+        thermalManager.setTargetHotend(start.target, *tool);
+        return;
+      }
+    }
+  #endif
   M109_no_parser(*tool, flags);
 }
 

@@ -115,7 +115,7 @@ namespace {
         void heat_to_print() {
             if (!heating) {
                 heating = true;
-                run("M104 S", preset_priority::nozzle_for_print(temps.nozzle));
+                run("M104 S", filament_memory::start_heat(preset_priority::nozzle_for_print(temps.nozzle), true).target);
             }
         }
 
@@ -171,7 +171,7 @@ namespace {
         case Step::purge_zone: {
             namespace ntc = buddy::nozzle_thermal_compensation;
             // Chauffer ici seulement si rien ne peut couler sur le plateau, et si la dilatation est corrigée
-            if (ntc::is_enabled() && (filament_memory::extruder_empty() || pa::retract_for_start())) {
+            if (ntc::is_enabled() && (filament_memory::extruder_empty() || (filament_memory::start_keeps() && pa::retract_for_start()))) {
                 heat_to_print();
             }
             ntc::ProbeAtMeasuredTemperature measured;
@@ -196,10 +196,10 @@ namespace {
             move_to(249, -2.5f, 15, 4800);
             return;
         case Step::nozzle:
-            // Extrudeur vide : le T du fichier charge pendant la fin de la montée, le M109 qui le suit attend le reste. Une
-            // bobine gardée (F43) ou une autre à sortir : la température d'abord. Le filament reculé revient ici (M109)
-            if (!filament_memory::extruder_empty()) {
-                run("M109 S", preset_priority::nozzle_for_print(temps.nozzle));
+            // Extrudeur vide, ou une autre bobine à sortir : le T du fichier attend lui-même (StartHeat). Une bobine gardée
+            // (F43) : la température d'abord, et le filament reculé revient ici (M109)
+            if (const auto start = filament_memory::start_heat(preset_priority::nozzle_for_print(temps.nozzle), true); start.wait) {
+                run("M109 S", start.target);
             }
             return;
         }

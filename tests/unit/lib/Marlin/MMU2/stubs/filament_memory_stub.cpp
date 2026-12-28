@@ -15,4 +15,10 @@ void forget_start_purge() {
     ++forgotten_start_purges;
 }
 
+void start_heat_release() {}
+void start_heat_wait() {}
+int16_t unload_celsius() {
+    return 0;
+}
+
 } // namespace od3d::filament_memory

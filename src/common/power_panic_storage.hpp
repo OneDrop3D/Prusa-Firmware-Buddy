@@ -11,6 +11,7 @@
 #include <option/has_spool_join.h>
 #include <option/has_mmu2.h>
 #if HAS_MMU2()
+    #include <feature/od3d/filament_memory_math_od3d.hpp> // OneDrop3D (28/12)
     #include <feature/od3d/hand_temps_math_od3d.hpp> // OneDrop3D (19/12)
 #endif
 #include <option/has_filament_tracker.h>
@@ -214,6 +215,7 @@ struct state_t {
 #endif
 #if HAS_MMU2()
     od3d::hand_temps::State od3d_hand_temps; // OneDrop3D (19/12)
+    od3d::filament_memory::StartState od3d_start; // OneDrop3D (28/12)
 #endif
 #if HAS_FILAMENT_TRACKER() && HAS_MMU2()
     od3d::spool_usage::Printed od3d_printed_mm; // OneDrop3D (MMU-9)

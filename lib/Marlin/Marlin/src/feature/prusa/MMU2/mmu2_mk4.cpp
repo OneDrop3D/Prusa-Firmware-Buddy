@@ -716,6 +716,32 @@ void MMU2::ToolChangeCommon(uint8_t slot) {
     IncrementMMUChanges();
 }
 
+namespace {
+/// OneDrop3D (28/12) : le filament qui sort veut peut-être plus chaud que celui qui arrive (un PETG sorti à 215 °C bourre) : sa
+/// température pendant le déchargement, puis la consigne d'avant
+class UnloadHeat {
+public:
+    UnloadHeat()
+        : hot(od3d::filament_memory::unload_celsius())
+        , before(thermal_degTargetHotend()) {
+        if (raised()) {
+            thermal_setTargetHotend(hot);
+        }
+    }
+    ~UnloadHeat() {
+        if (raised() && thermal_degTargetHotend() == hot) { // pas réglée à la main, ni éteinte entre-temps
+            thermal_setTargetHotend(before);
+        }
+    }
+    UnloadHeat(const UnloadHeat &) = delete;
+    UnloadHeat &operator=(const UnloadHeat &) = delete;
+
+private:
+    bool raised() const { return before > 0 && hot > before; }
+    const int16_t hot, before;
+};
+} // namespace
+
 bool MMU2::tool_change(uint8_t slot) {
     if (!WaitForMMUReady()) {
         return false;
@@ -730,6 +756,8 @@ bool MMU2::tool_change(uint8_t slot) {
         ? fm::start_load(slot, get_current_tool(), get_tool_change_tool(), FindaDetectsFilament(), WhereIsFilament() == FilamentState::AT_FSENSOR)
         : fm::StartLoad::load;
     if (start == fm::StartLoad::keep) {
+        fm::start_heat_release(); // OneDrop3D (28/12) : la bobine associée a changé depuis le M109 du fichier
+        fm::start_heat_wait();
         // OneDrop3D : le même filament déjà dans la buse, reculé de ce que le G-code de départ pousse ensuite : il revient
         // au bout de la buse et la ligne de purge amorce sur le plateau. D'abord le recul automatique que Prusa a noté : le
         // nôtre le ferait oublier (planner.cpp), et l'impression partait avec le filament 36 mm trop haut après un chargement
@@ -749,14 +777,28 @@ bool MMU2::tool_change(uint8_t slot) {
             !marlin_printingIsActive() || start == fm::StartLoad::unload_first) {
             // If Tcodes are used manually through the serial
             // we need to unload manually as well -- but only if FINDA detects filament
+            const UnloadHeat heat;
             unload();
+        }
+        if (print_start) {
+            fm::start_heat_release(); // OneDrop3D (28/12) : la buse monte pendant que le MMU charge
         }
 
         CommandInProgressGuard cipg(CommandInProgress::ToolChange, commandInProgressManager);
         FSensorBlockRunout blockRunout;
         BlockEStallDetection blockEStallDetection;
         planner_synchronize();
-        ToolChangeCommon(slot);
+        {
+            // OneDrop3D (28/12) : la buse peut être encore sous 170 °C ; comme Tx, le filament s'arrête avant la zone chaude
+            std::optional<mapi::ColdExtrudeGuard> cold;
+            if (print_start) {
+                cold.emplace();
+            }
+            ToolChangeCommon(slot);
+        }
+        if (print_start) {
+            fm::start_heat_wait();
+        }
     }
     return true;
 }
@@ -1063,6 +1105,7 @@ bool MMU2::load_filament_to_nozzle(uint8_t slot) {
         CommandInProgressGuard cipg(ExtendedCommandInProgress::LoadToNozzle, commandInProgressManager);
 
         if (extruder != MMU2_NO_TOOL) { // we already have some filament loaded - free it + shape its tip properly
+            const UnloadHeat heat;
             UnloadObeyAutoRetracted();
         }
         WaitForHotendTargetTempBeep(); // heat up to target temp of the new filament

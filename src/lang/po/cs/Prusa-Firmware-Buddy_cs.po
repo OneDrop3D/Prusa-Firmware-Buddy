@@ -13460,18 +13460,6 @@ msgstr "Barva filamentu"
 msgid "Like Prusa"
 msgstr "Jako Prusa"
 
-#: src/gui/od3d/screen_mmu_od3d.cpp
-msgid "Spool temperatures"
-msgstr "Teploty cívek"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
-msgid ""
-"Spool temperatures\n"
-"Printing and ramming of each one"
-msgstr ""
-"Teploty cívek\n"
-"Tisk a ramming každé z nich"
-
 #: src/gui/od3d/status_sheet_od3d.cpp
 msgid "Hide"
 msgstr "Skrýt"
@@ -18394,3 +18382,46 @@ msgid ""
 msgstr ""
 "Nastavit místo\n"
 "Krok za krokem, rukou nebo šipkami"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+#, c-format
+msgid "%d°C, then %d°C"
+msgstr "%d°C, pak %d°C"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Bed\n"
+"Until the end of the print"
+msgstr ""
+"Podložka\n"
+"Do konce tisku"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Nozzle while probing\n"
+"Usually 170°C"
+msgstr ""
+"Tryska při měření podložky\n"
+"Obvykle 170°C"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Temperatures\n"
+"Bed, probing, each spool"
+msgstr ""
+"Teploty\n"
+"Podložka, měření, cívky"
+
+#: src/gui/od3d/screen_progress_od3d.cpp
+#, c-format
+msgid "Selector: slot %d"
+msgstr "Volič: %d"
+
+#: src/gui/od3d/screen_progress_od3d.cpp
+msgid "Selector: parked"
+msgstr "Volič: odstaven"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+#, c-format
+msgid "%d, then %d°C"
+msgstr "%d, pak %d°C"

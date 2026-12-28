@@ -404,6 +404,7 @@ TEST_CASE("od3d banc: printing family (T105)") {
     banc::page("en-tete-echec", settings_page, example_settings(status_of(Kind::failed, "\xC3\x89" "chec : Chargement 2 \xC2\xB7 Insertion"), ui::tag_status));
     banc::page("ecran-erreur", error_page, example_error());
     banc::page("ecran-erreur-repondu", error_page, example_error_answered());
+    banc::page("ecran-erreur-selecteur", error_page, example_error_selector());
 }
 
 /// Les 3 LED de la barre, à un instant de chaque scène (feature/od3d/led_bar_math_od3d.hpp). Sur la machine, la lumière

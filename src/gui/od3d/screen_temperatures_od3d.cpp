@@ -253,7 +253,7 @@ void ScreenTemperatures::update(bool first) {
         degrees(value, r.current);
         strlcpy(h.value.data(), value, h.value.size());
         if (r.planned > 0) {
-            ui::copy_tr(h.target, N_("%d°C, then %d°C"), r.target, r.planned);
+            ui::copy_tr(h.target, N_("%d, then %d°C"), r.target, r.planned);
         } else if (r.target > 0) {
             ui::copy_tr(h.target, r.preset ? N_("Preset %d°C") : N_("Target %d°C"), r.target);
         } else {

@@ -13706,18 +13706,6 @@ msgstr "Colore filamento"
 msgid "Like Prusa"
 msgstr "Come Prusa"
 
-#: src/gui/od3d/screen_mmu_od3d.cpp
-msgid "Spool temperatures"
-msgstr "Temp. delle bobine"
-
-#: src/gui/od3d/screen_mmu_od3d.cpp
-msgid ""
-"Spool temperatures\n"
-"Printing and ramming of each one"
-msgstr ""
-"Temperature delle bobine\n"
-"Stampa e ramming di ciascuna"
-
 #: src/gui/od3d/status_sheet_od3d.cpp
 msgid "Hide"
 msgstr "Nascondi"
@@ -18647,3 +18635,46 @@ msgid ""
 msgstr ""
 "Regola la posizione\n"
 "Passo passo, a mano o con le frecce"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+#, c-format
+msgid "%d°C, then %d°C"
+msgstr "%d°C, poi %d°C"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Bed\n"
+"Until the end of the print"
+msgstr ""
+"Piano\n"
+"Fino alla fine della stampa"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Nozzle while probing\n"
+"Usually 170°C"
+msgstr ""
+"Ugello durante la misura\n"
+"Di solito 170°C"
+
+#: src/gui/od3d/screen_mmu_od3d.cpp
+msgid ""
+"Temperatures\n"
+"Bed, probing, each spool"
+msgstr ""
+"Temperature\n"
+"Piano, misura, ogni bobina"
+
+#: src/gui/od3d/screen_progress_od3d.cpp
+#, c-format
+msgid "Selector: slot %d"
+msgstr "Selettore: %d"
+
+#: src/gui/od3d/screen_progress_od3d.cpp
+msgid "Selector: parked"
+msgstr "Selettore: a riposo"
+
+#: src/gui/od3d/screen_temperatures_od3d.cpp
+#, c-format
+msgid "%d, then %d°C"
+msgstr "%d, poi %d°C"

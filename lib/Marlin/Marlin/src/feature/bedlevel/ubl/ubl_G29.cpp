@@ -41,9 +41,9 @@
   #include "../../../libs/least_squares_fit.h"
   #include "../../../feature/print_area.h"
   #include <feature/od3d/mesh_memory_od3d.hpp>
-  #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
   #include <option/has_mmu2.h>
   #if HAS_MMU2()
+    #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
     #include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (28/12) : chauffe du départ
   #endif
   #include <feature/od3d/stylo_od3d.hpp> // OneDrop3D (T180) : ventilateur du heatbreak en mode stylo

@@ -3,12 +3,12 @@
 /// fonction de dessin (page_home_od3d). Sur l'imprimante, l'en-tête et les onglets sont des fenêtres et la vignette du
 /// dernier fichier une fenêtre directe posée sur sa case : ici ui::header et ui::tab_bar en tiennent lieu, et la case
 /// reste en attente (l'aplat sur lequel la vignette arrive).
+#include <catch2/catch_test_macros.hpp> // avant nos en-têtes : les macros d'i18n.h cassent le libintl.h de Linux
 #include "banc.hpp"
 
 #include <gui/od3d/why_od3d.hpp>
 #include <gui/od3d/page_home_od3d.hpp>
 
-#include <catch2/catch_test_macros.hpp>
 #include <string>
 
 using namespace od3d;

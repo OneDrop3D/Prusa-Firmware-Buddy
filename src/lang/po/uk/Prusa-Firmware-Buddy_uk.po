@@ -3429,6 +3429,8 @@ msgid ""
 "The G-code download is behind the print. The print resumes when enough data "
 "has arrived."
 msgstr ""
+"Завантаження G-коду відстає від друку. Друк продовжиться, "
+"коли надійде достатньо даних."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:72
 msgid "G-Code version mismatch"

@@ -4,6 +4,7 @@
 #include "filament_list.hpp"
 
 #include <i18n.h>
+#include "../lang/texts_od3d.hpp" // relative: one Prusa test has src/lang and not src
 
 FilamentType FilamentType::from_name(const std::string_view &name) {
     if (name.length() >= filament_name_buffer_size) {

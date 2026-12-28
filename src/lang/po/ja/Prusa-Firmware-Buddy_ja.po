@@ -3481,6 +3481,8 @@ msgid ""
 "The G-code download is behind the print. The print resumes when enough data "
 "has arrived."
 msgstr ""
+"Gcodeノ ダウンロードガ プリントニ "
+"オイツイテイマセン.データガ ジュウブンニ トドクト プリントヲ サイカイ シマス."
 
 #: src/feature/compatibility_checks/gcode_compatibility.cpp:72
 msgid "G-Code version mismatch"

@@ -73,6 +73,7 @@ TEST_CASE("newlib : angle ramené entre -pi/4 et pi/4") {
     for (int k = 1; k < 200; ++k) { // tout près de k·pi/2 : là où la soustraction perd ses bits
         double y[2];
         const double x = k * 1.5707963267948966;
-        check(x, __ieee754_rem_pio2(x, y), y[0] + y[1], 2e-16);
+        const int32_t n = __ieee754_rem_pio2(x, y); // à part : GCC lit y avant d'appeler, dans une même liste d'arguments
+        check(x, n, y[0] + y[1], 2e-16);
     }
 }

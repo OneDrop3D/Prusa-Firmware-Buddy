@@ -1361,3 +1361,14 @@ TEST_CASE("PA : IMP-101, le K mesuré ne remplace celui du trancheur que s'il en
     CHECK(pa::near_slicer(0.05f, 0.f)); // le trancheur ne demande pas de PA : rien à comparer
     CHECK(pa::near_slicer(0.05f, NAN)); // pas encore de M572 du trancheur
 }
+
+TEST_CASE("od3d pa: a failed automatic measurement is remembered (28/12)") {
+    pa::Record r;
+    CHECK_FALSE(r.tried());
+    r.confidence = pa::Record::auto_failed;
+    CHECK(r.tried());
+    CHECK_FALSE(r.applies());
+    r.k_e4 = 400; // mesurée à la main ensuite
+    CHECK_FALSE(r.tried());
+    CHECK_FALSE(pa::if_key(pa::Record { .confidence = pa::Record::auto_failed, .key = 5 }, 6).tried()); // une autre matière : de nouveau
+}

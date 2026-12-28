@@ -837,6 +837,51 @@ TEST_CASE("Marlin::MMU2::ProtocolLogic AsyncCommandRqCommand", "[Marlin][MMU2]")
     REQUIRE(StepAndCheckState(pl, "B2 A", PST::Running, PSC::Command, Processing, "f0"));
 }
 
+TEST_CASE("Marlin::MMU2::ProtocolLogic selector moved during an error", "[Marlin][MMU2]") {
+    using namespace MMU2;
+    InitEnvironment(MMU2::FilamentState::NOT_PRESENT);
+    ProtocolLogic pl(&mmu2Serial, MMU2_TOOL_CHANGE_LOAD_LENGTH, PULLEY_SLOW_FEED_RATE);
+    InitCommunication(pl);
+
+    // start doing a command
+    pl.ToolChange(1);
+
+    REQUIRE(StepAndCheckState(pl, "", PST::Running, PSC::Command, Processing, "T1"));
+    IncMillis();
+
+    // receive a response
+    REQUIRE(StepAndCheckState(pl, "T1 A", PST::Running, PSC::Command, Processing, ""));
+
+    IncMillis(MMU2::heartBeatPeriod_ms);
+    // query command state
+    REQUIRE(StepAndCheckState(pl, "", PST::Running, PSC::Command, Processing, "Q0"));
+
+    IncMillis();
+    // simulate an error
+    REQUIRE(StepAndCheckState(pl, "T1 E32771", PST::Running, PSC::Command, CommandError, "f0"));
+    REQUIRE(StepAndCheckState(pl, "f0 A", PST::Running, PSC::Command, Processing, RegisterReq8(pl, 0)));
+    QueryRegisters(pl, PSC::Command, PSC::Command, Processing);
+
+    IncMillis(MMU2::heartBeatPeriod_ms);
+    // query command state and meanwhile move the selector
+    REQUIRE(StepAndCheckState(pl, "", PST::Running, PSC::Command, Processing, "Q0"));
+
+    pl.WriteRegister(0x1b, 3);
+
+    IncMillis();
+    REQUIRE(StepAndCheckState(pl, "", PST::Running, PSC::Command, Processing, ""));
+
+    REQUIRE(StepAndCheckState(pl, "T1 E32771", PST::Running, PSC::Command, CommandError, "f0"));
+    REQUIRE(StepAndCheckState(pl, "f0 A", PST::Running, PSC::Command, Processing, RegisterReq8(pl, 0)));
+    QueryRegisters(pl, PSC::Command, PSC::Command, Processing);
+    // the next step shall be our async request
+    // @@TODO this is not nice, ideally the W request shall be emitted immediately...
+    // but it is nothing serious, 1ms delay poses no problem.
+    REQUIRE(StepAndCheckState(pl, "", PST::Running, PSC::Command, Processing, "W1b 3"));
+    IncMillis();
+    REQUIRE(StepAndCheckState(pl, "W1b A", PST::Running, PSC::Command, Processing, "f0"));
+}
+
 TEST_CASE("Marlin::MMU2::ProtocolLogic AsyncCommandRqCommandReset", "[Marlin][MMU2]") {
     using namespace MMU2;
     InitEnvironment(MMU2::FilamentState::NOT_PRESENT);

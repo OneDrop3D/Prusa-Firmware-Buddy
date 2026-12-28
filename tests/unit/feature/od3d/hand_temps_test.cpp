@@ -137,3 +137,27 @@ TEST_CASE("hand temps: without the slicer's temperatures the file decides") {
     p.f.tool = 3;
     CHECK(p.play(start + to_4) == std::vector<int> { 170, 225, 225, 205, 225, 225 });
 }
+
+TEST_CASE("od3d hand temps: a file with one spool (28/12)") {
+    Follower f { .tool = 0 };
+    Temps hand {};
+    CHECK(f.on_single(170, 170, hand) == 170); // palpage
+    CHECK(f.current(hand) == 0); // la chauffe d'impression n'a pas commencé
+    CHECK(f.on_single(230, 230, hand) == 230);
+    hand[print][0] = 215;
+    CHECK(f.on_single(225, 225, hand) == 215); // 2e couche : la main reste
+    CHECK(f.current(hand) == 215);
+    CHECK(f.on_single(100, 100, hand) == 100); // attente
+    CHECK(f.on_single(0, 0, hand) == 0); // fin
+    hand[print][0] = 0; // « Fichier »
+    CHECK(f.current(hand) == 225);
+    Follower none;
+    CHECK(none.on_single(230, 230, hand) == 230);
+}
+
+TEST_CASE("od3d hand temps: bed and probing, the hand has the last word (28/12)") {
+    CHECK(shared_order(60, 0) == 60);
+    CHECK(shared_order(60, 50) == 50);
+    CHECK(shared_order(115, 60) == 60);
+    CHECK(shared_order(0, 60) == 0); // éteint à la fin : il le reste
+}

@@ -321,3 +321,27 @@ TEST_CASE("PURGE-12 : le départ remet ce que le T a reculé, quel que soit extr
     s.extrude(true, false, 1, 30);
     CHECK(s.extrude(false, true, 0.8f, 30) == 0.8f);
 }
+
+TEST_CASE("mémoire du filament : chauffe du départ (28/12)") {
+    StartHeat h;
+    using Order = StartHeat::Order;
+    // Buse vide : la consigne est posée, le T attend, pas M109
+    CHECK(h.on_order(230, StartLoad::load, 0) == Order { 230, false });
+    CHECK((h.wanted == 230 && !h.held));
+    // Un autre filament : la buse prend sa température à lui, plus chaude ou plus froide
+    CHECK(h.on_order(230, StartLoad::unload_first, 250) == Order { 250, false });
+    CHECK((h.wanted == 230 && h.held));
+    CHECK(h.on_order(260, StartLoad::unload_first, 215) == Order { 215, false });
+    CHECK(h.wanted == 260);
+    // Le même, ou une matière inconnue : comme le fichier
+    CHECK(h.on_order(230, StartLoad::keep, 230) == Order { 230, true });
+    CHECK(h.wanted == 0);
+    CHECK(h.on_order(230, StartLoad::unload_first, 0) == Order { 230, true });
+    CHECK(h.wanted == 0);
+    // Palpage, attente et extinction : jamais retenus, et ils oublient une chauffe d'avant (G-code de départ refait)
+    h.on_order(230, StartLoad::load, 0);
+    for (const int16_t t : { 0, 100, 170 }) {
+        CHECK(h.on_order(t, StartLoad::load, 0) == Order { t, true });
+        CHECK(h.wanted == 0);
+    }
+}

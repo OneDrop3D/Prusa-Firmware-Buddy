@@ -59,6 +59,7 @@ private:
     using Rgb = std::array<float, 3>;
     static constexpr float max_error = 45.f; ///< écart moyen d'une composante
     static constexpr float darkest = 60.f;
+    static constexpr float least_shade = 0.28f; ///< la face la moins éclairée d'une pièce, chez PrusaSlicer
 
     struct Light {
         float shade = 1, gloss = 0;
@@ -71,9 +72,9 @@ private:
     static Light light(const Rgb &p, const Rgb &file) {
         const auto [low, high] = std::ranges::minmax_element(file);
         const size_t lo = low - file.begin(), hi = high - file.begin();
+        const float chroma = *high - *low;
         Light l;
-        Rgb base = file;
-        if (const float chroma = *high - *low; chroma >= 48) {
+        if (chroma >= 48) {
             l.shade = std::clamp((p[hi] - p[lo]) / chroma, 0.f, 1.2f);
             l.gloss = std::clamp(p[lo] - *low * l.shade, 0.f, 80.f);
         } else if (mean(file) >= 48) { // un gris, un blanc : tout est lumière
@@ -83,7 +84,10 @@ private:
             l.shade = 0.5f;
         }
         for (uint8_t c = 0; c < 3; ++c) {
-            l.error += std::abs(base[c] * l.shade + l.gloss - p[c]) / 3;
+            l.error += std::abs(file[c] * l.shade + l.gloss - p[c]) / 3;
+        }
+        if (chroma < 48 && mean(file) >= 48 && l.shade < least_shade) {
+            l.error += 2 * max_error; // le gris du plateau n'est pas un blanc mal éclairé
         }
         if (mean(file) < 48) {
             l.shade = std::min(0.45f + l.gloss / 60, 1.f);

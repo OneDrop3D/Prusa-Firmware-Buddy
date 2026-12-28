@@ -119,7 +119,7 @@ using namespace od3d;
 using namespace od3d::thumb_store;
 
 std::vector<uint8_t> drawn;
-bool od3d::draw_thumb(AbstractByteReader &kept, Rect16, uint16_t, uint16_t, uint16_t) {
+bool od3d::draw_thumb(AbstractByteReader &kept, Rect16, uint16_t, uint16_t, uint16_t, const ThumbTint &) {
     drawn.clear();
     std::array<std::byte, 64> chunk;
     for (auto got = kept.read(chunk); !got.empty(); got = kept.read(chunk)) {

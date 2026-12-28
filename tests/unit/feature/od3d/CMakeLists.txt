@@ -94,10 +94,11 @@ add_catch_test(skew_od3d_tests)
 add_executable(
   newlib_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/newlib_test.cpp ${CMAKE_SOURCE_DIR}/src/feature/od3d/newlib_od3d.c
   )
-target_compile_definitions(
-  newlib_od3d_tests PRIVATE $<$<COMPILE_LANGUAGE:C>:strtod=od3d_strtod strtof=od3d_strtof exp=od3d_exp hypot=od3d_hypot>
+target_compile_options(
+  newlib_od3d_tests
+  PRIVATE $<$<COMPILE_LANGUAGE:C>:-fno-builtin -ffp-contract=off -include
+          ${CMAKE_CURRENT_SOURCE_DIR}/newlib_names.h>
   )
-target_compile_options(newlib_od3d_tests PRIVATE $<$<COMPILE_LANGUAGE:C>:-fno-builtin -ffp-contract=off>)
 add_catch_test(newlib_od3d_tests)
 add_executable(
   music_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/music_od3d_test.cpp

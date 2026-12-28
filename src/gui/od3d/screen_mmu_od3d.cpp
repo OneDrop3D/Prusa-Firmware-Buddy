@@ -528,7 +528,7 @@ void ScreenSpoolMap::windowEvent(window_t *sender, GUI_event_t event, void *para
     ui::PageScreen::windowEvent(sender, event, param);
 }
 
-// ---- Paramètres › « Températures des bobines » ----
+// ---- Paramètres › « Températures » ----
 
 namespace {
 
@@ -580,30 +580,87 @@ namespace {
         StringViewUtf8Parameters<20> label_params;
     };
 
-    /// Deux lignes par bobine : impression, ramming
+    /// Le plateau, ou la buse pendant le palpage ; « Fichier » : comme le fichier le demande
+    class MI_SHARED_TEMP final : private NumericInputConfigHolder, public WiSpin {
+    public:
+        explicit MI_SHARED_TEMP(hand_temps::Shared which)
+            : NumericInputConfigHolder { config(which) }
+            , WiSpin(0, NumericInputConfigHolder::owned_config, _(which == hand_temps::Shared::bed ? N_("Bed\nUntil the end of the print") : N_("Nozzle while probing\nUsually 170°C")),
+                  which == hand_temps::Shared::bed ? &img::heatbed_16x16 : &img::nozzle_16x16)
+            , which(which) {
+            show();
+        }
+
+    protected:
+        void OnClick() override {
+            if (const int16_t v = int16_t(value()); v != shown) {
+                hand_temps::set(which, v);
+            }
+        }
+        void Loop() override {
+            WiSpin::Loop();
+            if (!is_edited()) {
+                show(); // réglé ailleurs
+            }
+        }
+
+    private:
+        static NumericInputConfig config(hand_temps::Shared which) {
+            NumericInputConfig c = numeric_input_config::bed_temperature;
+            if (which == hand_temps::Shared::probe) {
+                c.min_value = hand_temps::probe_min;
+                c.max_value = hand_temps::probe_max;
+            } else {
+                c.min_value = 20; // un plateau froid ; éteint : l'aperçu des températures
+            }
+            c.special_value = 0;
+            c.special_value_str = N_("File");
+            return c;
+        }
+        void show() {
+            shown = hand_temps::get(which);
+            set_value(shown);
+        }
+
+        const hand_temps::Shared which;
+        int16_t shown = 0; ///< la valeur montrée hors édition
+    };
+
+    constexpr uint8_t shared_rows = 1 + uint8_t(hand_temps::Shared::count); ///< MI_RETURN, plateau, palpage
+
+    /// Lignes d'une bobine : impression, et ramming s'il y en a plusieurs
+    constexpr uint8_t spool_rows(uint8_t spools) {
+        return spools > 1 ? hand_temps::kind_count : 1;
+    }
+
     constexpr screen_menu_virtual::Configuration spool_temps_menu {
         .item_count = [] {
             std::array<uint8_t, SpoolMapModel::max> tools;
-            return 1 + hand_temps::kind_count * file_tools(tools); // 1 : MI_RETURN
+            const uint8_t n = file_tools(tools);
+            return shared_rows + n * spool_rows(n);
         },
         .item_constructor = [](WindowMenuVirtual::ItemVariant &variant, int index) {
             if (index == 0) {
                 variant.emplace<MI_RETURN>();
                 return;
             }
+            if (index < shared_rows) {
+                variant.emplace<MI_SHARED_TEMP>(hand_temps::Shared(index - 1));
+                return;
+            }
             std::array<uint8_t, SpoolMapModel::max> tools;
-            file_tools(tools);
-            variant.emplace<MI_SPOOL_TEMP>(tools[(index - 1) / hand_temps::kind_count], hand_temps::Kind((index - 1) % hand_temps::kind_count));
+            const uint8_t rows = spool_rows(file_tools(tools));
+            const int i = index - shared_rows;
+            variant.emplace<MI_SPOOL_TEMP>(tools[i / rows], hand_temps::Kind(i % rows));
         },
-        .title = N_("Spool temperatures"),
+        .title = N_("Temperatures"),
     };
 
 } // namespace
 
 MI_SPOOL_TEMPERATURES::MI_SPOOL_TEMPERATURES()
-    : MenuLink(N_("Spool temperatures\nPrinting and ramming of each one"), &img::nozzle_16x16) {
-    std::array<uint8_t, SpoolMapModel::max> tools;
-    if (!atelier::mmu_enabled() || GCodeInfo::getInstance().is_od3d_stylo() || file_tools(tools) < 2 || preset_priority::file_nozzle(GcodeToolIndex::from_raw(tools[0])) == 0) {
+    : MenuLink(N_("Temperatures\nBed, probing, each spool"), &img::nozzle_16x16) {
+    if (GCodeInfo::getInstance().is_od3d_stylo()) {
         hide();
     }
 }

@@ -13,6 +13,7 @@
 #include <common/tool/hotend/hotend.hpp>
 #include <feature/nozzle_thermal_compensation/nozzle_thermal_compensation.hpp>
 #include <feature/od3d/filament_memory_od3d.hpp>
+#include <feature/od3d/hand_temps_od3d.hpp>
 #include <feature/od3d/pa_od3d.hpp>
 #include <feature/od3d/plate_od3d.hpp>
 #include <feature/od3d/preset_priority_od3d.hpp>
@@ -128,7 +129,7 @@ namespace {
         // du PA : dans ces commandes, comme d'habitude
         switch (s) {
         case Step::heat:
-            run("M140 S", plate::for_print(preset_priority::bed_for_print(temps.bed)));
+            run("M140 S", hand_temps::bed_for_print(plate::for_print(preset_priority::bed_for_print(temps.bed))));
             if (temps.chamber && goes_on()) {
                 PrusaGcodeSuite::M141_no_parser(preset_priority::chamber_for_print({ .target_temp = buddy::Temperature(*temps.chamber) }));
             }
@@ -158,7 +159,7 @@ namespace {
             return;
         case Step::bed:
             lift(); // plateau déjà presque chaud : la buse est encore à 2 mm, là où l'origine l'a laissée
-            run("M190 S", plate::for_print(preset_priority::bed_for_print(temps.bed)));
+            run("M190 S", hand_temps::bed_for_print(plate::for_print(preset_priority::bed_for_print(temps.bed))));
             return;
         case Step::soak:
             run("G29 G");
@@ -264,6 +265,7 @@ void PrusaGcodeSuite::M2030() {
         return; // avant toute chauffe
     }
     qs::on_print_start(); // refait après une pause ou un choc
+    temps->probe = std::min(od3d::hand_temps::probe_for_print(temps->probe), temps->nozzle); // choisi à la main pendant le départ
     // Après une mesure automatique du PA, la buse garde sa température d'impression jusqu'à la fin du palpage
     const int16_t waiting = std::max<int16_t>(temps->probe, thermalManager.degTargetHotend(PhysicalToolIndex::from_raw(0)));
     qs::Run start { .temps = *temps };

@@ -582,6 +582,9 @@ StepStatus ProtocolLogic::CommandStep() {
         }
         SendAndUpdateFilamentSensor();
         break;
+    case ScopeState::WriteRegisterSent: // OneDrop3D (28/12) : le sélecteur déplacé pendant une erreur ; refusé, il reste où il est
+        SendAndUpdateFilamentSensor();
+        break;
     default:
         return ProtocolError;
     }

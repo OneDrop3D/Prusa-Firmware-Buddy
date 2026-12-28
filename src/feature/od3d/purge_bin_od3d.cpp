@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include <common/marlin_server.hpp>
 #include <common/marlin_vars.hpp>
 #include <feature/od3d/away_od3d.hpp>
 #include <feature/od3d/store_od3d.hpp>
@@ -284,7 +285,7 @@ bool take_move() {
 }
 
 void after_unload() {
-    if (!there() || planner.draining() || marlin_vars().print_state.get() != marlin_server::State::Printing) {
+    if (!there() || planner.draining() || !(marlin_vars().print_state.get() == marlin_server::State::Printing || marlin_server::aborting_or_aborted())) {
         return;
     }
     const feedRate_t feedrate = feedrate_mm_s;

@@ -31,6 +31,9 @@ public:
     void show(const char *path, FileStamp stamp, print_info::FileInfo *info = nullptr);
     void hide() { at.prep.key = 0; }
 
+    /// Les couleurs des bobines choisies, à la place de celles du trancheur ; repeinte si elles changent
+    void set_tint(const ThumbTint &colours);
+
     /// LOOP : vrai si l'on sait maintenant ce que devient l'image attendue (là, ou pas de vignette) : la page recompose sa
     /// carte, l'image dedans
     bool refresh(print_info::FileInfo *info = nullptr);
@@ -58,6 +61,7 @@ private:
         State state(print_info::FileInfo *info) const;
     };
     ThumbLook<Prep> at;
+    ThumbTint tint;
     const bool rounded;
     uint32_t shown_ms = 0; ///< show(), jusqu'à son image à l'écran (mesure)
 };

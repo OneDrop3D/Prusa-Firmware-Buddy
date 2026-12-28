@@ -59,6 +59,7 @@ private:
     bool another_print() const; ///< que celle de find()
     bool early() const; ///< rien d'imprimé : la clé peut encore se lire (la chauffe, ou M2020 d'un fichier stylo)
 
+    ThumbTint shown_tint;
     uint16_t grey_rows;
     uint16_t drawn_rows; ///< lignes grises à l'écran ; no_image : la case vide ou son icône
     bool whole = false; ///< fichier stylo : jamais de gris (grey_rows suit tout de même l'avancement, pour early)

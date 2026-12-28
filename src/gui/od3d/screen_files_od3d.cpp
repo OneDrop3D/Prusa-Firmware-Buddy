@@ -1157,6 +1157,7 @@ void ScreenPreview::fill_slots() {
 #endif
     model.slot_count = 0;
     model.slot_rows = print_info::list_rows(used);
+    ThumbTint tint;
     for (uint8_t t = 0; t < print_info::max_tools; ++t) {
         if (!info.is_used(t)) {
             continue;
@@ -1181,7 +1182,10 @@ void ScreenPreview::fill_slots() {
         const bool low = other_material(info, t, slot, connecting);
 #endif
         model.slots[k] = { .look = slot.look, .file = info.colours[t], .label = ui::raw(slot_labels[k].data()), .grams = ui::raw(slot_grams[k].data()), .low = low };
+        const Color drawn = spool_assign::drawn_colour(t, info.colours[t]);
+        tint.add(drawn, slot.look.filament.value_or(drawn));
     }
+    thumb.set_tint(tint);
 }
 
 void ScreenPreview::fill_pens() {

@@ -2987,9 +2987,11 @@ static void _server_print_loop(void) {
         server.print_state = State::Aborting_WaitIdle;
         break;
     case State::Aborting_WaitIdle: {
-        if (is_processing()) {
+        static bool parking = false; // OneDrop3D (28/12) : l'origine et le garage passent par idle(), qui revient ici
+        if (is_processing() || parking) {
             break;
         }
+        AutoRestore not_again(parking, true);
 
         // allow movements again
         planner.resume_queuing();
@@ -3027,6 +3029,12 @@ static void _server_print_loop(void) {
                 // With nozzle cleaner, home so that the head position is known for parking and nozzle cleaning.
                 // On INDX, home precisely so that finalize_print's tool_change(NoTool) docking can skip its own homing.
                 GcodeSuite::G28_no_parser(true, true, false, { .z_raise = 0, .can_calibrate = false, .precise = HAS_INDX() });
+#else
+                // OneDrop3D (28/12) : l'arrêt net perd la place de la tête, park_head() ne faisait donc rien : elle restait au-dessus
+                // de la pièce. L'origine d'abord, déjà au-dessus de tout ce qui est imprimé (lift_head)
+                if (xy_was_homed && axes_home_level.is_homed(Z_AXIS, AxisHomeLevel::imprecise) && !od3d::stylo::fichier() && !od3d::stylo::sans_reprise()) {
+                    std::ignore = GcodeSuite::G28_no_parser(true, true, false, { .z_raise = 0, .can_calibrate = false, .precise = false, .throw_homing_failed = false });
+                }
 #endif
                 // On INDX the nozzle cleaning and docking still follow, the final park is in pre_finalize_print()
                 park_head(HAS_INDX());
@@ -3035,6 +3043,18 @@ static void _server_print_loop(void) {
 
         thermalManager.disable_all_heaters();
         thermalManager.set_print_fan_speed(0);
+#if HAS_MMU2()
+        // OneDrop3D (28/12) : le filament ressort, l'impression suivante part d'une buse vide. Seulement s'il est sûrement là où on le
+        // croit : pas après une erreur du MMU, ni avant le premier T (buse pas encore chaude pour imprimer)
+        bool emergency = false;
+    #if HAS_EMERGENCY_STOP()
+        emergency = buddy::emergency_stop().in_emergency();
+    #endif
+        if (!server.print_is_serial && !emergency && all_axes_homed() && MMU2::mmu2.Enabled() && MMU2::mmu2.MMUCurrentErrorCode() == ErrorCode::OK
+            && od3d::filament_memory::loaded_slot() && !od3d::filament_memory::print_start_tool_change_pending()) {
+            safely_unload_filament_from_nozzle_to_mmu();
+        }
+#endif
         server.print_state = State::Aborting_UnloadFilament;
         break;
     }
@@ -4084,6 +4104,9 @@ static void _server_set_var(const Request &request) {
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().target_bed)) {
         marlin_vars().target_bed = static_cast<int16_t>(request.set_variable.uint32_value);
         thermalManager.setTargetBed(marlin_vars().target_bed);
+#if HAS_MMU2()
+        od3d::hand_temps::bed_by_hand(marlin_vars().target_bed); // OneDrop3D (28/12): the file would set its own again
+#endif
         return;
     }
     if (variable_identifier == reinterpret_cast<uintptr_t>(&marlin_vars().z_offset)) {
@@ -4130,11 +4153,13 @@ static void _server_set_var(const Request &request) {
     for (auto tool : PhysicalToolIndex::all()) {
         auto &physical_tool_data = marlin_vars().hotend(tool);
         if (reinterpret_cast<uintptr_t>(&physical_tool_data.target_nozzle) == variable_identifier) {
+#if HAS_MMU2()
+            if (od3d::hand_temps::by_hand(static_cast<int16_t>(request.set_variable.uint32_value))) { // OneDrop3D (19/12) : gardée jusqu'à la fin
+                return; // 28/12 : notée pour l'impression, le départ palpe encore le plateau
+            }
+#endif
             physical_tool_data.target_nozzle = static_cast<int16_t>(request.set_variable.uint32_value);
             thermalManager.setTargetHotend(physical_tool_data.target_nozzle, tool);
-#if HAS_MMU2()
-            od3d::hand_temps::by_hand(physical_tool_data.target_nozzle); // OneDrop3D (19/12) : gardée après un changement de bobine
-#endif
             // OneDrop3D (audit du 22/12, n° 17) : réglée en pause, elle vaut aussi à la reprise, comme la vitesse et le plateau ; éteinte, la
             // reprise rallume celle d'avant
             if (is_extended_paused_state(server.print_state) && physical_tool_data.target_nozzle > 0) {

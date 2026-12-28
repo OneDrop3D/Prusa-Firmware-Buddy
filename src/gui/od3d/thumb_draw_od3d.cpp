@@ -11,8 +11,8 @@ namespace od3d {
 
 static_assert(thumb::source_columns == thumbnail_sizes::preview_thumbnail_width && thumb::source_lines == thumbnail_sizes::preview_thumbnail_height);
 
-bool draw_thumb(AbstractByteReader &kept, Rect16 at, uint16_t grey_rows, uint16_t first, uint16_t rows) {
-    ThumbPainter painter(kept, style::thumb_back, grey_rows);
+bool draw_thumb(AbstractByteReader &kept, Rect16 at, uint16_t grey_rows, uint16_t first, uint16_t rows, const ThumbTint &tint) {
+    ThumbPainter painter(kept, style::thumb_back, grey_rows, tint);
     if (first >= at.Height() || !style::screen_rect.Contain(at) || !painter.open(at.Width(), at.Height())) {
         return false;
     }

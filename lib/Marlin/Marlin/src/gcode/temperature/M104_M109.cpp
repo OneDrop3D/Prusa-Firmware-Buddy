@@ -38,6 +38,7 @@
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D (17/12) : préréglage prioritaire sur le fichier
 #if HAS_MMU2()
   #include <feature/od3d/filament_memory_od3d.hpp> // OneDrop3D (28/12) : chauffe du départ
+  #include <feature/od3d/hand_temps_od3d.hpp>
 #endif
 #include "../../Marlin.h"
 
@@ -129,6 +130,9 @@ void GcodeSuite::M109() {
     .early_return_temperature = parser.seenval('C') ? std::optional<float>(parser.value_celsius()) : std::nullopt,
   };
   #if HAS_MMU2()
+    if (flags.wait_heat_or_cool && queue.od3d_from_file()) {
+      flags.target_temp = od3d::hand_temps::probe_for_print(flags.target_temp); // OneDrop3D (28/12) : palpage, choisi à la main
+    }
     // OneDrop3D (28/12) : avant le premier T, buse vide ou autre filament à sortir : c'est lui qui attend la température
     if (flags.wait_heat && !DEBUGGING(DRYRUN)) {
       if (const auto start = od3d::filament_memory::start_heat(flags.target_temp); !start.wait) {

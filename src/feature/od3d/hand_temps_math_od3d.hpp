@@ -1,5 +1,6 @@
 /// @file
-/// OneDrop3D (19/12, « modifier la température d'impression des 2 filaments et celle du ramming ») : à quelle bobine et à
+/// OneDrop3D (19/12, « modifier la température d'impression des 2 filaments et celle du ramming » ; 28/12 : plateau et palpage,
+/// « au bout d'un moment, la température du plateau elle remontait ») : à quelle bobine et à
 /// quelle étape s'adresse chaque consigne de buse d'un fichier à plusieurs bobines, et la valeur choisie à la main qui la
 /// remplace. À chaque changement, PrusaSlicer écrit M104 du ramming (20 °C sous l'impression), M104 de la bobine suivante,
 /// puis T. Partie pure (tests/unit/feature/od3d/hand_temps_test.cpp, extraits d'un vrai fichier).
@@ -23,6 +24,23 @@ enum Kind : uint8_t {
     ramming,
     kind_count,
 };
+
+/// Buse pendant le palpage du plateau (la « préchauffe » du départ). Plus froid, le filament ne recule plus (M302 S155 du profil)
+/// et le plastique dur fausse le contact ; plus chaud, la buse coule sur la plaque
+inline constexpr int16_t probe_min = 155, probe_max = 200;
+
+/// Celles de toute l'impression, choisies à la main ; 0 : celle du fichier
+enum class Shared : uint8_t {
+    bed,
+    probe,
+    count,
+};
+using SharedTemps = std::array<int16_t, size_t(Shared::count)>;
+
+/// Dernier mot sur une consigne du fichier ; 0 (éteint, fin de l'impression) reste 0
+constexpr int16_t shared_order(int16_t requested, int16_t by_hand) {
+    return requested > 0 && by_hand > 0 ? by_hand : requested;
+}
 
 /// Choisies à la main, par outil du fichier ; 0 : celle du fichier
 using Temps = std::array<std::array<int16_t, max_tools>, kind_count>;
@@ -74,6 +92,15 @@ struct Follower {
         return base;
     }
 
+    /// Fichier d'une seule bobine : pas de ramming ; sous min_celsius, une attente ou le palpage
+    constexpr int16_t on_single(int16_t requested, int16_t base, const Temps &hand) {
+        if (requested < min_celsius || tool >= max_tools) {
+            return base;
+        }
+        file = base;
+        return pick(hand[print][tool], base);
+    }
+
     /// Consigne d'impression de la bobine en place ; 0 : pas encore connue
     constexpr int16_t current(const Temps &hand) const {
         return file > 0 && tool < max_tools ? pick(hand[print][tool], file) : 0;
@@ -87,6 +114,7 @@ private:
 struct State {
     Follower follower;
     Temps hand {};
+    SharedTemps shared {};
 };
 
 } // namespace od3d::hand_temps

@@ -349,6 +349,13 @@ LoadErrorModel example_error() {
     return m;
 }
 
+/// Le sélecteur peut s'écarter (28/12)
+LoadErrorModel example_error_selector() {
+    LoadErrorModel m = example_error();
+    ui::copy_tr(m.selector, N_("Selector: slot %d"), 3);
+    return m;
+}
+
 /// « Réessayer » vient d'être touché : le MMU n'a pas encore répondu
 LoadErrorModel example_error_answered() {
     LoadErrorModel m = example_error();

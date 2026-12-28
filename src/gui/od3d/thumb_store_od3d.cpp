@@ -13,7 +13,7 @@
 #include <utility>
 
 namespace od3d {
-bool draw_thumb(AbstractByteReader &kept, Rect16 at, uint16_t grey_rows, uint16_t first, uint16_t rows); // thumb_source_od3d.hpp, qui amène le lecteur de G-code
+bool draw_thumb(AbstractByteReader &kept, Rect16 at, uint16_t grey_rows, uint16_t first, uint16_t rows, const ThumbTint &tint); // thumb_source_od3d.hpp, qui amène le lecteur de G-code
 }
 
 namespace od3d::thumb_store {
@@ -152,9 +152,9 @@ State state(uint32_t key, uint32_t time, ThumbSize size, print_info::FileInfo *i
     return size != ThumbSize::grid && state(key, time, ThumbSize::grid) == State::no_image ? State::no_image : State::absent;
 }
 
-bool draw(uint32_t key, uint32_t time, ThumbSize size, Rect16 at, uint16_t grey_rows, uint16_t first, uint16_t rows) {
+bool draw(uint32_t key, uint32_t time, ThumbSize size, Rect16 at, uint16_t grey_rows, uint16_t first, uint16_t rows, const ThumbTint &tint) {
     Kept kept(key, time, size, nullptr);
-    return kept.ok && kept.left && draw_thumb(kept, at, grey_rows, first, rows);
+    return kept.ok && kept.left && draw_thumb(kept, at, grey_rows, first, rows, tint);
 }
 
 Writer::~Writer() {

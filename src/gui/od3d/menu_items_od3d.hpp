@@ -70,8 +70,8 @@ public:
     void click(IWindowMenu &) override;
 };
 
-/// Paramètres › « Températures des bobines » (19/12) : impression et ramming de chaque bobine du fichier, gardés jusqu'à la
-/// fin (hand_temps_od3d.hpp, screen_mmu_od3d.cpp). Cachée sans MMU et pour un fichier d'une seule bobine
+/// Paramètres › « Températures » (19/12, 28/12) : plateau, palpage, puis impression et ramming de chaque bobine du fichier,
+/// gardés jusqu'à la fin (hand_temps_od3d.hpp, screen_mmu_od3d.cpp). Cachée pour un fichier stylo
 class MI_SPOOL_TEMPERATURES final : public MenuLink {
 public:
     MI_SPOOL_TEMPERATURES();

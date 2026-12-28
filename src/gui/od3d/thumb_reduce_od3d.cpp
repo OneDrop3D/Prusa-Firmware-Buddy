@@ -282,6 +282,7 @@ bool ThumbPainter::row(uint8_t *out) {
 }
 
 void ThumbPainter::put(uint8_t *&out, qoi::Pixel p, uint16_t n) const {
+    p = tint.apply(p);
     if (y < grey_rows) {
         p.r = p.g = p.b = (p.r * 77 + p.g * 150 + p.b * 29) >> 9; // luminance, puis moitié
     }

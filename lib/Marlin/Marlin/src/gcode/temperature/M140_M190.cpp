@@ -36,6 +36,10 @@
 
 #include "../../Marlin.h" // for wait_for_heatup and idle()
 #include <marlin_server.hpp>
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+  #include <feature/od3d/hand_temps_od3d.hpp> // OneDrop3D (28/12)
+#endif
 #include <feature/od3d/plate_od3d.hpp> // OneDrop3D (08/12) : plateau froid posé
 #include <feature/od3d/preset_priority_od3d.hpp> // OneDrop3D (17/12) : préréglage prioritaire sur le fichier
 
@@ -48,7 +52,15 @@
 /// l'impression (SECU-5) ; imprimé par l'USB, rien ne vient d'un fichier : toutes comptent
 static int16_t bed_target_od3d(int16_t requested) {
   const bool from_print = marlin_server::is_printing() && (queue.od3d_from_file() || marlin_server::od3d_print_is_serial());
-  return from_print ? od3d::plate::for_print(od3d::preset_priority::bed_for_print(requested)) : requested;
+  if (!from_print) {
+    return requested;
+  }
+  const int16_t target = od3d::plate::for_print(od3d::preset_priority::bed_for_print(requested));
+  #if HAS_MMU2()
+    return od3d::hand_temps::bed_for_print(target); // OneDrop3D (28/12) : choisi à la main, il reste
+  #else
+    return target;
+  #endif
 }
 
 /**

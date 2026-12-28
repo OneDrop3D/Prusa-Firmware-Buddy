@@ -18,6 +18,10 @@
 #include <iterator>
 #include <feature/chamber/chamber.hpp>
 #include <feature/od3d/chamber_climate_od3d.hpp>
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include <feature/od3d/hand_temps_od3d.hpp>
+#endif
 #include <feature/od3d/preset_priority_od3d.hpp>
 #include <feature/od3d/speed_mode_od3d.hpp>
 #include <feature/xbuddy_extension/xbuddy_extension.hpp>
@@ -54,6 +58,15 @@ namespace {
 
     // ---- Éditeurs des cibles (limites de Prusa : numeric_input_config_common) ----
 
+    /// Réglée pendant le palpage du départ : elle viendra après ; 0 : aucune
+    int16_t planned_nozzle() {
+#if HAS_MMU2()
+        return hand_temps::planned();
+#else
+        return 0;
+#endif
+    }
+
     void edit_nozzle() {
         const auto tool = PhysicalToolIndex::currently_selected_opt();
         if (!tool) {
@@ -63,7 +76,7 @@ namespace {
             return; // pas d'outil actif : comme le menu Prusa, rien à régler ici
         }
         const NumericInputConfig config = numeric_input_config::nozzle_temperature(*tool); // REGL-18 : au degré, comme ailleurs
-        if (const auto v = ValueEditor::exec(_("Nozzle"), marlin_vars().hotend(*tool).target_nozzle.get(), config); v && (*v <= 0 || accelerometer_off_nozzle())) {
+        if (const auto v = ValueEditor::exec(_("Nozzle"), planned_nozzle() ? planned_nozzle() : marlin_vars().hotend(*tool).target_nozzle.get(), config); v && (*v <= 0 || accelerometer_off_nozzle())) {
             marlin_client::set_target_nozzle(static_cast<int16_t>(*v), *tool);
         }
     }
@@ -207,6 +220,7 @@ void ScreenTemperatures::update(bool first) {
         case M::tag_nozzle:
             r.current = Temps::read().nozzle; // l'arrondi à hystérésis de l'en-tête : les mêmes chiffres, sans sautiller
             r.target = nozzle_shown().target; // INDX sans tête prise : la tête montrée par Temps::read()
+            r.planned = planned_nozzle();
             break;
         case M::tag_bed:
             r.current = Temps::read().bed;
@@ -238,7 +252,9 @@ void ScreenTemperatures::update(bool first) {
         char value[8];
         degrees(value, r.current);
         strlcpy(h.value.data(), value, h.value.size());
-        if (r.target > 0) {
+        if (r.planned > 0) {
+            ui::copy_tr(h.target, N_("%d°C, then %d°C"), r.target, r.planned);
+        } else if (r.target > 0) {
             ui::copy_tr(h.target, r.preset ? N_("Preset %d°C") : N_("Target %d°C"), r.target);
         } else {
             ui::copy_tr(h.target, i == M::tag_chamber ? N_("No target") : N_("Turned off"));

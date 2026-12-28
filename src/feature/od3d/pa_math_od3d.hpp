@@ -237,7 +237,11 @@ struct Record {
     uint8_t source : 1 = measured; ///< bit 0 de l'ancien octet de réserve, à 0 dans les mémoires d'avant : « mesuré »
     uint8_t key : 7 = 0; ///< M-02 : make_key() de la mesure (bits libres du même octet) ; 0 : d'avant la clé
 
+    static constexpr uint8_t auto_failed = 1; ///< confiance d'un enregistrement sans K : la mesure automatique n'a rien donné
+
     bool has_k() const { return k_e4 != k_none; }
+    /// Une mesure ratée recommençait à chaque impression (28/12) : elle se refait à la main, ou avec une autre bobine
+    bool tried() const { return !has_k() && confidence == auto_failed; }
     /// Le K remplace celui du trancheur (une ligne choisie à l'œil a la confiance 100)
     bool applies() const { return has_k() && confidence >= apply_confidence; }
     bool operator==(const Record &) const = default;

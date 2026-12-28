@@ -4,6 +4,8 @@
 /// tests/unit/feature/od3d/thumb_reduce_test.cpp.
 #pragma once
 
+#include "thumb_tint_od3d.hpp"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -175,9 +177,11 @@ private:
 /// Pose une image gardée sur un fond, ligne par ligne, en octets de l'afficheur (bleu, vert, rouge)
 class ThumbPainter {
 public:
-    /// grey_rows : lignes du haut en gris à 50 % (écran Impression : pas encore imprimé), le fond intact
-    ThumbPainter(AbstractByteReader &kept, Color back, uint16_t grey_rows)
+    /// grey_rows : lignes du haut en gris à 50 % (écran Impression : pas encore imprimé), le fond intact ; tint : les couleurs des
+    /// bobines choisies
+    ThumbPainter(AbstractByteReader &kept, Color back, uint16_t grey_rows, const ThumbTint &tint = {})
         : runs(kept)
+        , tint(tint)
         , back(back)
         , grey_rows(grey_rows) {}
 
@@ -193,6 +197,7 @@ private:
     void put(uint8_t *&out, qoi::Pixel p, uint16_t n) const;
 
     thumb::Runs runs;
+    ThumbTint tint;
     std::array<thumb::Cell, reduced_w> cells;
     std::optional<thumb::Rows> reduced; ///< vide : image à sa taille
     Color back;

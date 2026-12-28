@@ -35,6 +35,10 @@
 #include <feature/chamber/chamber.hpp>
 #include <feature/od3d/mesh_memory_od3d.hpp>
 #include <feature/od3d/preset_priority_od3d.hpp>
+#include <option/has_mmu2.h>
+#if HAS_MMU2()
+    #include <feature/od3d/spool_assign_od3d.hpp>
+#endif
 #include <feature/od3d/speed_mode_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
 #include <feature/print_status_message/print_status_message_formatter_buddy.hpp>
@@ -185,11 +189,31 @@ void open_print_tab() {
 
 // ---- Aperçu ----
 
+namespace {
+    /// Les couleurs des bobines de cette impression ; un fichier stylo, une imprimante à têtes : l'image du trancheur
+    ThumbTint spool_tint() {
+        ThumbTint tint;
+#if HAS_MMU2()
+        const GCodeInfo &info = GCodeInfo::getInstance();
+        for (const auto tool : GcodeToolIndex::all()) {
+            const uint8_t t = tool.to_raw();
+            if (info.is_od3d_stylo() || !info.get_extruder_info(tool).used()) {
+                continue;
+            }
+            const Color drawn = spool_assign::drawn_colour(t, info.get_extruder_info(tool).extruder_colour);
+            tint.add(drawn, Slot::read(spool_assign::current_order()[t]).look.filament.value_or(drawn));
+        }
+#endif
+        return tint;
+    }
+} // namespace
+
 // style-debut: la vignette de l'impression, fenêtre directe (un pas par ligne)
 PrintThumb::PrintThumb(ScreenPrinting &screen, Rect16 rect)
     : Thumb(&screen, rect, ThumbSize::printing)
     , grey_rows(img_h)
     , drawn_rows(no_image) {
+    set_tint(shown_tint = spool_tint());
     find();
 }
 
@@ -319,6 +343,10 @@ bool PrintThumb::reading() const {
 }
 
 void PrintThumb::step() {
+    if (ThumbTint tint = spool_tint(); !(tint == shown_tint)) {
+        drawn_rows = no_image; // la bobine d'un outil vient de changer (« Bobines »)
+        set_tint(shown_tint = tint);
+    }
     if (another_print()) {
         drawn_rows = no_image; // « Réimprimer », ou le chemin du fichier n'était pas encore connu
         find();

@@ -1218,7 +1218,7 @@ void calibrate_auto() {
     // flexible (jamais mesuré, M-09)
     uint8_t settled = 0;
     for (uint8_t slot = 0; slot < VirtualToolIndex::count; ++slot) {
-        if (measured(slot) || flexible(slot)) {
+        if (measured(slot) || flexible(slot) || record(slot).tried()) {
             settled |= uint8_t(1u << slot);
         }
     }
@@ -1337,6 +1337,11 @@ void calibrate_auto_step(uint8_t slot) {
     const Error e = stopped ? Error::stopped : loaded_slot() == slot ? measure_auto_slot(stopped) : Error::load_failed;
     fail(e);
     report_slot(slot, e);
+    // Mesurée pour rien, ou « Passer » : pas de nouveau à l'impression suivante. Chauffe, origine, chargement : elle n'a pas eu lieu
+    const bool passed = e == Error::stopped && print_goes_on();
+    if (passed || e == Error::weak_signal || e == Error::no_crossing || e == Error::too_few_points || e == Error::out_of_range || e == Error::low_confidence || e == Error::no_force) {
+        set_record(slot, { .confidence = Record::auto_failed });
+    }
     // La bobine reste dans la buse : le T de départ du G-code la reprend telle quelle. La buse reste chaude (la session ne
     // remet pas la consigne d'avant) : le G-code de départ ne la fait pas redescendre pour le palpage (N-01, M-03) ; le
     // recul laissé par la mesure revient avec celui du verrou, avant la purge du départ

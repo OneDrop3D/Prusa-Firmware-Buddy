@@ -84,6 +84,8 @@ struct LoadErrorModel {
     std::array<char, 320> text {}; ///< son texte, traduit (au-delà de 159 octets : en RAM)
     std::array<char, 64> during {}; ///< « Pendant : Chargement 2 · Insertion » ; vide sans action connue
     std::array<char, 16> link {}; ///< « prusa.io/04101 » ; vide sans code
+    std::array<char, 32> selector {}; ///< « Sélecteur : 3 », entre ses deux flèches ; vide : il ne peut pas bouger
+    static constexpr uint8_t arrow = 3; ///< cible de la flèche gauche ; la droite suit
     std::array<ui::Text, 3> buttons {};
     std::array<ui::Look, 3> looks {};
     uint8_t count = 0;
@@ -98,6 +100,11 @@ void draw_load_error(ui::Canvas &c, const LoadErrorModel &m);
 inline constexpr Rect16 load_error_page = Rect16::fromLTRB(style::page.Left(), style::top, style::page.Left() + style::page.Width(), style::screen_h - style::margin);
 constexpr Rect16 load_error_button(uint8_t i, uint8_t n) {
     return layout::column(layout::bottom(load_error_page, style::h_button), n, i);
+}
+/// Le sélecteur du MMU, en bas à droite du panneau : flèche, place, flèche
+inline constexpr Rect16 load_error_selector = layout::right(layout::bottom(layout::inset(layout::above(load_error_page, style::h_button), style::pad), style::h_button), 252);
+constexpr Rect16 load_error_arrow(bool to_the_right) {
+    return to_the_right ? layout::right(load_error_selector, style::h_key) : layout::left(load_error_selector, style::h_key);
 }
 
 } // namespace od3d

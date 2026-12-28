@@ -57,6 +57,13 @@ void Thumb::show(const char *path, FileStamp stamp, print_info::FileInfo *info) 
     Invalidate();
 }
 
+void Thumb::set_tint(const ThumbTint &colours) {
+    if (!(tint == colours)) {
+        tint = colours;
+        Invalidate();
+    }
+}
+
 bool Thumb::refresh(print_info::FileInfo *info) {
     return at.prep.key && at.refresh(info);
 }
@@ -68,7 +75,7 @@ bool Thumb::ready() {
 bool Thumb::paint(Rect16 rect, uint16_t grey_rows, uint16_t first, uint16_t rows) {
     const Timed timed;
     const uint32_t since_ms = shown_ms;
-    const bool done = ready() && thumb_store::draw(at.prep.key, at.prep.time, at.prep.size, rect, grey_rows, first, rows);
+    const bool done = ready() && thumb_store::draw(at.prep.key, at.prep.time, at.prep.size, rect, grey_rows, first, rows, tint);
     if (!done) {
         at.failed();
     } else if (std::exchange(shown_ms, 0) && (rounded || at.prep.size != ThumbSize::grid)) { // la grille note sa page entière

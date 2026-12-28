@@ -39,7 +39,7 @@ void arrived(float x, float y, float z);
 bool take_move();
 /// G2 et G3 : le filament reculé pendant la brosse est rendu avant de tracer. \returns faux : interrompu, la ligne sera relue
 bool give_back();
-/// Filament déchargé pendant une impression (sa fin), avant que la tête quitte le bac
+/// Filament déchargé à la fin d'une impression, ou à son arrêt, avant que la tête quitte le bac
 void after_unload();
 
 } // namespace od3d::purge_bin

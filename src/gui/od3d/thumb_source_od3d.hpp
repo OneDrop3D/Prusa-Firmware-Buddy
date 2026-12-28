@@ -54,6 +54,6 @@ bool read_info_lines(AnyGcodeFormatReader &gcode, print_info::FileInfo &info, ui
 /// Dessine une image gardée dans at, sur le fond des vignettes du thème : à sa taille, ou réduite de 3/5 (« Avant
 /// l'impression », depuis grid). grey_rows : lignes du haut en gris. rows lignes à partir de first, 0 : toutes.
 /// false : rien dessiné (illisible, ou d'une autre taille)
-bool draw_thumb(AbstractByteReader &kept, Rect16 at, uint16_t grey_rows = 0, uint16_t first = 0, uint16_t rows = 0);
+bool draw_thumb(AbstractByteReader &kept, Rect16 at, uint16_t grey_rows = 0, uint16_t first = 0, uint16_t rows = 0, const ThumbTint &tint = {});
 
 } // namespace od3d

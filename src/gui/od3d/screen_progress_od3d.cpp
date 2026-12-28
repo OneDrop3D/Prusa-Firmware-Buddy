@@ -22,6 +22,7 @@
 #include <timing.h>
 #include <utils/string_builder.hpp>
 #if HAS_MMU2()
+    #include <feature/prusa/MMU2/mmu2_mk4.h>
     #include <mmu2/mmu2_error_converter.h>
 #endif
 
@@ -63,7 +64,7 @@ namespace {
 
 ScreenLoadUnload::ScreenLoadUnload()
     : header(this, ui::tr(N_("Filament")), false)
-    , zones(this, [](uint8_t i) { return load_error_button(i, i + 1); }) {
+    , zones(this, [](uint8_t i) { return i < LoadErrorModel::arrow ? load_error_button(i, i + 1) : load_error_arrow(i > LoadErrorModel::arrow); }) {
     bounds_ = load_error_area; // la page sous l'en-tête, qui est sa propre fenêtre
     header.set_inert(); // ni bandeau (cet écran nomme l'action échouée), ni températures à ouvrir par-dessus la machine
     SetBackColor(style::screen);
@@ -189,7 +190,7 @@ void ScreenLoadUnload::enter_phase() {
         }
     }
     model.count = n;
-    for (uint8_t i = 0; i < std::size(zones); ++i) {
+    for (uint8_t i = 0; i < responses.size(); ++i) {
         if (i < n) {
             zones[i].Show();
             zones[i].enable(true);
@@ -203,7 +204,39 @@ void ScreenLoadUnload::enter_phase() {
         zones[0].SetFocus();
     }
     update_during();
+    model.selector[0] = '\0';
+    for (const uint8_t i : { LoadErrorModel::arrow, uint8_t(LoadErrorModel::arrow + 1) }) {
+        zones[i].enable(false);
+        zones[i].Hide();
+    }
+    update_selector();
     mark(bounds_);
+}
+
+void ScreenLoadUnload::update_selector() {
+    std::array<char, 32> now {};
+#if HAS_MMU2()
+    if (is_mmu_error(phase) && MMU2::mmu2.SelectorCanMove()) {
+        const uint8_t at = MMU2::mmu2.SelectorSlot();
+        if (at == MMU2::MMU2::selector_park) {
+            ui::copy_tr(now, N_("Selector: parked"));
+        } else {
+            ui::copy_tr(now, N_("Selector: slot %d"), int(at + 1));
+        }
+    }
+#endif
+    if (now == model.selector) {
+        return;
+    }
+    const bool shown = now[0], was = model.selector[0];
+    model.selector = now;
+    for (const uint8_t i : { LoadErrorModel::arrow, uint8_t(LoadErrorModel::arrow + 1) }) {
+        if (shown != was) {
+            shown ? zones[i].Show() : zones[i].Hide();
+            zones[i].enable(shown);
+        }
+    }
+    mark(load_error_area);
 }
 
 void ScreenLoadUnload::update_during() {
@@ -248,6 +281,14 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
     switch (event) {
     case GUI_event_t::CHILD_CLICK: {
         const size_t i = reinterpret_cast<uintptr_t>(param);
+#if HAS_MMU2()
+        if (i >= LoadErrorModel::arrow) {
+            if (!model.answered) {
+                MMU2::mmu2.RequestSelectorStep(i > LoadErrorModel::arrow ? 1 : -1);
+            }
+            return;
+        }
+#endif
         if (i < responses.size() && responses[i] != Response::_none && !model.answered) {
             if (responses[i] == Response::Stop && stops_print(phase)) {
                 // NAV-5 : arrêter l'impression se confirme, « Non » d'office, comme sur l'écran Impression. Pendant la question
@@ -276,6 +317,7 @@ void ScreenLoadUnload::windowEvent(window_t *sender, GUI_event_t event, void *pa
         } else if (!model.answered && op_status::serial() != shown_serial) {
             update_during(); // op_status suit la machine à 50 ms près : l'échec arrive un tour après la phase
         }
+        update_selector();
         break;
     default:
         break;

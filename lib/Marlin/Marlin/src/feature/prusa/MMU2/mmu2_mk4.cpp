@@ -1285,6 +1285,11 @@ void MMU2::CheckUserInput() {
     if (btn == Buttons::NoButton && lastButton != Buttons::NoButton) {
         btn = lastButton;
         lastButton = Buttons::NoButton; // Clear it.
+        // OneDrop3D (28/12) : gauche et droite ne servent à aucune erreur du MMU ; ils déplacent le sélecteur, comme au repos
+        if (lastErrorSource == ErrorSourceMMU && (btn == Buttons::Left || btn == Buttons::Right)) {
+            RequestSelectorStep(btn == Buttons::Left ? -1 : 1);
+            btn = Buttons::NoButton;
+        }
     }
 
     if (mmu2.MMULastErrorSource() == ErrorSourcePrinter && btn != Buttons::NoButton) {
@@ -1456,7 +1461,16 @@ bool MMU2::manage_response(const bool move_axes, const bool turn_off_nozzle) {
     }
 }
 
+bool MMU2::SelectorCanMove() const {
+    return logic.Progress() == ProgressCode::ERRWaitingForUser && lastErrorSource == ErrorSourceMMU && !FindaDetectsFilament() && SelectorSlot() <= selector_park;
+}
+
 StepStatus MMU2::LogicStep(bool reportErrors) {
+    if (const int8_t by = selector_step.exchange(0); by && SelectorCanMove()) {
+        constexpr uint8_t selector_register = 0x1b;
+        logic.WriteRegister(selector_register, uint16_t(std::clamp<int>(SelectorSlot() + by, 0, selector_park)));
+    }
+
     // Process any buttons before proceeding with another MMU Query
     CheckUserInput();
 

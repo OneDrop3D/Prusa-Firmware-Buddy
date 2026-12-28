@@ -65,6 +65,10 @@ std::optional<Color> file_colour(uint8_t tool, std::optional<Color> color) {
     return color && tool < slots && color->raw == profile_colours[tool] ? std::nullopt : color;
 }
 
+Color drawn_colour(uint8_t tool, std::optional<Color> asked) {
+    return asked.value_or(Color::from_raw(profile_colours[tool % slots]));
+}
+
 Family file_family(uint8_t tool, std::optional<Color> color) {
     const std::optional<Color> asked = file_colour(tool, color);
     return asked ? family_of(*asked) : Family::unknown;

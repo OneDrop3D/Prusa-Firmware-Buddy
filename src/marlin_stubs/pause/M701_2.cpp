@@ -56,8 +56,9 @@ static bool load_unload(Pause::LoadType load_type, pause::Settings &rSettings) {
     // une erreur, avec l'arrêt de l'impression (mmu2_reporting.cpp) ; annulé autrement, elle partirait sans le déchargement
     const bool preview = marlin_server::print_preview(); // l'état direct : is_printing() a jusqu'à 100 ms de retard
     const bool printing = preview || marlin_server::is_printing();
+    // Impression arrêtée : son filament ressort ; bloqué, « Arrêter » laisse finir l'arrêt (28/12)
     const od3d::load_cancel::Scope cancel((load_type == Pause::LoadType::load || load_type == Pause::LoadType::unload)
-            && FSensors_instance().HasMMU() && (!printing || preview),
+            && FSensors_instance().HasMMU() && (!printing || preview || marlin_server::aborting_or_aborted()),
         printing ? od3d::load_cancel::Kind::error_only : od3d::load_cancel::Kind::load);
 
     // Load/Unload filament

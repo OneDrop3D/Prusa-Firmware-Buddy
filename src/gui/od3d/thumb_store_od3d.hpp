@@ -70,7 +70,7 @@ enum class State : uint8_t {
 State state(uint32_t key, uint32_t time, ThumbSize size, print_info::FileInfo *info = nullptr);
 
 /// Dessine l'image gardée (draw_thumb) ; false : rien dessiné
-bool draw(uint32_t key, uint32_t time, ThumbSize size, Rect16 at, uint16_t grey_rows = 0, uint16_t first = 0, uint16_t rows = 0);
+bool draw(uint32_t key, uint32_t time, ThumbSize size, Rect16 at, uint16_t grey_rows = 0, uint16_t first = 0, uint16_t rows = 0, const ThumbTint &tint = {});
 
 /// Une écriture tourne : lire /system attendrait la fin d'un effacement (~50 ms, 400 au pire)
 bool writing();

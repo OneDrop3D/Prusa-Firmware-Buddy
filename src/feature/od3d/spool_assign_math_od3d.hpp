@@ -43,6 +43,8 @@ Family family_of(Color color);
 /// Couleur demandée par le fichier pour l'outil tool (« extruder_colour ») ; nullopt si elle manque, ou si c'est celle que
 /// le profil de PrusaSlicer donne d'office à cet outil : personne ne l'a choisie, un écran dit « pas de couleur »
 std::optional<Color> file_colour(uint8_t tool, std::optional<Color> color);
+/// Celle avec laquelle PrusaSlicer a dessiné l'outil : asked (file_colour), sinon celle du profil
+Color drawn_colour(uint8_t tool, std::optional<Color> asked);
 Family file_family(uint8_t tool, std::optional<Color> color);
 
 /// Ce que le fichier demande à un outil

@@ -36,6 +36,7 @@ protected:
 private:
     void enter_phase();
     void update_during(); ///< « Pendant : action · étape », depuis op_status (il suit la machine à 50 ms près)
+    void update_selector(); ///< les flèches du sélecteur : là s'il peut bouger
     void respond(Response response); ///< envoyée, et montrée tout de suite : boutons éteints, « Démarrage... »
 
     fsm::BaseData data;
@@ -47,7 +48,7 @@ private:
     LoadErrorModel model {};
 
     Header header; ///< en premier : l'ordre de la molette ; températures en direct, sans bandeau (cet écran le dit)
-    ui::Zones<3> zones;
+    ui::Zones<LoadErrorModel::arrow + 2> zones; ///< les boutons, puis les deux flèches du sélecteur
 };
 
 } // namespace od3d

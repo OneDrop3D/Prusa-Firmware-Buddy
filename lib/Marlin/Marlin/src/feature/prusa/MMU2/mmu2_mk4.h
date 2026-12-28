@@ -289,6 +289,12 @@ public:
     inline uint8_t PulleyFeedRate() const { return logic.PulleyFeedRate(); }
     /// OneDrop3D (N4) : erreurs signalées depuis l'allumage (MMU ou imprimante, réessais automatiques compris)
     inline uint16_t ErrorReports() const { return errorReports; }
+    /// OneDrop3D (28/12) : écran d'une erreur du MMU, « laisse les boutons ouverts » : le sélecteur s'écarte d'un emplacement pour
+    /// atteindre ce qui bloque. Boutons gauche et droit du MMU, ou l'écran. « Réessayer » refait son origine (InvalidateHoming)
+    static constexpr uint8_t selector_park = 5; ///< à droite de l'emplacement 5
+    void RequestSelectorStep(int8_t by) { selector_step = by; } ///< -1 ou +1 ; de toute tâche
+    /// Une erreur du MMU attend, sa place est connue, et le FINDA ne voit pas de filament : il le couperait
+    bool SelectorCanMove() const;
     /// OneDrop3D (F10) : recul de l'extrudeur jusqu'à ce que son capteur ne voie plus le filament, au dernier changement
     inline float UnloadEPosOnFSOff() const { return unloadEPosOnFSOff; }
 
@@ -449,6 +455,7 @@ private:
     ErrorCode lastErrorCode = ErrorCode::MMU_NOT_RESPONDING;
     ErrorSource lastErrorSource = ErrorSource::ErrorSourceNone;
     Buttons lastButton = Buttons::NoButton;
+    std::atomic<int8_t> selector_step = 0; ///< OneDrop3D : RequestSelectorStep
     uint16_t lastReadRegisterValue = 0;
     Buttons printerButtonOperation = Buttons::NoButton;
 

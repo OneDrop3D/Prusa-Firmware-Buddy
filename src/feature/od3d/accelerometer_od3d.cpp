@@ -144,9 +144,11 @@ namespace {
         }
         const Stats &s = failure.stats;
         const auto n = [](uint32_t v) { return static_cast<unsigned long>(v); };
-        force_probe::csv_printf(f, "%s %s t=%lums answers=%u/%u samples=%lu overruns=%lu queue_full=%lu restarts=%lu filled=%lu spi_errors=%lu timeouts=%lu poll_gap=%luus pc=0x%08lx read_gap=%luus\n",
-            version::project_version_full, failure.from, n(failure.time_ms), unsigned(failure.answers), unsigned(link_reads), n(s.samples), n(s.overruns), n(s.queue_full),
-            n(s.restarts), n(s.filled), n(s.spi_errors), n(s.timeouts), n(s.poll_gap_us), n(s.poll_gap_pc), n(s.read_gap_us));
+        // Deux appels : 255 caractères au plus chacun
+        force_probe::csv_printf(f, "%s %s t=%lums answers=%u/%u samples=%lu overruns=%lu queue_full=%lu restarts=%lu filled=%lu", version::project_version_full,
+            failure.from, n(failure.time_ms), unsigned(failure.answers), unsigned(link_reads), n(s.samples), n(s.overruns), n(s.queue_full), n(s.restarts), n(s.filled));
+        force_probe::csv_printf(f, " spi_errors=%lu timeouts=%lu poll_gap=%luus pc=0x%08lx read_gap=%luus\n", n(s.spi_errors), n(s.timeouts), n(s.poll_gap_us),
+            n(s.poll_gap_pc), n(s.read_gap_us));
         fclose(f);
     }
 } // namespace

@@ -5,6 +5,8 @@
 #include <img_resources.hpp>
 #include <option/has_tool_offset_pin_calibration.h>
 #include <option/has_indx.h>
+#include <option/has_attachable_accelerometer.h>
+#include <gui/od3d/accelerometer_guide_od3d.hpp>
 #include <gui/od3d/widgets_od3d.hpp>
 
 namespace {
@@ -57,4 +59,9 @@ void DialogWarning::Change(fsm::BaseData data) {
     // Construct-once frame; recreated on change because the warning type
     // (and thus the error code and icon) is delivered through the FSM data.
     frame_.emplace(this, FSMAndPhase { phase }, err_code, warning_dialog_icon(warning_type));
+#if HAS_ATTACHABLE_ACCELEROMETER()
+    if (warning_type == WarningType::AccelerometerCommunicationFailed) {
+        frame_->set_info_text(od3d::accelerometer_fault(params_)); // OneDrop3D : la vraie raison
+    }
+#endif
 }

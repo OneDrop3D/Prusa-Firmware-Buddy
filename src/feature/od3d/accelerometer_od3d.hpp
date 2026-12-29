@@ -55,6 +55,30 @@ constexpr bool gravity_plausible(float mean_x, float mean_y, float mean_z) {
 /// Dure moins de 0,3 s. INDX sans tête prise : vrai sans lire, l'accéléromètre est dans chaque tête (take_head).
 bool ready();
 
+/// Étalonnage de M958, tête immobile (15 s, 20 000 échantillons) : ce qu'il peut en manquer. Un seul le faisait échouer, alors
+/// qu'il ne mesure qu'une durée ; jamais une erreur de liaison
+constexpr bool loss_tolerated(uint32_t lost, bool link_error) {
+    return !link_error && lost <= 40;
+}
+
+/// Pourquoi une mesure a échoué. « Pas de réponse » et « un échantillon perdu » se ressemblent : un fil en l'air lit 0xFF, comme un
+/// échantillon écrasé. L'identité de la puce, relue link_reads fois, les départage
+enum class Link : uint8_t {
+    silent, ///< aucune bonne réponse : débranché, ou la carte est en court-circuit
+    loose, ///< une partie seulement : faux contact
+    good, ///< toutes : l'imprimante a manqué des échantillons, ou l'un était faux
+};
+inline constexpr uint16_t link_reads = 200;
+constexpr Link link(uint16_t answers) {
+    return answers == 0 ? Link::silent : answers < link_reads ? Link::loose
+                                                              : Link::good;
+}
+
+/// Fil de Marlin, aucune mesure en cours : relit l'identité de la puce, 100 fois à la suite (quelques ms) puis 100 fois en 0,3 s.
+/// INDX : rien, l'accéléromètre de la tête est lu par MODBUS
+void diagnose();
+inline std::atomic<uint16_t> answers = 0; ///< bonnes réponses au dernier diagnose(), sur link_reads
+
 /// Trois mesures de suite ont échoué (measure_repeat, M958) : il a cessé de répondre en route (câble, pose). Vrai : la série de
 /// l'assistant tourne ; elle s'arrête là et le dit elle-même (calib_assistant::lost_tests), sans l'avertissement de Prusa
 bool note_lost();

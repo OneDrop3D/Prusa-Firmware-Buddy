@@ -15735,16 +15735,6 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "The accelerometer does not answer\n"
-"1. Check that it is clipped on the nozzle.\n"
-"2. Check that its cable is plugged in."
-msgstr ""
-"Akcelerometr neodpovídá\n"
-"1. Zkontrolujte, že je na trysce.\n"
-"2. Zkontrolujte, že je kabel zapojen."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid ""
-"The accelerometer does not answer\n"
 "It is inside the printhead.\n"
 "Try again, or skip its tests."
 msgstr ""
@@ -18429,3 +18419,36 @@ msgstr "%d, pak %d°C"
 #: src/gui/od3d/page_status_od3d.cpp
 msgid "First take the filament out of the selector"
 msgstr "Nejdřív vyndejte filament z voliče"
+
+#: src/gui/od3d/accelerometer_guide_od3d.cpp
+msgid ""
+"The accelerometer does not answer\n"
+"1. Check its cable and its connectors.\n"
+"2. Put tape on the back of its board: it must not touch the nozzle."
+msgstr ""
+"Akcelerometr neodpovídá\n"
+"1. Zkontrolujte kabel a konektory.\n"
+"2. Zadní stranu desky přelepte páskou: nesmí se dotýkat trysky."
+
+#: src/gui/od3d/accelerometer_guide_od3d.cpp
+#, c-format
+msgid ""
+"Loose contact of the accelerometer\n"
+"It answered %d times out of %d.\n"
+"1. Unplug its connectors, then plug them back in.\n"
+"2. Put tape on the back of its board: it must not touch the nozzle."
+msgstr ""
+"Akcelerometr má špatný kontakt\n"
+"Odpověděl %dkrát z %d.\n"
+"1. Odpojte konektory a znovu je zapojte.\n"
+"2. Zadní stranu desky přelepte páskou: nesmí se dotýkat trysky."
+
+#: src/gui/od3d/accelerometer_guide_od3d.cpp
+msgid ""
+"The accelerometer answers well\n"
+"The printer missed some readings. The cable looks good.\n"
+"Try again."
+msgstr ""
+"Akcelerometr odpovídá dobře\n"
+"Tiskárna vynechala některá měření. Kabel vypadá v pořádku.\n"
+"Zkuste to znovu."

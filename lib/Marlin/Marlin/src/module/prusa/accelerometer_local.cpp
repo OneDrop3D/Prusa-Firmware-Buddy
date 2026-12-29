@@ -114,6 +114,14 @@ void PrusaAccelerometer::clear() {
     poller().clear();
 }
 
+uint32_t PrusaAccelerometer::take_lost() {
+    return poller().take_lost();
+}
+
+uint32_t PrusaAccelerometer::count_answers(uint32_t reads) {
+    return poller().count_answers(reads);
+}
+
 accelerometer::Error PrusaAccelerometer::get_error() const {
     if (!poller().hw_good()) {
         return accelerometer::Error::communication;

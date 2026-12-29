@@ -1911,7 +1911,7 @@ void ScreenCalibAssistant::show() {
             break;
         }
         text = !attachable      ? _("The accelerometer does not answer\nIt is inside the printhead.\nTry again, or skip its tests.")
-            : flow.check_failed ? _("The accelerometer does not answer\n1. Check that it is clipped on the nozzle.\n2. Check that its cable is plugged in.")
+            : flow.check_failed ? accelerometer_fault(info_params)
                                 : _("Attach the accelerometer\n1. Clip it on the nozzle, flat and firm.\n2. Plug its cable into the board.");
         break;
     case Stage::checking:

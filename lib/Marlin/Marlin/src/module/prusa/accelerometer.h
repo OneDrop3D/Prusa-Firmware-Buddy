@@ -45,6 +45,14 @@ public:
      */
     void clear();
 
+#if HAS_LOCAL_ACCELEROMETER()
+    /// OneDrop3D: samples lost since the last call or clear(). Clears the overflow, keeps the samples that did arrive
+    uint32_t take_lost();
+
+    /// OneDrop3D: how many of \p reads get the right answer from the chip. Ends the session: no more samples after it
+    uint32_t count_answers(uint32_t reads);
+#endif
+
     enum class GetSampleResult {
         ok,
         buffer_empty,

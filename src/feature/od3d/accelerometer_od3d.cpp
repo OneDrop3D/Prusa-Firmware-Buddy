@@ -13,6 +13,7 @@
 #include <timing.h>
 #include <tool_index.hpp>
 
+#include <option/has_local_accelerometer.h>
 #include <option/has_remote_accelerometer.h>
 #include <option/has_toolchanger.h>
 #if HAS_REMOTE_ACCELEROMETER() && HAS_TOOLCHANGER()
@@ -118,6 +119,21 @@ bool ready() {
         }
     }
     return count == samples && gravity_plausible(sum[0] / count, sum[1] / count, sum[2] / count);
+}
+
+void diagnose() {
+#if HAS_LOCAL_ACCELEROMETER()
+    PrusaAccelerometer accelerometer;
+    uint16_t good = accelerometer.count_answers(link_reads / 2);
+    for (uint16_t i = 0; i < link_reads / 2; ++i) { // étalées : un faux contact tient parfois plusieurs ms
+        for (const uint32_t start = ticks_ms(); ticks_ms() - start < 3;) {
+            idle(true);
+        }
+        good += accelerometer.count_answers(1);
+    }
+    answers = good;
+    SERIAL_ECHOLNPAIR("accelerometer: right answers out of 200: ", good);
+#endif
 }
 
 } // namespace od3d::accel

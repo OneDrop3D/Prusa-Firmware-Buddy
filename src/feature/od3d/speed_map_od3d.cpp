@@ -20,6 +20,7 @@
 #include <Marlin/src/module/planner.h>
 #include <Marlin/src/module/temperature.h>
 #include <raii/scope_guard.hpp>
+#include <timing.h>
 
 namespace od3d::speed_map {
 
@@ -124,7 +125,11 @@ namespace {
                 break;
             }
             stop = stop || must_stop(); // le passage en cours finit (1 s au plus), rien d'autre n'est lancé
+            const uint32_t idle_start = ticks_ms();
             idle(true);
+            if (ticks_ms() - idle_start >= uint32_t(delay_s * 1000)) {
+                accelerometer.clear(); // plus vieux que delay_s : comptés à une position où la tête n'était pas encore
+            }
         }
         return stop || must_stop() ? Status::stopped : Status::done;
     }

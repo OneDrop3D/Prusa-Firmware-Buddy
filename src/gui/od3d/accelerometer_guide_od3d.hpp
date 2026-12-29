@@ -24,6 +24,9 @@ namespace od3d {
 /// mesure, qui revérifie l'accéléromètre avant tout mouvement) ; faux pour « Annuler ».
 bool ask_accelerometer_retry();
 
+/// Il vient de lâcher ou ne répond pas : la vraie raison (accel::diagnose()) et quoi faire ; un titre, puis le reste
+string_view_utf8 accelerometer_fault(StringViewUtf8ParamBase &params);
+
 /// Un écran demande de fixer l'accéléromètre sur la buse ; il en est retiré (accel::mounted)
 void accelerometer_asked();
 void accelerometer_removed();

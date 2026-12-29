@@ -167,6 +167,7 @@ namespace {
             }
             idle(true);
         }
+        accelerometer.clear(); // un long tour de idle() laisse jusqu'à 190 ms d'échantillons du mouvement, plus que lag_s
         const uint32_t skip = uint32_t(lag_s / period);
         const uint32_t want = uint32_t(window_s / period);
         WindowMeter meter;

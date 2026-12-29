@@ -46,11 +46,12 @@ class LIS2DH12Poller {
 
     uint32_t start_time = 0;
     std::atomic<bool> hw_good_flag = false;
-    std::atomic<bool> overflow_flag = false;
+    std::atomic<uint32_t> lost_samples = 0; ///< OneDrop3D: counted, a flag at Prusa; one per overwritten sample seen, the chip does not say how many
     std::atomic<uint32_t> total_sample_count = 0;
     std::atomic<uint32_t> spi_error_count = 0;
 
-    AtomicCircularQueue<accelerometer::RawAcceleration, unsigned, 32> sample_queue;
+    /// OneDrop3D: 190 ms at 1344 Hz; Prusa's 32 (24 ms) overflowed during one long idle()
+    AtomicCircularQueue<accelerometer::RawAcceleration, unsigned, 256> sample_queue;
 
     static int32_t write_reg(void *handle, uint8_t reg, const uint8_t *bufp, uint16_t len) {
         auto poller = static_cast<LIS2DH12Poller *>(handle);
@@ -140,7 +141,7 @@ class LIS2DH12Poller {
     }
 
     bool is_chip_alive() {
-        uint8_t who_am_i;
+        uint8_t who_am_i = 0; // OneDrop3D: a failed read leaves it alone
         lis2dh12_device_id_get(&stlib_context, &who_am_i);
         return who_am_i == LIS2DH12_ID;
     }
@@ -312,7 +313,7 @@ public:
             lis2dh12_acceleration_raw_get(&stlib_context, buf);
             total_sample_count++;
             if (!sample_queue.enqueue({ buf[0], buf[1], buf[2] })) {
-                overflow_flag = true;
+                ++lost_samples;
             }
         }
 
@@ -324,11 +325,30 @@ public:
     }
 
     bool overflow() const {
-        return overflow_flag;
+        return lost_samples > 0;
     }
 
     void clear_overflow() {
-        overflow_flag = false;
+        lost_samples = 0;
+    }
+
+    /// OneDrop3D: samples lost since the last call or clear(); the queue is kept, unlike with clear()
+    uint32_t take_lost() {
+        return lost_samples.exchange(0);
+    }
+
+    /// OneDrop3D: how many of \p reads WHO_AM_I reads get the right answer. Only this tells a bad contact from lost samples: a line
+    /// left floating reads 0xFF, the STATUS of an overwritten sample. The next session sets the chip up again
+    uint32_t count_answers(uint32_t reads) {
+        PollingSuspendGuard suspend { *this };
+        hw_good_flag = false;
+        reset_bus();
+        finalize_async_request_chain();
+        uint32_t good = 0;
+        while (reads--) {
+            good += is_chip_alive();
+        }
+        return good;
     }
 
     // Typically called at the start of a measurement to ensure fresh samples.
@@ -409,7 +429,7 @@ public:
             }
 
             if (status.zyxor) {
-                overflow_flag = true;
+                ++lost_samples;
             }
 
             return;
@@ -423,7 +443,7 @@ public:
             rtt_metrics::sample_accelerometer({ x, y, z });
 #endif
             if (!sample_queue.enqueue({ x, y, z })) {
-                overflow_flag = true;
+                ++lost_samples;
             }
             total_sample_count++;
             finalize_async_request_chain();

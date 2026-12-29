@@ -173,3 +173,19 @@ TEST_CASE("accéléromètre (ACC-1) : pesanteur à l'arrêt") {
     CHECK_FALSE(gravity_plausible(0, 0, 39.2f)); // saturé à 4 g
     CHECK_FALSE(gravity_plausible(0, 3.f, 0));
 }
+
+TEST_CASE("accéléromètre : muet, faux contact ou relevés manqués") {
+    using namespace od3d::accel;
+    CHECK(link(0) == Link::silent);
+    CHECK(link(1) == Link::loose);
+    CHECK(link(link_reads - 1) == Link::loose); // une seule mauvaise réponse n'est déjà plus un bon câble
+    CHECK(link(link_reads) == Link::good);
+}
+
+TEST_CASE("accéléromètre : échantillons perdus, tête immobile") {
+    using od3d::accel::loss_tolerated;
+    CHECK(loss_tolerated(1, false));
+    CHECK(loss_tolerated(40, false));
+    CHECK_FALSE(loss_tolerated(41, false));
+    CHECK_FALSE(loss_tolerated(0, true)); // la liaison a lâché : jamais
+}

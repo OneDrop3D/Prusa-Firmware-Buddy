@@ -932,6 +932,7 @@ void check() {
     } else if (!cold()) {
         c = Check::hot;
     } else if (!accel::ready()) {
+        accel::diagnose();
         c = Check::no_accelerometer;
     }
     last_check = c;
@@ -1024,6 +1025,9 @@ void step_end(uint8_t index) {
     // mais en même temps il lance la calibration »)
     const bool lost = r == Result::failed && (entry(s.test).needs & calib_registry::accelerometer) && (accel_lost || !accel::ready());
     if (lost) {
+        if (!accel_lost) { // sinon measure_repeat vient de le faire
+            accel::diagnose();
+        }
         uint32_t mask = 0;
         for (uint8_t i = index; i < step_count; ++i) {
             mask |= test_bit(steps[i].test);

@@ -258,6 +258,7 @@ Result<float> get_accelerometer_sample_period(const SamplePeriodProgressHook &pr
     constexpr uint32_t max_duration_ms = static_cast<uint32_t>(2 * 1000 * expected_accelerometer_sample_period * request_samples_num);
     const uint32_t start_time = millis();
     uint32_t duration_ms = 0;
+    uint32_t lost = 0, elapsed_samples = 0; // OneDrop3D
 
     if (auto r = progress_hook(0); !r.has_value()) {
         return std::unexpected(r.error());
@@ -273,12 +274,13 @@ Result<float> get_accelerometer_sample_period(const SamplePeriodProgressHook &pr
             break;
 
         case GetSampleResult::buffer_empty: {
+            // OneDrop3D: timed with the queue empty, before idle(): samples waiting in it would lengthen the period
+            duration_ms = millis() - start_time;
+            elapsed_samples = i + lost;
+
             if (auto r = progress_hook(static_cast<float>(i) / request_samples_num); !r.has_value()) {
                 return std::unexpected(r.error());
             }
-
-            const uint32_t now = millis();
-            duration_ms = now - start_time;
 
             if (duration_ms > max_duration_ms) {
                 SERIAL_ERROR_MSG("sample period: getting accelerometer samples timed out");
@@ -289,15 +291,22 @@ Result<float> get_accelerometer_sample_period(const SamplePeriodProgressHook &pr
         }
 
         case GetSampleResult::error:
+#if HAS_LOCAL_ACCELEROMETER()
+            // OneDrop3D: the head is still, a lost sample only has to be counted in the elapsed time
+            lost += accelerometer.take_lost();
+            if (od3d::accel::loss_tolerated(lost, accelerometer.get_error() == accelerometer::Error::communication)) {
+                break;
+            }
+#endif
             accelerometer.report_error(print_accelerometer_error);
             return std::unexpected(Error::failed);
         }
     }
 
-    const uint32_t now = millis();
-    duration_ms = now - start_time;
-
-    return duration_ms / 1000.f / static_cast<float>(request_samples_num);
+    if (lost) {
+        SERIAL_ECHOLNPAIR("sample period: lost samples: ", lost);
+    }
+    return duration_ms / 1000.f / static_cast<float>(elapsed_samples);
 }
 
 Result<float> maybe_calibrate_and_get_accelerometer_sample_period(PrusaAccelerometer &accelerometer, bool calibrate_accelerometer, const SamplePeriodProgressHook &progress_hook) {
@@ -720,6 +729,7 @@ Result<ResponseSample> measure_repeat(const MeasureParams &args, float frequency
     }
 
     SERIAL_ERROR_MSG("measure_repeat: maximum attempts exhausted");
+    od3d::accel::diagnose(); // OneDrop3D: before the message, which says what it found
     if (!od3d::accel::note_lost()) { // OneDrop3D: a running calibration series stops there and says it itself
         marlin_server::set_warning(WarningType::AccelerometerCommunicationFailed);
     }

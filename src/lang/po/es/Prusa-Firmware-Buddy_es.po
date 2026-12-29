@@ -15992,16 +15992,6 @@ msgstr ""
 #: src/gui/od3d/screen_calib_assistant_od3d.cpp
 msgid ""
 "The accelerometer does not answer\n"
-"1. Check that it is clipped on the nozzle.\n"
-"2. Check that its cable is plugged in."
-msgstr ""
-"El acelerómetro no responde\n"
-"1. Comprueba que está fijado a la boquilla.\n"
-"2. Comprueba que su cable está conectado."
-
-#: src/gui/od3d/screen_calib_assistant_od3d.cpp
-msgid ""
-"The accelerometer does not answer\n"
 "It is inside the printhead.\n"
 "Try again, or skip its tests."
 msgstr ""
@@ -18693,3 +18683,36 @@ msgstr "%d > %d°C"
 #: src/gui/od3d/page_status_od3d.cpp
 msgid "First take the filament out of the selector"
 msgstr "Primero saque el filamento del selector"
+
+#: src/gui/od3d/accelerometer_guide_od3d.cpp
+msgid ""
+"The accelerometer does not answer\n"
+"1. Check its cable and its connectors.\n"
+"2. Put tape on the back of its board: it must not touch the nozzle."
+msgstr ""
+"El acelerómetro no responde\n"
+"1. Comprueba su cable y sus conectores.\n"
+"2. Pon cinta detrás de su placa: no debe tocar la boquilla."
+
+#: src/gui/od3d/accelerometer_guide_od3d.cpp
+#, c-format
+msgid ""
+"Loose contact of the accelerometer\n"
+"It answered %d times out of %d.\n"
+"1. Unplug its connectors, then plug them back in.\n"
+"2. Put tape on the back of its board: it must not touch the nozzle."
+msgstr ""
+"Mal contacto del acelerómetro\n"
+"Ha respondido %d veces de %d.\n"
+"1. Desconecta y vuelve a conectar sus conectores.\n"
+"2. Pon cinta detrás de su placa: no debe tocar la boquilla."
+
+#: src/gui/od3d/accelerometer_guide_od3d.cpp
+msgid ""
+"The accelerometer answers well\n"
+"The printer missed some readings. The cable looks good.\n"
+"Try again."
+msgstr ""
+"El acelerómetro responde bien\n"
+"A la impresora le faltan medidas. El cable parece bueno.\n"
+"Reinténtalo."

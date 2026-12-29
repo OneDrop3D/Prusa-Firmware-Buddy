@@ -542,9 +542,16 @@ void assistants() {
     m = guide(Tone::neutral, N_("Attach the accelerometer\n1. Clip it on the nozzle, flat and firm.\n2. Plug its cable into the board."));
     foot(m, N_("It's attached"), N_("Skip its tests"), N_("Cancel"));
     draw("calib-assistant-consigne-3-fixer", m);
-    m = guide(Tone::warning, N_("The accelerometer does not answer\n1. Check that it is clipped on the nozzle.\n2. Check that its cable is plugged in."));
+    // accelerometer_fault() : muet, faux contact, relevés manqués
+    m = guide(Tone::warning, N_("The accelerometer does not answer\n1. Check its cable and its connectors.\n2. Put tape on the back of its board: it must not touch the nozzle."));
     foot(m, N_("It's attached"), N_("Skip its tests"), N_("Cancel"));
     draw("calib-assistant-consigne-4-muet", m);
+    m = guide_text(Tone::warning, said(N_("Loose contact of the accelerometer\nIt answered %d times out of %d.\n1. Unplug its connectors, then plug them back in.\n2. Put tape on the back of its board: it must not touch the nozzle."), 143, 200));
+    foot(m, N_("It's attached"), N_("Skip its tests"), N_("Cancel"));
+    draw("calib-assistant-consigne-4-faux-contact", m);
+    m = guide(Tone::warning, N_("The accelerometer answers well\nThe printer missed some readings. The cable looks good.\nTry again."));
+    foot(m, N_("It's attached"), N_("Skip its tests"), N_("Cancel"));
+    draw("calib-assistant-consigne-4-releves", m);
     m = guide_text(Tone::neutral, said(N_("Remove the accelerometer")) + "\n1. " + said(N_("Take it off the nozzle.")) + "\n2. " + said(N_("Put the silicone sock back on the nozzle.")) + "\n3. " + said(N_("Empty and clean the bed.")) + "\n" + said(N_("The nozzle heats only after that.")));
     foot(m, N_("It's done"), nullptr, nullptr);
     draw("calib-assistant-consigne-7-retirer", m);

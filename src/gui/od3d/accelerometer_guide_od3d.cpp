@@ -48,6 +48,20 @@ bool ask_accelerometer_retry() {
         == Response::Retry;
 }
 
+string_view_utf8 accelerometer_fault(StringViewUtf8ParamBase &params) {
+    const uint16_t answers = accel::answers;
+    switch (accel::link(answers)) {
+    case accel::Link::silent:
+        break;
+    case accel::Link::loose:
+        return _("Loose contact of the accelerometer\nIt answered %d times out of %d.\n1. Unplug its connectors, then plug them back in.\n2. Put tape on the back of its board: it must not touch the nozzle.")
+            .formatted(params, int(answers), int(accel::link_reads));
+    case accel::Link::good:
+        return _("The accelerometer answers well\nThe printer missed some readings. The cable looks good.\nTry again.");
+    }
+    return _("The accelerometer does not answer\n1. Check its cable and its connectors.\n2. Put tape on the back of its board: it must not touch the nozzle.");
+}
+
 void accelerometer_asked() {
     if (HAS_ATTACHABLE_ACCELEROMETER()) {
         accel::mounted = accel::Mounted::asked;

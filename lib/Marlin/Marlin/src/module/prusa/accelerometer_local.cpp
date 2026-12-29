@@ -102,6 +102,7 @@ PrusaAccelerometer::PrusaAccelerometer()
 }
 
 PrusaAccelerometer::~PrusaAccelerometer() {
+    poller().end_session(); // OneDrop3D
 #if PRINTER_IS_PRUSA_MK3_5()
     // Free tach pin.
     poller().stop();
@@ -116,6 +117,14 @@ void PrusaAccelerometer::clear() {
 
 uint32_t PrusaAccelerometer::take_lost() {
     return poller().take_lost();
+}
+
+od3d::accel::Stats PrusaAccelerometer::take_stats() {
+    #if PRINTER_IS_PRUSA_MK3_5()
+    return {}; // the poller only lives during a measurement
+    #else
+    return poller().take_stats();
+    #endif
 }
 
 uint32_t PrusaAccelerometer::count_answers(uint32_t reads) {

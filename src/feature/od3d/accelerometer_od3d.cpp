@@ -1,8 +1,11 @@
 /// @file
 #include "accelerometer_od3d.hpp"
+#include "force_probe_od3d.hpp" // csv_printf
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
+#include <cstring>
 
 #include <Marlin/src/Marlin.h>
 #include <Marlin/src/module/planner.h>
@@ -11,6 +14,8 @@
 #include <Marlin/src/module/temperature.h>
 #include <mapi/parking.hpp>
 #include <timing.h>
+#include <async_job/async_job.hpp>
+#include <version/version.hpp>
 #include <tool_index.hpp>
 
 #include <option/has_local_accelerometer.h>
@@ -121,8 +126,36 @@ bool ready() {
     return count == samples && gravity_plausible(sum[0] / count, sum[1] / count, sum[2] / count);
 }
 
-void diagnose() {
 #if HAS_LOCAL_ACCELEROMETER()
+namespace {
+    /// Le dernier échec, écrit sur la clé par une autre tâche : une clé muette bloque 25 s, le chien de garde coupe à 4 s
+    struct Failure {
+        char from[16];
+        uint32_t time_ms;
+        uint16_t answers;
+        Stats stats;
+    } failure;
+    AsyncJob writer;
+
+    void write_failure() {
+        FILE *f = fopen("/usb/OD3D_ACCEL.TXT", "a");
+        if (!f) {
+            return; // pas de clé
+        }
+        const Stats &s = failure.stats;
+        const auto n = [](uint32_t v) { return static_cast<unsigned long>(v); };
+        force_probe::csv_printf(f, "%s %s t=%lums answers=%u/%u samples=%lu overruns=%lu queue_full=%lu restarts=%lu filled=%lu spi_errors=%lu timeouts=%lu poll_gap=%luus pc=0x%08lx read_gap=%luus\n",
+            version::project_version_full, failure.from, n(failure.time_ms), unsigned(failure.answers), unsigned(link_reads), n(s.samples), n(s.overruns), n(s.queue_full),
+            n(s.restarts), n(s.filled), n(s.spi_errors), n(s.timeouts), n(s.poll_gap_us), n(s.poll_gap_pc), n(s.read_gap_us));
+        fclose(f);
+    }
+} // namespace
+#endif
+
+void diagnose([[maybe_unused]] const char *from) {
+#if HAS_LOCAL_ACCELEROMETER()
+    planner.synchronize(); // la suite se fait tête arrêtée
+    const Stats stats = PrusaAccelerometer::take_stats(); // avant la session qui suit
     PrusaAccelerometer accelerometer;
     uint16_t good = accelerometer.count_answers(link_reads / 2);
     for (uint16_t i = 0; i < link_reads / 2; ++i) { // étalées : un faux contact tient parfois plusieurs ms
@@ -133,6 +166,11 @@ void diagnose() {
     }
     answers = good;
     SERIAL_ECHOLNPAIR("accelerometer: right answers out of 200: ", good);
+    if (!writer.is_active()) {
+        failure = { .from = {}, .time_ms = ticks_ms(), .answers = good, .stats = stats };
+        strlcpy(failure.from, from, sizeof(failure.from));
+        writer.issue([](AsyncJobExecutionControl &) { write_failure(); });
+    }
 #endif
 }
 

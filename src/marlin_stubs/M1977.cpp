@@ -426,11 +426,18 @@ namespace state {
 
     PhasesPhaseStepping calib_nok(const Context &context) {
         marlin_server::fsm_change(PhasesPhaseStepping::calib_nok);
+        od3d::calib_assistant::phase_stepping_reason = od3d::texts::InFlash(N_("Calibration failed to find corrections to motor current."));
         log_error(Marlin, "M1977: calibration result out of bounds");
         return fail_helper(context, PhasesPhaseStepping::calib_nok);
     }
 
     PhasesPhaseStepping calib_error(Context &context) {
+        // OneDrop3D (29/12) : comme measure_repeat (M958), la vraie raison avant l'écran ; la série de l'assistant s'arrête là et la dit
+        if (context.error == phase_stepping::CalibrateAxisError::accelerometer_failed) {
+            od3d::accel::diagnose("M1977");
+            (void)od3d::accel::note_lost();
+        }
+        od3d::calib_assistant::phase_stepping_reason = phase_stepping::to_string(context.error);
         const fsm::PhaseData data {
             static_cast<uint8_t>(context.error),
             0,
@@ -517,6 +524,7 @@ void M1977() {
     Context context {};
     context.unattended = parser.seen('U');
     context.od3d_attached = parser.seen('A');
+    od3d::calib_assistant::phase_stepping_reason = nullptr;
     marlin_server::FSM_Holder holder { phase };
     do {
         phase = get_next_phase(context, phase);

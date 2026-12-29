@@ -206,7 +206,7 @@ void on_loadcell_sample(uint32_t time_us, float up_g, float x, float y, float z,
 #if HAS_LOCAL_ACCELEROMETER()
     // Accéléromètre de la buse, seulement s'il a répondu au départ de l'impression et que personne ne s'en sert
     accelerometer::RawAcceleration raw;
-    for (int i = 0; i < 32 && accel_ok.load(std::memory_order_relaxed) && prusa_accelerometer_local_try_get_sample(raw); ++i) { // 32 : pas toute une file pleine (256) dans une interruption
+    for (int i = 0; i < 32 && accel_ok.load(std::memory_order_relaxed) && prusa_accelerometer_local_try_get_sample(raw); ++i) { // 32 : pas toute une file pleine (128) dans une interruption
         detector.accel(accelerometer::raw_to_accel(PrusaAccelerometer::to_printer_coords(raw).val[2]) / 9.80665f);
     }
 #endif

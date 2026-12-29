@@ -34,13 +34,11 @@ extern "C" {
 // priority level defined by SEGGER_RTT_MAX_INTERRUPT_PRIORITY - interrupts with lower priority may use RTT and SysView logging
     #define ISR_PRIORITY_POWER_PANIC 6
     #define ISR_PRIORITY_HX717_SOFT  6
-    // In order to receive data over SPI, it is always sending a byte to generate clock signal for RX.
-    // It is important, that RX has higher priority than TX, otherwise if new TX is handled
-    // prior incoming RX (maybe shortly delayed), there is a risk of RX buffer overflow and data loss
-    // due to other higher priority interrupt (WARNING: this does not guarantee it will work,
-    // but it is better than having TX higher priority than RX)
-    #define ISR_PRIORITY_ACCELEROMETER_RX 6 // Accelerometer DMA RX has to be able to preempt the TX
-    #define ISR_PRIORITY_ACCELEROMETER_TX 7 // Accelerometer DMA TX has to be able to preempt the move timer
+    // OneDrop3D (29/12): same priority, 7 for TX at Prusa. The RX interrupt starts the next transfer: when it preempted the TX one inside
+    // HAL_DMA_IRQHandler(), between the read and the write of the stream's CR, that write switched the new transfer off and sampling
+    // stopped for good, without any error. Both pending: RX still goes first, its IRQ number is lower
+    #define ISR_PRIORITY_ACCELEROMETER_RX 6
+    #define ISR_PRIORITY_ACCELEROMETER_TX ISR_PRIORITY_ACCELEROMETER_RX // Accelerometer DMA TX has to be able to preempt the move timer
     #define ISR_PRIORITY_MOVE_TIMER       8
     #define ISR_PRIORITY_DEFAULT          9 // default ISR priority, used by ISRs that don't need specific ISR priority
     #define ISR_PRIORITY_PENDSV           15

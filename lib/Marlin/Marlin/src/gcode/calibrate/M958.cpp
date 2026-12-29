@@ -729,7 +729,7 @@ Result<ResponseSample> measure_repeat(const MeasureParams &args, float frequency
     }
 
     SERIAL_ERROR_MSG("measure_repeat: maximum attempts exhausted");
-    od3d::accel::diagnose(); // OneDrop3D: before the message, which says what it found
+    od3d::accel::diagnose("M958"); // OneDrop3D: before the message, which says what it found
     if (!od3d::accel::note_lost()) { // OneDrop3D: a running calibration series stops there and says it itself
         marlin_server::set_warning(WarningType::AccelerometerCommunicationFailed);
     }

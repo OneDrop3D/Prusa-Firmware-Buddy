@@ -224,4 +224,10 @@ inline uint32_t vtable_of(const void *object) {
 /// Marlin (M2010), hors impression : les dessins faits pendant l'écriture ne sont pas gardés.
 bool dump(const char *path);
 
+/// Plus grand bloc que malloc peut donner sans repli : le tas libre peut être morcelé. Lit la liste des blocs libres de
+/// newlib nano (nano-mallocr.c) sous son verrou, sans rien prendre
+uint32_t largest_free_block();
+/// Combien de blocs de size octets (en-tête compris) malloc peut encore donner
+uint32_t free_pieces(uint32_t size);
+
 } // namespace od3d::perf

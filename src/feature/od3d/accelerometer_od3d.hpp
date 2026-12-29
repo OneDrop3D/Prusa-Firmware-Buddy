@@ -61,6 +61,33 @@ constexpr bool loss_tolerated(uint32_t lost, bool link_error) {
     return !link_error && lost <= 40;
 }
 
+inline constexpr float sample_us = 1e6f / 1344.f; ///< un échantillon de la puce
+/// Échantillons qui manquent entre deux lectures distantes de gap_us ; overrun : la puce dit en avoir écrasé au moins un
+constexpr uint32_t missing_samples(uint32_t gap_us, bool overrun) {
+    const uint32_t periods = uint32_t(float(gap_us) / sample_us + 0.5f);
+    return periods > 1 ? periods - 1 : uint32_t(overrun);
+}
+/// Remplacés par le précédent pour garder le rythme : 3 de suite au plus, 2 % des échantillons depuis clear() (2 au début) ; au-delà,
+/// la mesure échoue. Jamais pour une erreur de liaison (hw_good)
+constexpr bool fill_allowed(uint32_t missing, uint32_t filled, uint32_t samples) {
+    const uint32_t budget = samples / 50 > 2 ? samples / 50 : 2;
+    return missing <= 3 && filled + missing <= budget;
+}
+
+/// Ce que les mesures ont vu depuis le dernier échec : LIS2DH12Poller le remplit, diagnose() l'écrit sur la clé et le remet à zéro
+struct Stats {
+    uint32_t samples = 0;
+    uint32_t overruns = 0; ///< la puce a écrasé un échantillon : sondage en retard
+    uint32_t queue_full = 0; ///< file pleine : Marlin ne lisait plus
+    uint32_t restarts = 0; ///< transfert resté sans fin, relancé
+    uint32_t filled = 0; ///< échantillons remplacés par le précédent
+    uint32_t spi_errors = 0; ///< transfert refusé ou en erreur : la mesure échoue
+    uint32_t timeouts = 0; ///< la puce n'a pas répondu en 5 ms au début ou à la fin d'une mesure
+    uint32_t poll_gap_us = 0; ///< plus long écart entre deux sondages (330 normalement)
+    uint32_t poll_gap_pc = 0; ///< où en était la tâche interrompue à la fin de cet écart : la fin d'une section critique trop longue
+    uint32_t read_gap_us = 0; ///< plus long écart entre deux lectures de la file par Marlin
+};
+
 /// Pourquoi une mesure a échoué. « Pas de réponse » et « un échantillon perdu » se ressemblent : un fil en l'air lit 0xFF, comme un
 /// échantillon écrasé. L'identité de la puce, relue link_reads fois, les départage
 enum class Link : uint8_t {
@@ -75,8 +102,9 @@ constexpr Link link(uint16_t answers) {
 }
 
 /// Fil de Marlin, aucune mesure en cours : relit l'identité de la puce, 100 fois à la suite (quelques ms) puis 100 fois en 0,3 s.
+/// Puis une ligne dans /usb/OD3D_ACCEL.TXT (Stats). from : le G-code qui a échoué
 /// INDX : rien, l'accéléromètre de la tête est lu par MODBUS
-void diagnose();
+void diagnose(const char *from);
 inline std::atomic<uint16_t> answers = 0; ///< bonnes réponses au dernier diagnose(), sur link_reads
 
 /// Trois mesures de suite ont échoué (measure_repeat, M958) : il a cessé de répondre en route (câble, pose). Vrai : la série de

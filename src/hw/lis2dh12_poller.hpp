@@ -1,7 +1,9 @@
 #pragma once
 
+#include <algorithm>
 #include <optional>
 #include <atomic>
+#include <utility>
 #include <device/hal.h>
 #include <device/board.h>
 #include <device/peripherals.hpp>
@@ -12,6 +14,7 @@
 #include <bsod.h>
 #include <lis2dh12_reg.h>
 #include <accelerometer/common_structs.hpp>
+#include <feature/od3d/accelerometer_od3d.hpp> // OneDrop3D: Stats, missing_samples()
 
 #include <option/rtt_metrics_enabled.h>
 #if RTT_METRICS_ENABLED()
@@ -46,12 +49,75 @@ class LIS2DH12Poller {
 
     uint32_t start_time = 0;
     std::atomic<bool> hw_good_flag = false;
-    std::atomic<uint32_t> lost_samples = 0; ///< OneDrop3D: counted, a flag at Prusa; one per overwritten sample seen, the chip does not say how many
+    std::atomic<uint32_t> lost_samples = 0; ///< OneDrop3D: counted, a flag at Prusa; only those not replaced (store_sample())
     std::atomic<uint32_t> total_sample_count = 0;
     std::atomic<uint32_t> spi_error_count = 0;
 
-    /// OneDrop3D: 190 ms at 1344 Hz; Prusa's 32 (24 ms) overflowed during one long idle()
-    AtomicCircularQueue<accelerometer::RawAcceleration, unsigned, 256> sample_queue;
+    // OneDrop3D: polling ISR and SPI ISR (same priority), except stats.timeouts, stats.read_gap_us and last_read_us (measuring task)
+    od3d::accel::Stats stats;
+    std::atomic<bool> measuring = false; ///< a session is running: only then is stats written
+    std::atomic<uint32_t> session_samples = 0; ///< since clear()
+    std::atomic<uint32_t> filled_samples = 0; ///< since clear()
+    std::atomic<uint32_t> last_sample_us = 0;
+    uint32_t last_poll_us = 0;
+    uint32_t last_read_us = 0;
+    accelerometer::RawAcceleration previous_sample = {};
+    uint8_t stuck_polls = 0;
+    uint8_t restarts_in_row = 0;
+    bool overrun = false;
+    bool restarted = false;
+
+    /// OneDrop3D: 95 ms at 1344 Hz, 32 (24 ms) at Prusa
+    AtomicCircularQueue<accelerometer::RawAcceleration, unsigned, 128> sample_queue;
+
+    void put_sample(const accelerometer::RawAcceleration &sample) {
+        if (!sample_queue.enqueue(sample)) {
+            ++lost_samples;
+            stats.queue_full += measuring;
+        }
+        ++total_sample_count;
+        ++session_samples;
+        stats.samples += measuring;
+    }
+
+    /// OneDrop3D: the samples missing before this one are replaced by the previous one, so that the rhythm and the sampling rate stay
+    /// right; too many of them (od3d::accel::fill_allowed()) are lost and the measurement fails
+    void store_sample(const accelerometer::RawAcceleration &sample) {
+        const uint32_t now = ticks_us();
+        if (overrun || restarted) {
+            const uint32_t missing = od3d::accel::missing_samples(now - last_sample_us, overrun);
+            if (od3d::accel::fill_allowed(missing, filled_samples, session_samples)) {
+                for (uint32_t i = 0; i < missing; ++i) {
+                    put_sample(previous_sample);
+                }
+                filled_samples += missing;
+                if (measuring) {
+                    stats.filled += missing;
+                }
+            } else {
+                lost_samples += missing;
+            }
+            overrun = restarted = false;
+        }
+        restarts_in_row = 0;
+        last_sample_us = now;
+        previous_sample = sample;
+        put_sample(sample);
+    }
+
+    /// OneDrop3D: a session could not talk to the chip in time
+    void timed_out_session() {
+        hw_good_flag = false;
+        ++stats.timeouts;
+    }
+
+    void note_read() {
+        const uint32_t now = ticks_us();
+        if (measuring) {
+            stats.read_gap_us = std::max(stats.read_gap_us, now - last_read_us);
+        }
+        last_read_us = now;
+    }
 
     static int32_t write_reg(void *handle, uint8_t reg, const uint8_t *bufp, uint16_t len) {
         auto poller = static_cast<LIS2DH12Poller *>(handle);
@@ -81,6 +147,8 @@ class LIS2DH12Poller {
         if (HAL_SPI_TransmitReceive_DMA(spi, dma_buffer, dma_buffer, len + 1) != HAL_OK) {
             chip_select.write(buddy::hw::Pin::State::high);
             hw_good_flag = false;
+            ++spi_error_count; // OneDrop3D
+            stats.spi_errors += measuring;
             return false;
         }
         return true;
@@ -224,7 +292,7 @@ public:
         PollingSuspendGuard suspend { *this };
         while (pending_request != Request::none) {
             if (timed_out()) {
-                hw_good_flag = false;
+                timed_out_session();
                 return;
             }
         }
@@ -239,7 +307,7 @@ public:
                 start_time = ticks_us();
                 lis2dh12_status_get(&stlib_context, &status);
                 if (timed_out()) {
-                    hw_good_flag = false;
+                    timed_out_session();
                     return;
                 }
             } while (!status.zyxda);
@@ -249,6 +317,18 @@ public:
         }
 
         clear();
+        last_sample_us = ticks_us();
+        measuring = true;
+    }
+
+    /// OneDrop3D: what happens between two measurements is not theirs
+    void end_session() {
+        measuring = false;
+    }
+
+    /// OneDrop3D: what the sessions saw since the last call; no session may be running
+    od3d::accel::Stats take_stats() {
+        return std::exchange(stats, {});
     }
 
     void stop() {
@@ -265,6 +345,7 @@ public:
     }
 
     std::optional<accelerometer::RawAcceleration> get_sample() {
+        note_read();
         if (sample_queue.isEmpty()) {
             return std::nullopt;
         }
@@ -280,7 +361,7 @@ public:
         auto handle_timeout = [&]() {
             static constexpr int32_t TIMEOUT_US = 5000;
             if (ticks_diff(ticks_us(), timeout_base) > TIMEOUT_US) {
-                hw_good_flag = false;
+                timed_out_session();
                 return false;
             }
             return true;
@@ -311,10 +392,7 @@ public:
 
             int16_t buf[3];
             lis2dh12_acceleration_raw_get(&stlib_context, buf);
-            total_sample_count++;
-            if (!sample_queue.enqueue({ buf[0], buf[1], buf[2] })) {
-                ++lost_samples;
-            }
+            store_sample({ buf[0], buf[1], buf[2] }); // OneDrop3D: polling is suspended, the ISR is not in there
         }
 
         return total_sample_count / ((end_time - start_time) / 1'000'000.0f);
@@ -353,12 +431,36 @@ public:
 
     // Typically called at the start of a measurement to ensure fresh samples.
     void clear() {
+        note_read();
         sample_queue.clear();
         clear_overflow();
+        session_samples = 0;
+        filled_samples = 0;
     }
 
     // This routine should be called periodically from the polling timer ISR
     void polling_routine() {
+        const uint32_t now = ticks_us();
+        if (measuring && now - last_poll_us > stats.poll_gap_us) {
+            stats.poll_gap_us = now - last_poll_us;
+            stats.poll_gap_pc = reinterpret_cast<const uint32_t *>(__get_PSP())[6]; // PC stacked by the interrupted task
+        }
+        last_poll_us = now;
+
+        if (pending_request == Request::none) {
+            stuck_polls = 0;
+        } else if (hw_good_flag && ++stuck_polls >= 2) {
+            // OneDrop3D: a transfer lasts 14 us and its interrupt is served before this one: 330 us later, it will never end. Sampling
+            // used to stop here for good, without any error
+            stuck_polls = 0;
+            reset_bus();
+            finalize_async_request_chain();
+            restarted = true;
+            stats.restarts += measuring;
+            if (++restarts_in_row > 8) { // the bus itself is dead
+                hw_good_flag = false;
+            }
+        }
         if (hw_good_flag && pending_request == Request::none && is_running) {
             request_status_async();
         }
@@ -379,6 +481,7 @@ public:
         finalize_async_request_chain();
         hw_good_flag = false;
         ++spi_error_count;
+        stats.spi_errors += measuring;
     }
 
     // Number of SPI errors observed since boot. Sampling is silently lossy
@@ -429,7 +532,8 @@ public:
             }
 
             if (status.zyxor) {
-                ++lost_samples;
+                overrun = true; // OneDrop3D: counted by store_sample()
+                stats.overruns += measuring;
             }
 
             return;
@@ -442,10 +546,7 @@ public:
 #if RTT_METRICS_ENABLED()
             rtt_metrics::sample_accelerometer({ x, y, z });
 #endif
-            if (!sample_queue.enqueue({ x, y, z })) {
-                ++lost_samples;
-            }
-            total_sample_count++;
+            store_sample({ x, y, z });
             finalize_async_request_chain();
             return;
         }

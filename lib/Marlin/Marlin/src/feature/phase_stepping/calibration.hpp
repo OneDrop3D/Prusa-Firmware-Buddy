@@ -123,6 +123,8 @@ enum class CalibrateAxisError : uint8_t {
     no_peaks_found,
     cannot_find_peaks_in_phase_sweep,
     magnitude_out_of_bounds,
+    accelerometer_failed, ///< OneDrop3D: no answer or lost samples
+    not_enough_memory, ///< OneDrop3D
 };
 
 const char *to_string(CalibrateAxisError);

@@ -16,6 +16,7 @@
 #include <option/has_manual_belt_tuning.h>
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 
 namespace od3d::calib_assistant {
@@ -105,6 +106,9 @@ bool mmu_in_use();
 
 /// La dernière série s'est arrêtée parce que l'accéléromètre ne répondait plus : les tests à refaire une fois rebranché (0 : non)
 uint32_t lost_tests();
+
+/// Pourquoi le dernier M1977 a échoué (msgid) ; nullptr : pas échoué, ou arrêté
+inline std::atomic<const char *> phase_stepping_reason = nullptr;
 
 /// « Annuler » (interface) : l'étape en cours est arrêtée, les suivantes ne sont pas lancées
 void request_cancel();

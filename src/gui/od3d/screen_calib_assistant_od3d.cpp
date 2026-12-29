@@ -798,6 +798,9 @@ namespace {
     bool accel_refusal(Test test, Writer &w) {
         const char *text = nullptr;
         switch (test) {
+        case Test::phase_stepping:
+            text = assistant::phase_stepping_reason;
+            break;
         case Test::damping:
             text = accel_refusal_text(damping::status());
             break;
@@ -1354,7 +1357,7 @@ namespace {
             }
         }
         // CAL-2 : amortissement, vitesses critiques, accélération max : la raison de leur écran, au lieu d'un « en échec » sans ligne ;
-        // les deux assistants de Prusa n'en gardent pas, ils sont au moins nommés (audit du 22/12, n° 100)
+        // l'input shaper de Prusa n'en garde pas, il est au moins nommé (audit du 22/12, n° 100)
         for (const Test t : { Test::phase_stepping, Test::input_shaper, Test::damping, Test::speed_map, Test::accel_limit }) {
             if ((flow.started & test_bit(t)) && assistant::result(t) == Result::failed) {
                 w.add("\n");

@@ -12,6 +12,7 @@
 #include <mapi/motion.hpp>
 #include <sfl/segmented_vector.hpp>
 #include <gcode/gcode.h>
+#include <gui/od3d/perf_od3d.hpp> // OneDrop3D: free_pieces()
 
 #include <algorithm>
 #include <vector>
@@ -33,7 +34,7 @@ LOG_COMPONENT_REF(PhaseStepping);
         return std::unexpected(CalibrateAxisError::aborted);
 
 static constexpr std::size_t RETRY_COUNT = 2;
-static constexpr float MAX_ACC_SAMPLING_RATE = 1600;
+static constexpr float MAX_ACC_SAMPLING_RATE = HAS_LOCAL_ACCELEROMETER() ? 1344 : 1600; // OneDrop3D: the real rate of the LIS2DH12, a faster one only takes one more segment
 static constexpr float SAMPLE_BUFFER_MARGIN = 1.05f;
 static constexpr float VIBRATION_SETTLE_TIME = 0.2f;
 
@@ -1299,6 +1300,60 @@ static void debug_dump_param_search(int harmonic, const SweepParams &params, int
 #endif
 }
 
+// OneDrop3D: the memory of a measurement. std::vector and sfl::segmented_vector take it with new, whose failure is a blue screen: it is
+// checked first, in the blocks they will ask for, and a calibration without enough of it fails before any move.
+template <typename Container>
+static constexpr size_t segments(size_t elements) {
+    return (elements + Container::segment_capacity - 1) / Container::segment_capacity;
+}
+
+static size_t samples_segments(float duration) {
+    return segments<SignalContainer>(static_cast<size_t>(MAX_ACC_SAMPLING_RATE * SAMPLE_BUFFER_MARGIN * duration));
+}
+
+// Reserves the samples of one movement. peak_segments: the most 1 KB blocks held at once from now on, what is kept of these samples
+// included; contiguous: the largest block taken later, in bytes
+static bool reserve_samples(SignalContainer &samples, float duration, size_t peak_segments, size_t contiguous) {
+    constexpr size_t block = 1024 + 8; // a segment and the header of malloc
+    constexpr size_t others = 4; // left to the other tasks
+    const size_t wanted = std::max(samples_segments(duration), peak_segments) + others;
+    if (od3d::perf::free_pieces(block) >= wanted) {
+        samples.reserve(static_cast<size_t>(MAX_ACC_SAMPLING_RATE * SAMPLE_BUFFER_MARGIN * duration));
+        if (od3d::perf::largest_free_block() >= contiguous + 8) {
+            return true;
+        }
+    }
+    log_error(PhaseStepping, "Not enough memory: %u blocks wanted, %u free, largest %u", static_cast<unsigned>(wanted),
+        static_cast<unsigned>(od3d::perf::free_pieces(block)), static_cast<unsigned>(od3d::perf::largest_free_block()));
+    return false;
+}
+
+// The same for a parameter sweep of swept_duration: its analysis and the smoothed one or two responses, and the DFT window
+static bool reserve_param_samples(SignalContainer &samples, float duration, float swept_duration, const AxisCalibrationConfig &calib_config, AxisEnum axis, float speed) {
+    const float motor_periods = speed * get_motor_steps(axis) / 4; // per second
+    const size_t points = std::min<size_t>(swept_duration * motor_periods, 2 * calib_config.param_sweep_bins) + 2;
+    const size_t window_bytes = (calib_config.analysis_window_periods / motor_periods * MAX_ACC_SAMPLING_RATE * SAMPLE_BUFFER_MARGIN + 2) * sizeof(std::tuple<float, float>);
+    const size_t peak = samples_segments(duration) + 2 * segments<MagnitudeContainer>(points) + (2 * points * sizeof(float) + window_bytes) / 1024 + 2;
+    return reserve_samples(samples, duration, peak, std::max(points * sizeof(float), window_bytes));
+}
+
+// Gives back the samples the analysis will not read: it reads the signal and margin samples on each side
+static SignalView keep_signal(SignalContainer &samples, const SignalView &signal, int margin) {
+    const auto [start, end] = signal.bounds();
+    const int size = samples.size();
+    const int first = std::clamp(start - margin, 0, size);
+    const int last = std::clamp(end + margin, first, size);
+    samples.erase(samples.begin() + last, samples.end());
+    samples.erase(samples.begin(), samples.begin() + first);
+    samples.shrink_to_fit();
+    return SignalView(samples, start - first, end - first);
+}
+
+// OneDrop3D: the accelerometer is not the movement
+static CalibrateAxisError capture_error(const SamplesAnnotation &annotation, CalibrateAxisError movement_error) {
+    return annotation.accel_error != accelerometer::Error::none ? CalibrateAxisError::accelerometer_failed : movement_error;
+}
+
 // Analyze the motor and measure the best calibration speeds for each harmonic
 // Returns a vector of harmonic frequencies and their corresponding speeds or an
 // error message if the calibration failed.
@@ -1318,11 +1373,18 @@ measure_calibration_speeds(AxisEnum axis, const AxisCalibrationConfig &calibrati
     auto move_characteristics = characterize_speed_sweep(calibration_config);
     auto [start_speed, end_speed] = calibration_config.speed_range;
 
-    move_to_measurement_start(axis, move_characteristics);
+    // OneDrop3D: the most memory is needed by the analysis: what is kept of both movements, then the sweeps (up, down, their sum and the
+    // one of the previous harmonic) and the DFT window with its Hann weights
+    const size_t window_bytes = (calibration_config.analysis_window_size_seconds * MAX_ACC_SAMPLING_RATE * SAMPLE_BUFFER_MARGIN + 2) * sizeof(std::tuple<float, float>);
+    const size_t kept_segments = samples_segments(move_characteristics.duration - 6 * VIBRATION_SETTLE_TIME + calibration_config.analysis_window_size_seconds);
+    const size_t analysis_segments = 4 * segments<MagnitudeContainer>(calibration_config.speed_sweep_bins + 8) + 2;
 
     // First, capture the speed sweep there and back
     SignalContainer forward_samples;
-    forward_samples.reserve(static_cast<size_t>(MAX_ACC_SAMPLING_RATE * SAMPLE_BUFFER_MARGIN * move_characteristics.duration));
+    if (!reserve_samples(forward_samples, move_characteristics.duration, 2 * kept_segments + analysis_segments, window_bytes)) {
+        return std::unexpected(CalibrateAxisError::not_enough_memory);
+    }
+    move_to_measurement_start(axis, move_characteristics); // OneDrop3D: once the memory is there
     auto forward_annotation = capture_speed_sweep_samples(axis,
         start_speed, end_speed, calibration_config.max_movement_revs,
         [&](const auto &sample) {
@@ -1332,16 +1394,19 @@ measure_calibration_speeds(AxisEnum axis, const AxisCalibrationConfig &calibrati
     if (!forward_annotation.movement_ok || forward_annotation.accel_error != accelerometer::Error::none) {
         log_error(PhaseStepping, "Speed sweep movement failed: acc_error %u, movement_ok %d",
             static_cast<unsigned>(forward_annotation.accel_error), forward_annotation.movement_ok);
-        return std::unexpected(CalibrateAxisError::speed_sweep_movement_failed);
+        return std::unexpected(capture_error(forward_annotation, CalibrateAxisError::speed_sweep_movement_failed));
     }
     ABORT_CHECK();
-    auto forward_signal = locate_signal(forward_annotation, forward_samples);
+    auto forward_signal = keep_signal(forward_samples, locate_signal(forward_annotation, forward_samples), // OneDrop3D: gives the rest back
+        static_cast<int>(calibration_config.analysis_window_size_seconds * forward_annotation.sampling_freq / 2) + 2);
     debug_dump_raw_measurement("forward", forward_samples, forward_annotation, forward_signal);
     debug_assert(forward_signal.size() != 0);
     ABORT_CHECK();
 
     SignalContainer backward_samples;
-    backward_samples.reserve(static_cast<size_t>(MAX_ACC_SAMPLING_RATE * SAMPLE_BUFFER_MARGIN * move_characteristics.duration));
+    if (!reserve_samples(backward_samples, move_characteristics.duration, kept_segments + analysis_segments, window_bytes)) {
+        return std::unexpected(CalibrateAxisError::not_enough_memory);
+    }
     auto backward_annotation = capture_speed_sweep_samples(axis,
         start_speed, end_speed, -calibration_config.max_movement_revs,
         [&](const auto &sample) {
@@ -1351,10 +1416,11 @@ measure_calibration_speeds(AxisEnum axis, const AxisCalibrationConfig &calibrati
     if (!backward_annotation.movement_ok || backward_annotation.accel_error != accelerometer::Error::none) {
         log_error(PhaseStepping, "Speed sweep movement failed: acc_error %u, movement_ok %d",
             static_cast<unsigned>(backward_annotation.accel_error), backward_annotation.movement_ok);
-        return std::unexpected(CalibrateAxisError::speed_sweep_movement_failed);
+        return std::unexpected(capture_error(backward_annotation, CalibrateAxisError::speed_sweep_movement_failed));
     }
     ABORT_CHECK();
-    auto backward_signal = locate_signal(backward_annotation, backward_samples);
+    auto backward_signal = keep_signal(backward_samples, locate_signal(backward_annotation, backward_samples), // OneDrop3D: gives the rest back
+        static_cast<int>(calibration_config.analysis_window_size_seconds * backward_annotation.sampling_freq / 2) + 2);
     debug_dump_raw_measurement("backward", backward_samples, backward_annotation, backward_signal);
     debug_assert(backward_signal.size() != 0);
     ABORT_CHECK();
@@ -1436,8 +1502,6 @@ static std::expected<float, CalibrateAxisError> find_approx_mag(AxisEnum axis,
 
     MotionCharacteristics move_characteristics = characterize_param_sweep(speed, duration);
 
-    move_to_measurement_start(axis, move_characteristics);
-
     static const float PHA_START = -1.f;
     static const float PHA_END = 4 * std::numbers::pi_v<float> + 1.f;
 
@@ -1448,7 +1512,11 @@ static std::expected<float, CalibrateAxisError> find_approx_mag(AxisEnum axis,
     int dir = 1;
 
     SignalContainer samples;
-    samples.reserve(static_cast<size_t>(MAX_ACC_SAMPLING_RATE * SAMPLE_BUFFER_MARGIN * move_characteristics.duration));
+    if (!reserve_param_samples(samples, move_characteristics.duration, duration, calib_config, axis, speed)) {
+        return std::unexpected(CalibrateAxisError::not_enough_memory);
+    }
+
+    move_to_measurement_start(axis, move_characteristics);
 
     while (magnitude < calib_config.max_magnitude) {
         ABORT_CHECK();
@@ -1474,7 +1542,7 @@ static std::expected<float, CalibrateAxisError> find_approx_mag(AxisEnum axis,
         if (!annotation.movement_ok || annotation.accel_error != accelerometer::Error::none) {
             log_error(PhaseStepping, "Param sweep movement failed: acc_error %u, movement_ok %d",
                 static_cast<unsigned>(annotation.accel_error), annotation.movement_ok);
-            return std::unexpected(CalibrateAxisError::param_sweep_movement_failed);
+            return std::unexpected(capture_error(annotation, CalibrateAxisError::param_sweep_movement_failed));
         }
         ABORT_CHECK();
 
@@ -1524,12 +1592,14 @@ collect_param_sweep_response(AxisEnum axis, const AxisCalibrationConfig &calib_c
     int harmonic, float speed, SweepParams f_params, SweepParams b_params,
     AbortFun should_abort) {
     MotionCharacteristics move_characteristics = characterize_param_sweep(speed, calib_config.fine_movement_duration);
-    move_to_measurement_start(axis, move_characteristics);
-
     std::array<std::vector<float>, 2> responses;
 
     SignalContainer samples;
-    samples.reserve(static_cast<size_t>(MAX_ACC_SAMPLING_RATE * SAMPLE_BUFFER_MARGIN * move_characteristics.duration));
+    if (!reserve_param_samples(samples, move_characteristics.duration, calib_config.fine_movement_duration, calib_config, axis, speed)) {
+        return std::unexpected(CalibrateAxisError::not_enough_memory);
+    }
+
+    move_to_measurement_start(axis, move_characteristics);
 
     const float revs = calib_config.fine_movement_duration * speed;
     for (SweepDirection sweep_dir : { SweepDirection::Up, SweepDirection::Down }) {
@@ -1550,7 +1620,7 @@ collect_param_sweep_response(AxisEnum axis, const AxisCalibrationConfig &calib_c
             if (!annotation.movement_ok || annotation.accel_error != accelerometer::Error::none) {
                 log_error(PhaseStepping, "Param sweep movement failed: acc_error %u, movement_ok %d",
                     static_cast<unsigned>(annotation.accel_error), annotation.movement_ok);
-                return std::unexpected(CalibrateAxisError::param_sweep_movement_failed);
+                return std::unexpected(capture_error(annotation, CalibrateAxisError::param_sweep_movement_failed));
             }
 
             ABORT_CHECK();
@@ -1820,6 +1890,10 @@ const char *phase_stepping::to_string(CalibrateAxisError err) {
         return od3d::texts::InFlash(N_("Cannot find peaks in phase sweep."));
     case CalibrateAxisError::magnitude_out_of_bounds:
         return od3d::texts::InFlash(N_("Magnitude out of bounds."));
+    case CalibrateAxisError::accelerometer_failed: // OneDrop3D: the screens say more (od3d::accelerometer_fault())
+        return od3d::texts::InFlash(N_("Measurement failed."));
+    case CalibrateAxisError::not_enough_memory: // OneDrop3D
+        return od3d::texts::InFlash(N_("Not enough memory, try again later."));
     }
     bsod_unreachable();
 }

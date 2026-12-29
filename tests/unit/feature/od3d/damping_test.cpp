@@ -189,3 +189,17 @@ TEST_CASE("accéléromètre : échantillons perdus, tête immobile") {
     CHECK_FALSE(loss_tolerated(41, false));
     CHECK_FALSE(loss_tolerated(0, true)); // la liaison a lâché : jamais
 }
+
+TEST_CASE("accéléromètre : échantillons remplacés par le précédent, bornés") {
+    using namespace od3d::accel;
+    CHECK(missing_samples(744, false) == 0); // rien ne manque
+    CHECK(missing_samples(1070, false) == 0); // lu un sondage plus tard
+    CHECK(missing_samples(900, true) == 1); // la puce dit en avoir écrasé un : au moins un
+    CHECK(missing_samples(1488, true) == 1);
+    CHECK(missing_samples(2232, true) == 2);
+    CHECK(fill_allowed(2, 0, 0));
+    CHECK_FALSE(fill_allowed(1, 2, 149)); // 2 sur moins de 150
+    CHECK(fill_allowed(1, 2, 150)); // 2 %
+    CHECK_FALSE(fill_allowed(1, 90, 4500));
+    CHECK_FALSE(fill_allowed(4, 0, 20'000)); // jamais une longue suite
+}

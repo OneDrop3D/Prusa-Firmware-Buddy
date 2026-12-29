@@ -71,19 +71,27 @@ namespace {
         return uint16_t(std::min<uint32_t>(v, UINT16_MAX));
     }
 
-    /// Plus grand bloc que malloc peut donner sans repli : le tas libre peut être morcelé. Lit la liste des blocs libres de
-    /// newlib nano (nano-mallocr.c) sous son verrou, sans rien prendre
-    uint32_t largest_free_block() {
-        uint32_t largest = heap_bytes_remaining();
-        __malloc_lock(_REENT);
-        for (const FreeChunk *c = __malloc_free_list; c; c = c->next) {
-            largest = std::max<uint32_t>(largest, c->size);
-        }
-        __malloc_unlock(_REENT);
-        return largest;
-    }
-
 } // namespace
+
+uint32_t largest_free_block() {
+    uint32_t largest = heap_bytes_remaining();
+    __malloc_lock(_REENT);
+    for (const FreeChunk *c = __malloc_free_list; c; c = c->next) {
+        largest = std::max<uint32_t>(largest, c->size);
+    }
+    __malloc_unlock(_REENT);
+    return largest;
+}
+
+uint32_t free_pieces(uint32_t size) {
+    uint32_t pieces = heap_bytes_remaining() / size;
+    __malloc_lock(_REENT);
+    for (const FreeChunk *c = __malloc_free_list; c; c = c->next) {
+        pieces += c->size / size;
+    }
+    __malloc_unlock(_REENT);
+    return pieces;
+}
 
 uint32_t cycles_to_us(uint32_t c) {
     return c / (SystemCoreClock / 1000000);

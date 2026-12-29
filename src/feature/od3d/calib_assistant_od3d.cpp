@@ -932,7 +932,7 @@ void check() {
     } else if (!cold()) {
         c = Check::hot;
     } else if (!accel::ready()) {
-        accel::diagnose();
+        accel::diagnose("M1989 V");
         c = Check::no_accelerometer;
     }
     last_check = c;
@@ -1026,7 +1026,9 @@ void step_end(uint8_t index) {
     const bool lost = r == Result::failed && (entry(s.test).needs & calib_registry::accelerometer) && (accel_lost || !accel::ready());
     if (lost) {
         if (!accel_lost) { // sinon measure_repeat vient de le faire
-            accel::diagnose();
+            char gcode[24] = "";
+            (void)step_gcode(s, gcode);
+            accel::diagnose(gcode);
         }
         uint32_t mask = 0;
         for (uint8_t i = index; i < step_count; ++i) {

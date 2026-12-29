@@ -19,6 +19,7 @@ static_assert(HAS_LOCAL_ACCELEROMETER() || HAS_REMOTE_ACCELEROMETER());
 
 #if HAS_LOCAL_ACCELEROMETER()
     #include <hwio_pindef.h>
+    #include <feature/od3d/accelerometer_od3d.hpp> // OneDrop3D: Stats
 #elif HAS_REMOTE_ACCELEROMETER()
     #include <freertos/mutex.hpp>
     #include <common/circular_buffer.hpp>
@@ -51,6 +52,9 @@ public:
 
     /// OneDrop3D: how many of \p reads get the right answer from the chip. Ends the session: no more samples after it
     uint32_t count_answers(uint32_t reads);
+
+    /// OneDrop3D: what the measurements saw since the last call; no instance may exist
+    static od3d::accel::Stats take_stats();
 #endif
 
     enum class GetSampleResult {

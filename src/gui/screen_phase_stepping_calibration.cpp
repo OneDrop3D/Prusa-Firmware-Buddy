@@ -13,6 +13,8 @@
 #include <common/utils/string_builder.hpp>
 #include <Marlin/src/feature/phase_stepping/calibration.hpp>
 #include <bsod/bsod.h>
+#include <gui/od3d/accelerometer_guide_od3d.hpp> // OneDrop3D
+#include <option/has_local_accelerometer.h>
 
 namespace {
 
@@ -229,6 +231,7 @@ namespace frame {
     private:
         window_text_t text;
         window_text_t detail;
+        StringViewUtf8Parameters<8> detail_params; // OneDrop3D
 
         static constexpr uint16_t padding = 20;
 
@@ -243,7 +246,7 @@ namespace frame {
             text_rect.Left(),
             text_rect.Bottom() + padding,
             text_rect.Width(),
-            2 * height(GuiDefaults::DefaultFont),
+            6 * height(GuiDefaults::DefaultFont), // OneDrop3D: 2 at Prusa, accelerometer_fault() is longer
         };
 
     public:
@@ -265,7 +268,9 @@ namespace frame {
 
         void update(const fsm::PhaseData &data) {
             const auto error = static_cast<phase_stepping::CalibrateAxisError>(data[0]);
-            detail.SetText(_(to_string(error)));
+            // OneDrop3D: the same reason as the calibration assistant
+            const bool accelerometer = HAS_LOCAL_ACCELEROMETER() && error == phase_stepping::CalibrateAxisError::accelerometer_failed;
+            detail.SetText(accelerometer ? od3d::accelerometer_fault(detail_params) : _(to_string(error)));
         }
     };
 

@@ -333,9 +333,9 @@ namespace state {
         if (context.od3d_attached) {
             return PhasesPhaseStepping::calib_x;
         }
-#if HAS_ATTACHABLE_ACCELEROMETER()
+    #if HAS_ATTACHABLE_ACCELEROMETER()
         od3d::accel::mounted = od3d::accel::Mounted::asked; // OneDrop3D (audit du 22/12, n° 3) : comme M1959
-#endif
+    #endif
         marlin_server::fsm_change(PhasesPhaseStepping::attach_to_extruder);
         switch (marlin_server::wait_for_response(PhasesPhaseStepping::attach_to_extruder)) {
         case Response::Abort:

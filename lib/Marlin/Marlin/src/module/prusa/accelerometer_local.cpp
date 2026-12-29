@@ -120,11 +120,11 @@ uint32_t PrusaAccelerometer::take_lost() {
 }
 
 od3d::accel::Stats PrusaAccelerometer::take_stats() {
-    #if PRINTER_IS_PRUSA_MK3_5()
+#if PRINTER_IS_PRUSA_MK3_5()
     return {}; // the poller only lives during a measurement
-    #else
+#else
     return poller().take_stats();
-    #endif
+#endif
 }
 
 uint32_t PrusaAccelerometer::count_answers(uint32_t reads) {

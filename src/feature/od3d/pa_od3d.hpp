@@ -175,18 +175,22 @@ AutoMode auto_mode();
 void set_auto_mode(AutoMode mode);
 
 /// Corps de M1994 A, au départ d'une impression : applique la règle (auto_choice : une seule couleur à calibrer, celle
-/// de la première couche), sinon le dit une fois ; puis la place du bloc, et met en file avant les lignes du fichier le
-/// chargement de Prusa s'il le faut et M1994 P<n> A1 ; jamais bloquant
+/// de la première couche), sinon le dit une fois ; puis choisit la place du bloc. La mesure attend le palpage du fichier
+/// (after_g29()) ; jamais bloquant
 void calibrate_auto();
 
 /// Corps de M1994 P<n> A1 : mesure courte de l'emplacement chargé ; il reste dans la buse pour l'impression. Un échec ou
 /// « Passer » laisse le PA du trancheur, l'impression continue
 void calibrate_auto_step(uint8_t slot);
 
-/// Corps de M1994 A2, avant le chargement de la mesure automatique : palpe la zone du bloc, puis pose la place du
-/// chargement (session::set_load_spot) au départ de sa ligne de purge : le plastique qui sort du chargement tombe sur
-/// le plateau, pas dans le vide
-void calibrate_auto_level();
+/// Après chaque G29 (gcode.cpp) : G29 P1 du fichier, le bloc de la mesure est palpé aussi ; G29 A, le chargement s'il le faut
+/// et la mesure (M1994 P<n> A1) passent avant la ligne suivante du fichier. Un seul palpage du plateau (30/12)
+void after_g29();
+
+/// M2030 : la mesure attend son G29 A ; elle est en file ; ce qui la suivra (la fin de M2030 : sa place est changée)
+bool auto_waiting();
+bool auto_started();
+void set_auto_tail(const char *gcode);
 
 /// M104 S, M109 S/R (fil de Marlin) : consigne à appliquer. Après une mesure automatique, jusqu'à la chauffe
 /// d'impression du G-code de départ, les consignes de palpage et d'attente sont ignorées et le filament recule le temps
@@ -214,8 +218,7 @@ bool auto_active();
 [[gnu::noinline]] void gui_step();
 
 /// Dernière mesure (en mémoire vive seulement), pour l'écran : K de chaque ligne imprimée **dans l'ordre des lignes**
-/// (ligne 1 à l'avant), retard, coût, et forme moyenne d'un créneau au K le plus bas, au meilleur coût et au K le plus
-/// haut. Lire quand is_running() est faux.
+/// (ligne 1 à l'avant), retard, coût, et forme moyenne d'un créneau au meilleur coût. Lire quand is_running() est faux.
 struct LastRun {
     static constexpr size_t max_points = 24;
     uint8_t slot = 0xff; ///< 0xff : pas de mesure depuis le démarrage
@@ -225,8 +228,8 @@ struct LastRun {
     std::array<float, max_points> lag {};
     std::array<float, max_points> cost {};
     Choice choice;
-    Waveform low, best, high;
-    float k_low = 0, k_best = 0, k_high = 0;
+    Waveform best;
+    float k_best = 0;
 };
 const LastRun &last_run();
 

@@ -64,6 +64,10 @@ GcodeSuite gcode;
 #endif
 
 #include <option/has_mmu2.h>
+#include <option/has_loadcell.h>
+#if HAS_LOADCELL() && HAS_MMU2()
+  #include <feature/od3d/pa_od3d.hpp> // OneDrop3D
+#endif
 #include <option/has_i2c_expander.h>
 #include <option/has_local_accelerometer.h>
 #include <option/has_modular_bed.h>
@@ -321,7 +325,11 @@ void GcodeSuite::process_parsed_command_standard() {
       case 28: G28(); break;                                 // G28: Home all axes, one at a time
 
       #if HAS_LEVELING
-        case 29: G29(); break;                                    // G29: Bed leveling calibration
+        case 29: G29();                                           // G29: Bed leveling calibration
+          #if HAS_LOADCELL() && HAS_MMU2()
+            od3d::pa::after_g29(); // OneDrop3D (30/12) : la mesure automatique du PA suit le palpage du fichier
+          #endif
+          break;
       #endif // HAS_LEVELING
 
       #if HAS_BED_PROBE

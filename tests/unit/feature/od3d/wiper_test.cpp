@@ -1,5 +1,6 @@
 // OneDrop3D (T226) : essuyeur de buse : place relevée, droit de nettoyer pendant l'impression, moment du nettoyage
 #include <feature/od3d/wiper_math_od3d.hpp>
+#include <feature/od3d/wiper_presets_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -235,4 +236,43 @@ TEST_CASE("wiper: après une coupure, la pièce déjà là interdit le plateau (
     }
     CHECK(on_brush(t.printed(), 48.f) == Refusal::print_near);
     CHECK(check(Mount::frame, 0, 3, 0, t.printed(), 48.f, 100, false) == Refusal::none); // essuyeur du châssis : le plateau ne remonte pas
+}
+
+TEST_CASE("essuyeur : préréglages de la communauté (30/12)") {
+    using namespace od3d::wiper;
+    const auto check_all = [](std::span<const Preset> presets) {
+        for (const Preset &p : presets) {
+            CAPTURE(p.name);
+            Saved old = with_preset(Saved {}, Kind::brush);
+            old.known = Saved::corner_a | Saved::corner_b | Saved::height;
+            old.z = 300;
+            old.every = 150;
+            old.rows = 2;
+            const Saved s = with_preset(old, p);
+            CHECK(s.every == 150); // le reste des réglages ne bouge pas
+            CHECK(s.rows == 0);
+            CHECK(matches(s, p));
+            CHECK(only_size(s) == !p.known);
+            // Sur le plateau, rien ne part avant que la hauteur soit montrée ; la buse reste dans sa course (Y -19)
+            CHECK(placed(s) == (p.mount == Mount::frame));
+            CHECK(rect(s).y0 >= -19.f);
+            CHECK(rect(s).x1 <= 252.f);
+            const Rect r = rect(s);
+            CHECK(r.x1 - r.x0 >= min_length_mm);
+            CHECK(r.x1 - r.x0 <= max_length_mm);
+        }
+    };
+    check_all(core_one_known);
+    check_all(core_one_more);
+    check_all(core_one_l_known);
+    CHECK_FALSE(matches(Saved {}, core_one_known[1]));
+    // Un tampon montré par un coin : le même nom ensuite
+    Saved s = with_preset(Saved {}, core_one_known[0]);
+    s.ax = to_saved(100.f - a1_length);
+    s.ay = to_saved(-11.f - a1_width);
+    s.bx = to_saved(100.f);
+    s.by = to_saved(-11.f);
+    s.known = 7;
+    CHECK(matches(s, core_one_known[0]));
+    CHECK_FALSE(only_size(s));
 }

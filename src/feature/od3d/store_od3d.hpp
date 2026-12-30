@@ -23,6 +23,7 @@
 #include <option/has_od3d_stylo.h>
 #include <feature/od3d/stylo_math_od3d.hpp>
 #include <feature/od3d/pen_holder_math_od3d.hpp>
+#include <feature/od3d/vents_od3d.hpp>
 #include <feature/od3d/wiper_math_od3d.hpp>
 
 namespace od3d::store {
@@ -118,6 +119,8 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     StoreItem<od3d::wiper::BrushShift, od3d::wiper::BrushShift {}, ItemFlag::features, names::brush_shift> od3d_brush_shift;
     /// OneDrop3D (27/12) : bac de purge devant le plateau : posé, place en X, recul du filament
     StoreItem<od3d::purge_bin::Saved, od3d::purge_bin::Saved {}, ItemFlag::features, names::purge_bin> od3d_purge_bin;
+    /// OneDrop3D (30/12) : levier des aérations ailleurs que celui de Prusa
+    StoreItem<od3d::vents::Place, od3d::vents::Place {}, ItemFlag::hw_config, names::vents> od3d_vents;
     /// OneDrop3D (F30) : reprise sans cicatrice (coupée par défaut) ; petite purge dans le remplissage et rétraction,
     /// en dixièmes de mm (la purge était en mm jusqu'au 25/11 : une ancienne valeur vaut 10 fois moins, toujours sûre)
     StoreItem<bool, false, ItemFlag::features, journal::hash("OD3D Clean Resume Enabled")> od3d_clean_resume;

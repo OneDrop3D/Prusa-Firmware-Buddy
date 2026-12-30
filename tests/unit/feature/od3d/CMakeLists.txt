@@ -42,6 +42,10 @@ add_executable(wiper_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/wiper_test.cpp)
 target_include_directories(wiper_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(wiper_od3d_tests)
 
+add_executable(config_clone_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/config_clone_test.cpp)
+target_include_directories(config_clone_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(config_clone_od3d_tests)
+
 add_executable(purge_bin_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/purge_bin_test.cpp)
 target_include_directories(purge_bin_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_catch_test(purge_bin_od3d_tests)

@@ -79,7 +79,8 @@ private:
     std::array<char, 16> k_text {}; ///< le K, « À mesurer » ou « Non mesuré »
     std::array<char, 24> sub_text {}, spool_text {};
     std::array<char, 32> alert_text {}; ///< TEST-1 : 17 caractères au plus (le panneau), accents compris
-    std::array<std::array<char, 24>, 3> legend_text {};
+    std::array<char, 24> legend_text {};
+    std::array<char, 40> ends_text {}; ///< « Départ 0.041, arrêt 0.047 »
     std::array<char, 144> note_text {};
     bool pending = false; ///< M1994 envoyé, pas encore commencé
     uint16_t runs_at_request = 0;

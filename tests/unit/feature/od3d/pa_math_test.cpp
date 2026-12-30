@@ -690,16 +690,14 @@ TEST_CASE("od3d pa: G-codes du chargement par le MMU, hors de la pile de M1994",
         CHECK(text() == "G28 O I\nG27 W2\nM701 S\"#5\" W2 P3\nM1994 P3 A1");
         REQUIRE(pa::auto_step_sequence(out, 3, nullptr));
         CHECK(text() == "M1994 P3 A1");
-        // Premier chargement : le plateau palpé avant (M1994 A2), le chargement se pose ensuite sur une place palpée
-        REQUIRE(pa::auto_step_sequence(out, 3, "#5", true));
-        CHECK(text() == "M1994 A2\nG28 O I\nG27 W2\nM701 S\"#5\" W2 P3\nM1994 P3 A1");
-        REQUIRE(pa::auto_step_sequence(out, 3, nullptr, true)); // rien à charger : pas de palpage à part
-        CHECK(text() == "M1994 P3 A1");
         // Place du chargement dans le bloc : la buse y va avant M701 (qui ne se gare pas quand rien n'est chargé)
-        REQUIRE(pa::auto_step_sequence(out, 3, "#5", true, pa::LoadPark { 120.f, 30.5f, 5.f }));
-        CHECK(text() == "M1994 A2\nG28 O I\nG27 X120.0 Y30.5 Z5.0 P1\nM701 S\"#5\" W2 P3\nM1994 P3 A1");
+        REQUIRE(pa::auto_step_sequence(out, 3, "#5", pa::LoadPark { 120.f, 30.5f, 5.f }));
+        CHECK(text() == "G28 O I\nG27 X120.0 Y30.5 Z5.0 P1\nM701 S\"#5\" W2 P3\nM1994 P3 A1");
+        // M2030 : sa fin après la mesure
+        REQUIRE(pa::auto_step_sequence(out, 3, nullptr, std::nullopt, "M2030 B60 S230 P170 N1"));
+        CHECK(text() == "M1994 P3 A1\nM2030 B60 S230 P170 N1");
         // Bobine déjà dans la buse : ni chargement ni purge de Prusa, la mesure seule (sa purge posée amorce)
-        REQUIRE(pa::auto_step_sequence(out, 3, nullptr, false, pa::LoadPark { 120.f, 30.5f, 5.f }));
+        REQUIRE(pa::auto_step_sequence(out, 3, nullptr, pa::LoadPark { 120.f, 30.5f, 5.f }));
         CHECK(text() == "M1994 P3 A1");
     }
     SECTION("jamais de M701 avant l'origine et la position de chargement levée") {
@@ -1371,4 +1369,41 @@ TEST_CASE("od3d pa: a failed automatic measurement is remembered (28/12)") {
     r.k_e4 = 400; // mesurée à la main ensuite
     CHECK_FALSE(r.tried());
     CHECK_FALSE(pa::if_key(pa::Record { .confidence = pa::Record::auto_failed, .key = 5 }, 6).tried()); // une autre matière : de nouveau
+}
+
+TEST_CASE("PA : ondulation du plateau sous les lignes, toutes comptent (30/12)") {
+    // « Parfois, ce n'est pas le bon » : une onde de ±6 g sous chaque ligne déplaçait le zéro lu entre deux lignes seulement
+    pa::Request rq;
+    pa::make_compact(rq);
+    const pa::Profile p = pa::profile(rq.params);
+    Nozzle nozzle;
+    nozzle.gain_g = 100.f;
+    nozzle.squish_g = 20.f;
+    nozzle.noise_g = 5.f;
+    double sum2 = 0;
+    int kept = 0;
+    size_t most = 0;
+    for (uint32_t run = 0; run < 40; ++run) {
+        Random random { run * 77 + 5 };
+        std::vector<pa::SweepPoint> done;
+        while (const auto k = pa::next_k(done, pa::Search {})) {
+            auto trace = simulate(rq.params, nozzle, *k, dt, run * 100 + uint32_t(done.size()), done.size() % 2 ? -1.f : 1.f);
+            const float phase = random.uniform() * 6.28f, wave = 15.f + 30.f * random.uniform();
+            for (auto &point : trace) {
+                point = force::make_point(force::force_g(point) + 6.f * std::sin(6.28f * force::x_mm(point) / wave + phase), force::x_mm(point));
+            }
+            done.push_back({ *k, pa::analyse_block(trace, dt, p) });
+        }
+        most = std::max(most, done.size());
+        const pa::Choice c = pa::choose_k(done, 0.f, 0.10f, 0.02f);
+        if (c.fit == pa::Fit::ok && c.confidence >= pa::apply_confidence) {
+            sum2 += double(c.k - nozzle.tau) * double(c.k - nozzle.tau);
+            ++kept;
+            CHECK(std::isfinite(c.k_rise));
+            CHECK(std::isfinite(c.k_fall));
+        }
+    }
+    CHECK(most <= pa::compact_cap);
+    CHECK(kept >= 30);
+    CHECK(std::sqrt(sum2 / kept) < 0.0035); // 0,0045 avec deux lignes
 }

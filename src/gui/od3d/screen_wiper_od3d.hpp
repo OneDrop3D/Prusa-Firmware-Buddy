@@ -30,6 +30,17 @@ protected:
     bool on_item_selected(const OnItemSelectedArgs &args) override;
 };
 
+/// Essuyeurs moins connus, à la place donnée par leur auteur (feature/od3d/wiper_presets_od3d.hpp)
+class MI_WIPER_MORE final : public MenuItemSelectMenu {
+public:
+    MI_WIPER_MORE();
+    int item_count() const override;
+    string_view_utf8 build_item_text(int index, StringViewUtf8ParamBase &params) const override;
+
+protected:
+    bool on_item_selected(const OnItemSelectedArgs &args) override;
+};
+
 /// Couches entre deux nettoyages, 0 : jamais pendant l'impression
 class MI_WIPER_EVERY final : public WiSpin {
 public:
@@ -105,7 +116,7 @@ public:
     void click(IWindowMenu &) override;
 };
 
-class ScreenWiper final : public BasicScreenMenu<MI_WIPER_KIND, MI_WIPER_EVERY, MI_WIPER_TEST, MI_WIPER_VALUE_N<1>,
+class ScreenWiper final : public BasicScreenMenu<MI_WIPER_KIND, MI_WIPER_MORE, MI_WIPER_EVERY, MI_WIPER_TEST, MI_WIPER_VALUE_N<1>,
                               MI_SECTION<N_("Wiper position")>, MI_WIPER_MOUNT, MI_WIPER_GUIDE,
                               MI_SECTION<N_("Wiping")>, MI_WIPER_DEPTH, MI_WIPER_PASSES, MI_WIPER_MOVE, MI_WIPER_VALUE_N<0>, MI_WIPER_ROWS_CLEAR> {
 public:

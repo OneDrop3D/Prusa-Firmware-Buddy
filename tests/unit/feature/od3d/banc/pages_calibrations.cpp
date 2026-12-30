@@ -367,8 +367,8 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, bool su
     p.m.value = { .label = ui::raw("PLA Prusament"), .value = has ? ui::raw(k) : ui::tr(N_("To measure")), .sub = ui::raw(sub), .tone = has ? Tone::neutral : Tone::warning, .big = true };
     p.m.alert = ui::tr(alert);
     p.m.curve = curve;
-    p.m.k = { ui::raw("0.0200"), ui::raw(keep(std::string("K 0.0350 ") + say(N_("best value")))), ui::raw("0.0500") };
-    p.m.waves = 0b111;
+    p.m.k = ui::raw("K = 0.0350");
+    p.m.ends = ui::raw(say(N_("Start %s, stop %s"), "0.034", "0.036"));
     p.m.toggles = { {
         { .label = ui::tr(N_("Printer PA")), .accessory = ui::Accessory::toggle_on },
         { .label = ui::tr(N_("Short test")) },
@@ -378,9 +378,7 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, bool su
     p.m.foot.buttons = { action_button(f.busy, N_("Start"), &img::print_16x16), { .label = ui::tr(N_("Min. temperature")) }, { .label = ui::tr(N_("Forget this PA")), .look = ui::Look::outline } };
     p.m.foot.enabled = has && !f.busy ? 0b111 : 0b011;
     if (curve) {
-        p.curves.push_back({ pa_curve(), &style::curve_blue, 0.3f, 0.1f, 0.5f });
-        p.curves.push_back({ pa_curve(), &style::danger, 0.3f, 0.15f, 0.75f });
-        p.curves.push_back({ pa_curve(), &style::curve_green, 0.3f, 0.12f, 0.6f });
+        p.curves.push_back({ pa_curve(), &style::curve_yellow, 0.3f, 0.12f, 0.6f });
     }
     return p;
 }

@@ -31,6 +31,8 @@
 #include <cstring>
 #include <feature/auto_retract/auto_retract.hpp>
 #include <feature/bedlevel/bedlevel.h>
+#include <gcode/gcode.h>
+#include <gcode/parser.h>
 #include <feature/print_status_message/print_status_message_mgr.hpp>
 #include <feature/prusa/e-stall_detector.h>
 #include <feature/prusa/MMU2/mmu2_mk4.h>
@@ -180,8 +182,12 @@ namespace {
 
 } // namespace
 
+static void forget_auto_plan(); ///< définies avec le plan, plus bas
+static void drop_auto_plan();
+
 void on_tool_change() {
     release_start_hold(); // T de départ sans M109 après la levée du verrou : le filament reculé revient avant la purge
+    drop_auto_plan(); // déjà au premier T : ce fichier n'a pas palpé le plateau, ou pas comme PrusaSlicer
     e_jump::refresh(); // M2000 : F de l'emplacement (même K : set_axis_e_config ne serait pas appelé)
     if (!printer_wins()) {
         return;
@@ -268,7 +274,6 @@ void release_start_hold() {
     hidden_e_move(start_hold_release(start_hold));
 }
 
-static void forget_auto_plan(); ///< définie avec le plan, plus bas
 
 void on_print_start(bool from_file) {
     start_hold = {};
@@ -643,15 +648,6 @@ namespace {
             last.points = uint8_t(n);
             record_result(csv, k, r);
             if (r.valid()) {
-                // Courbes de l'écran : K le plus bas et le plus haut (lignes dans l'ordre des essais en compact)
-                if (last.low.step_s == 0 || k < last.k_low) {
-                    last.low = wave;
-                    last.k_low = k;
-                }
-                if (last.high.step_s == 0 || k > last.k_high) {
-                    last.high = wave;
-                    last.k_high = k;
-                }
                 if (r.cost < best_cost) {
                     best_cost = r.cost;
                     last.best = wave;
@@ -1074,8 +1070,10 @@ void set_auto_mode(AutoMode mode) {
 
 namespace {
 
-    /// Mesure automatique en cours : une seule bobine, celle de la première couche (auto_choice()), décidée par M1994 A,
-    /// palpage de son bloc avant un chargement (M1994 A2), puis sa mesure (M1994 P<n> A1)
+    /// Mesure automatique : une seule bobine, celle de la première couche (auto_choice()), décidée par M1994 A avant le fichier.
+    /// 30/12 (« il fait deux fois le nivellement du plateau ») : elle passait avant le G-code de départ, avec son origine, son
+    /// nettoyage et son palpage à elle, puis le fichier refaisait tout. Elle attend maintenant ceux du fichier (after_g29()) :
+    /// son bloc se palpe avec la pièce, puis G29 A la met en file (M1994 P<n> A1), buse déjà en train de monter
     struct AutoPlan {
         uint8_t slot = 0; ///< bobine mesurée ; elle reste dans la buse pour l'impression
         pattern::Rect block {}; ///< place de son bloc (purge, puis lignes), palpée
@@ -1084,10 +1082,11 @@ namespace {
         int16_t nozzle = 0; ///< buse : première couche du fichier pour une impression d'une seule matière ; 0 : celle de la matière
         int16_t probe = 0; ///< buse pendant le palpage
         bool leveled = false; ///< bloc palpé (maillage en mémoire)
-        bool skip = false; ///< « Passer » pendant le palpage d'avant le chargement (M1994 A2)
+        bool started = false; ///< en file, ou en cours
         bool active = false;
     };
     AutoPlan plan;
+    char auto_tail[48] = ""; ///< M2030 : ce qui suit la mesure
 
     /// Lignes de la mesure, dans le bloc ; tourné : X et Y échangés autour du départ des lignes (pattern::Lines::at())
     pattern::Lines auto_lines() {
@@ -1133,8 +1132,7 @@ namespace {
         // Réglages remis à la fin ; « Passer » sur l'écran Impression arrête la mesure, l'impression continue
         session::Session session(stop_requested, true);
         fast_moves(rq.params);
-        // Bloc palpé avant le chargement (M1994 A2), maillage gardé en mémoire : pas de palpage, la buse monte déjà
-        // pendant le plateau ; sinon (bobine déjà dans la buse, origine perdue, maillage refusé) départ complet
+        // Bloc palpé avec la pièce : pas de palpage, la buse monte déjà ; sinon (origine perdue, maillage refusé) départ complet
         Error e = Error::none;
         bool reuse = plan.leveled && !axes_need_homing();
         if (reuse) {
@@ -1282,39 +1280,75 @@ void calibrate_auto() {
     plan.bed = temperatures_for(material, 0, plate::for_print(preset_priority::bed_for_print(int16_t(gcode_info.get_bed_preheat_temp().value_or(0)), true))).bed;
     plan.nozzle = preset_priority::nozzle_for_print(file_nozzle, true); // 0 (fichier sans température) : celle de la matière
     plan.active = true;
-    thermalManager.setTargetBed(plan.bed); // chauffe pendant le palpage et le chargement
 
-    // Bobine pas dans la buse : bloc palpé d'abord (M1994 A2), puis chargement de Prusa sur sa place palpée, buse amenée
-    // là même si M701 ne se gare pas (retours du 24/11 et du 25/11) ; puis la mesure, avant les lignes du fichier. Déjà
-    // dans la buse : ni chargement ni purge de Prusa, la purge posée de la mesure amorce
-    char filament[16];
-    const bool load = loaded_slot() != slot;
-    const session::LoadSpot spot = auto_load_spot();
-    if (!auto_step_sequence(sequence, slot, load ? filament_param(slot, filament) : nullptr, load, LoadPark { spot.x, spot.y, spot.z }) || !inject_sequence()) {
-        plan.active = false; // file d'injection pleine : l'impression continue avec le PA du trancheur
-        log_slot(slot, Error::mmu);
+}
+
+namespace {
+    /// Le bloc de la mesure, palpé avec la pièce ; les points déjà connus ne sont pas refaits (C)
+    void probe_auto_block() {
+        const pattern::Rect bed { 0.f, 0.f, float(X_BED_SIZE), float(Y_BED_SIZE) };
+        const pattern::Rect probe = pattern::probe_rect(plan.block, MESH_X_DIST * GRID_MAJOR_STEP, MESH_Y_DIST * GRID_MAJOR_STEP, bed);
+        if (probe.empty()) {
+            return;
+        }
+        char cmd[64];
+        snprintf(cmd, sizeof(cmd), "G29 P1 X%.1f Y%.1f W%.1f H%.1f C", double(probe.x0), double(probe.y0), double(probe.width()), double(probe.height()));
+        live::set(N_("Probing the bed under the test lines"));
+        GcodeSuite::process_subcommands_now(cmd);
+        plan.leveled = !ubl.g29_probing_failed && !planner.draining();
+    }
+
+    /// Bobine pas dans la buse : chargement de Prusa sur sa place palpée, buse amenée là même si M701 ne se gare pas (retours
+    /// du 24/11 et du 25/11) ; puis la mesure, avant la ligne suivante du fichier. Déjà dans la buse : ni chargement ni purge
+    /// de Prusa, la purge posée de la mesure amorce
+    void start_auto() {
+        const uint8_t slot = plan.slot;
+        if (config_store().mmu2_enabled.get() && !mmu_ready()) {
+            plan.active = false;
+            log_slot(slot, Error::mmu);
+            tell(N_("PA not measured: MMU not ready"));
+            return;
+        }
+        if (const int16_t bed = thermalManager.degTargetBed(); bed > 0) {
+            plan.bed = bed; // celle du fichier, ou choisie à la main entre-temps
+        }
+        char filament[16];
+        const session::LoadSpot spot = auto_load_spot();
+        const bool load = loaded_slot() != slot;
+        if (!auto_step_sequence(sequence, slot, load ? filament_param(slot, filament) : nullptr, LoadPark { spot.x, spot.y, spot.z }, auto_tail) || !inject_sequence()) {
+            plan.active = false; // file d'injection pleine : l'impression continue avec le PA du trancheur
+            log_slot(slot, Error::mmu);
+            return;
+        }
+        plan.started = true;
+        if (load) {
+            session::set_load_spot(spot);
+        }
+    }
+} // namespace
+
+void after_g29() {
+    if (!plan.active || plan.started || !print_goes_on() || planner.draining() || ubl.g29_probing_failed) {
+        return;
+    }
+    if (parser.seen('A')) {
+        plan.leveled ? start_auto() : drop_auto_plan();
+    } else if (parser.seenval('P') && parser.value_int() == 1 && !parser.seen('C')) {
+        plan.leveled = false; // un nouveau maillage commence
+        probe_auto_block();
     }
 }
 
-void calibrate_auto_level() {
-    if (!plan.active || plan.leveled || !print_goes_on()) {
-        return;
-    }
-    Temperatures t = temperatures_for(auto_type(plan.slot).parameters(), plan.nozzle, plan.bed);
-    t.probe = plan.probe;
-    stop_requested = false;
-    running = true;
-    ScopeGuard not_running = [] { running = false; };
-    begin(plan.slot);
-    {
-        session::Session session(stop_requested, true);
-        plan.leveled = prepare_bed(session, plan.block, t) == Error::none;
-        plan.skip = must_stop(); // avant la fin de la session (« Passer » n'est lu que pendant)
-    }
-    // Palpage raté : le chargement se fait à la position de Prusa, la mesure refera le palpage complet
-    if (plan.leveled && !plan.skip) {
-        session::set_load_spot(auto_load_spot());
-    }
+bool auto_waiting() {
+    return plan.active && !plan.started && plan.leveled;
+}
+
+bool auto_started() {
+    return plan.active && plan.started;
+}
+
+void set_auto_tail(const char *gcode) {
+    strlcpy(auto_tail, gcode, sizeof(auto_tail));
 }
 
 void calibrate_auto_step(uint8_t slot) {
@@ -1331,10 +1365,9 @@ void calibrate_auto_step(uint8_t slot) {
     running = true;
     ScopeGuard not_running = [] { running = false; ++runs; };
     begin(slot);
-    // « Passer » pendant le palpage d'avant le chargement : comme pendant la mesure
-    bool stopped = plan.skip;
+    bool stopped = false;
     // Chargement de Prusa déjà tenté : sans la bobine dans la buse, pas de seconde tentative
-    const Error e = stopped ? Error::stopped : loaded_slot() == slot ? measure_auto_slot(stopped) : Error::load_failed;
+    const Error e = loaded_slot() == slot ? measure_auto_slot(stopped) : Error::load_failed;
     fail(e);
     report_slot(slot, e);
     // Mesurée pour rien, ou « Passer » : pas de nouveau à l'impression suivante. Chauffe, origine, chargement : elle n'a pas eu lieu
@@ -1361,6 +1394,14 @@ bool auto_active() {
 
 static void forget_auto_plan() {
     plan = {};
+    auto_tail[0] = '\0';
+}
+
+static void drop_auto_plan() {
+    if (plan.active && !plan.started) {
+        plan.active = false;
+        report_slot(plan.slot, Error::leveling);
+    }
 }
 
 namespace {

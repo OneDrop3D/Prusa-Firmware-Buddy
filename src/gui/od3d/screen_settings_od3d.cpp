@@ -132,9 +132,6 @@ ScreenSetHardware::ScreenSetHardware()
 #if HAS_EXPANSION_JOINTS_GEN_2()
     Item<MI_EXPANSION_JOINTS_GEN_2>().SetIconId(&img::heatbed_16x16);
 #endif
-#if HAS_CHAMBER_VENTS()
-    Item<MI_SWITCH_VENT_MECHANISM>().SetIconId(&img::vent_16x16);
-#endif
 #if HAS_MMU2()
     Item<MI_HW_MMU>().SetIconId(&img::width_16x16);
 #endif
@@ -157,9 +154,6 @@ void ScreenSetHardware::lock() {
 #endif
 #if HAS_EXPANSION_JOINTS_GEN_2()
         , MI_EXPANSION_JOINTS_GEN_2
-#endif
-#if HAS_CHAMBER_VENTS()
-        , MI_SWITCH_VENT_MECHANISM
 #endif
 #if HAS_MMU2()
         , MI_HW_MMU
@@ -203,7 +197,7 @@ ScreenSetSystem::ScreenSetSystem()
 }
 
 void ScreenSetSystem::lock() {
-    lock_all<MI_LOAD_SETTINGS, MI_DIAGNOSTICS,
+    lock_all<MI_LOAD_SETTINGS, MI_CONFIG_EXPORT, MI_CONFIG_IMPORT, MI_DIAGNOSTICS,
 #if HAS_E2EE_SUPPORT()
         MI_E2EE,
 #endif

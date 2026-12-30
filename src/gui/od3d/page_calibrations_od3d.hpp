@@ -265,8 +265,8 @@ struct PaModel {
     ui::ValueSpec value {}; ///< la bobine, son K (ou « À mesurer ») et la confiance
     bool lit = false; ///< faux : « Non mesuré », éteint
     ui::Text alert {}; ///< dessous, « Avance trancheur » ; un tampon vide : rien
-    std::array<ui::Text, 3> k {}; ///< les trois K de la courbe, dans l'ordre de lecture : bas, meilleur, haut
-    uint8_t waves = 0; ///< bit i : la courbe du K i existe (sinon son carré est éteint)
+    ui::Text k {}; ///< le K de la courbe
+    ui::Text ends {}; ///< dessous, le K qu'il faudrait au départ seul et à l'arrêt seul
     bool curve = false; ///< une courbe de force
     std::array<ui::ButtonSpec, 3> toggles {}; ///< PA de l'imprimante, motif, meilleure ligne
     uint8_t toggles_enabled = 0b111;

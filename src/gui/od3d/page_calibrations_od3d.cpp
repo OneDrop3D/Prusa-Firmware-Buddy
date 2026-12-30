@@ -317,14 +317,11 @@ void draw_pa(ui::Canvas &c, const PaModel &m) {
     }
     ui::panel(c, pa_well(), { .look = ui::Look::well });
     if (m.curve) {
-        // Le K retenu d'abord, avec son mot ; dessous les essais de part et d'autre et la vitesse demandée à l'extrudeur. Les
-        // couleurs des courbes : jamais l'accent (DESIGN-2) ; éteinte : cette courbe manque
-        const auto mark = [&](uint8_t i, Color color) { return ui::Legend { (m.waves & (1u << i)) ? color : style::text_faint, m.k[i] }; };
-        const ui::Legend best[] = { mark(1, style::curve_green) };
-        const ui::Legend others[] = { mark(0, style::curve_blue), mark(2, style::danger), { style::curve_grey, ui::tr(N_("requested")) } };
-        ui::label(c, ui::panel_head(pa_well()), ui::tr(N_("Force")), style::text_muted);
-        ui::legend(c, ui::panel_head(pa_well()), best);
-        ui::legend(c, second_head(pa_well()), others);
+        // 30/12 (« la courbe, il faudrait que tu montres celle-là ») : la force de la meilleure ligne sur la vitesse demandée,
+        // en pointillé, et son K. Plus de courbes des mauvais essais
+        ui::label(c, ui::panel_head(pa_well()), m.k, style::font_body, style::text_strong, Align_t::RightCenter());
+        ui::label(c, ui::panel_head(pa_well()), ui::tr(N_("requested")), style::curve_grey); // la couleur du pointillé
+        ui::label(c, second_head(pa_well()), m.ends, style::text_muted);
     } else {
         purpose(c, sides(pa_well()), N_("For clean corners: the filament stops and starts at the right moment."));
     }

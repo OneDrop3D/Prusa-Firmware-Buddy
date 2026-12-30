@@ -12,6 +12,9 @@
 #include <marlin_server.hpp>
 
 #include <feature/chamber/chamber.hpp>
+#if !HAS_INDX()
+    #include <feature/od3d/store_od3d.hpp>
+#endif
 
 #if HAS_INDX()
     #include <module/prusa/toolchanger.h>
@@ -30,22 +33,13 @@ namespace {
     static constexpr auto vent_feedrate = feedRate_t(60.0f); ///< 60 mm/s (G0 F3600)
     static constexpr float vent_travel_accel_mm_s2 = 1000.0f; ///< M204 T1000
 #elif PRINTER_IS_PRUSA_COREONE()
+    // OneDrop3D (30/12) : levier de Prusa, ou celui de l'utilisateur (Réglages › Matériel › Aérations) ; mêmes gestes
     static constexpr auto Y_SAFE = -3.f; ///< Safe Y line with no risk of coming in contact with lever
-    static constexpr auto Y_LEVER = -18.f; ///< In line with the lever
-    static constexpr auto X_OPEN_START_POS = 37.f; ///< An X-axis position to the right of the lever, where opening move starts.
-    static constexpr auto X_OPEN_END_POS = 24.f; ///< The X-axis position to move to on Y_LEVER to open the vents.
-    static constexpr auto X_CLOSE_START_POS = 11.f; ///< An X-axis position to the left of the lever, where closing move starts.
-    static constexpr auto X_CLOSE_END_POS = 26.f; ///< The X-axis position to move to on Y_LEVER to close the vents.
-    static constexpr auto X_LEVER_MOVE_AWAY = 4.f; ///< The X-axis distance to move away from the lever after switch
+    static constexpr od3d::vents::Place prusa_place { .y = -18, .open_from = 37, .open_to = 24, .close_from = 11, .close_to = 26 };
     static constexpr auto lever_move_feedrate = feedRate_t(40.0f);
 #elif PRINTER_IS_PRUSA_COREONEL()
     static constexpr auto Y_SAFE = 10.f; ///< Safe Y line with no risk of coming in contact with lever
-    static constexpr auto Y_LEVER = -7.f; ///< In line with the lever
-    static constexpr auto X_OPEN_START_POS = 25.f; ///< An X-axis position to the left of the lever, where opening move starts.
-    static constexpr auto X_OPEN_END_POS = 42.f; ///< The X-axis position to move to on Y_LEVER to open the vents.
-    static constexpr auto X_CLOSE_START_POS = 50.f; ///< An X-axis position to the right of the lever, where closing move starts.
-    static constexpr auto X_CLOSE_END_POS = 35.f; ///< The X-axis position to move to on Y_LEVER to close the vents.
-    static constexpr auto X_LEVER_MOVE_AWAY = -4.f; ///< The X-axis distance to move away from the lever after switch (COREONEL has inverted open/close direction)
+    static constexpr od3d::vents::Place prusa_place { .y = -7, .open_from = 25, .open_to = 42, .close_from = 50, .close_to = 35 };
     static constexpr auto lever_move_feedrate = feedRate_t(17.0f);
 #else
     #error
@@ -130,6 +124,17 @@ namespace {
 
 }; // namespace
 
+#if !HAS_INDX()
+od3d::vents::Limits limits() {
+    return { int16_t(X_MIN_POS), int16_t(X_MAX_POS), int16_t(Y_MIN_POS), int16_t(Y_SAFE) };
+}
+
+od3d::vents::Place place() {
+    const auto p = od3d_store().od3d_vents.get();
+    return p.custom && od3d::vents::valid(p, limits()) ? p : prusa_place;
+}
+#endif
+
 bool execute_control(VentState target_state) {
     const bool open = (target_state == VentState::open);
 
@@ -160,14 +165,16 @@ bool execute_control(VentState target_state) {
 #else
     // Move to a safe Y-axis position to avoid the lever.
     plan_to_y(Y_SAFE, approach_feedrate);
+    const od3d::vents::Place p = place();
+    const int16_t from = open ? p.open_from : p.close_from, to = open ? p.open_to : p.close_to;
     // Move to a horizontal position (left or right) of the lever.
-    plan_to_x(open ? X_OPEN_START_POS : X_CLOSE_START_POS, approach_feedrate);
+    plan_to_x(from, approach_feedrate);
     // Move into the lever's Y-axis line.
-    plan_to_y(Y_LEVER, approach_feedrate);
+    plan_to_y(p.y, approach_feedrate);
     // Move horizontally to engage the lever and switch it.
-    plan_to_x(open ? X_OPEN_END_POS : X_CLOSE_END_POS, lever_move_feedrate);
+    plan_to_x(to, lever_move_feedrate);
     // Move horizontally to release the lever tension
-    plan_to_x(open ? X_OPEN_END_POS + X_LEVER_MOVE_AWAY : X_CLOSE_END_POS - X_LEVER_MOVE_AWAY, lever_move_feedrate);
+    plan_to_x(od3d::vents::release(from, to), lever_move_feedrate);
     // Back out to the safe Y-axis position to avoid a collision on future moves.
     plan_to_y(Y_SAFE, approach_feedrate);
 

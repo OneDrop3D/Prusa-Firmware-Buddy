@@ -31,6 +31,7 @@ inline constexpr uint16_t wiper = journal::hash("OD3D Nozzle Wiper"); ///< T226
 inline constexpr uint16_t plate_z = journal::hash("OD3D Plate Z"); ///< 27/12
 inline constexpr uint16_t brush_shift = journal::hash("OD3D Brush Shift"); ///< 27/12
 inline constexpr uint16_t purge_bin = journal::hash("OD3D Purge Bin"); ///< 27/12
+inline constexpr uint16_t vents = journal::hash("OD3D Vent Lever"); ///< 30/12 (« OD3D Vents » : même empreinte que « User Filament Parameters 3 »)
 inline constexpr uint16_t ptfe_before = journal::hash("OD3D PTFE Before"); ///< audit du 22/12
 // Mode stylo (doc/od3d/STYLO.md)
 inline constexpr uint16_t stylo_monte = journal::hash("OD3D Stylo Present");

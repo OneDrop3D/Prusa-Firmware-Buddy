@@ -54,6 +54,12 @@ if(HAS_NOZZLE_CLEANER_LITE)
   # T226 : essuyeur de buse (feature/od3d/wiper_od3d.hpp)
   target_sources(firmware PRIVATE screen_wiper_od3d.cpp screen_wiper_guide_od3d.cpp page_wiper_guide_od3d.cpp)
 endif()
+# 30/12 : réglages exportés et repris
+target_sources(firmware PRIVATE config_clone_menu_od3d.cpp)
+if(HAS_CHAMBER_VENTS)
+  # 30/12 : aérations du haut, place du levier
+  target_sources(firmware PRIVATE screen_vents_od3d.cpp)
+endif()
 if(PRINTER STREQUAL "COREONE" AND NOT HAS_INDX)
   # 27/12 : bac de purge (feature/od3d/purge_bin_od3d.hpp)
   target_sources(firmware PRIVATE screen_purge_bin_od3d.cpp)

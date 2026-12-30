@@ -21,10 +21,7 @@ namespace od3d {
 
 namespace {
 
-    // DESIGN-2 : couleurs fixes et distinctes, jamais l'accent (rouge comme le K haut dans 5 thèmes)
-    constexpr Color color_low = style::curve_blue; ///< K le plus bas : le bleu des autres courbes (amortissement, dilatation)
-    constexpr Color color_best = style::curve_green;
-    constexpr Color color_high = style::danger;
+    constexpr Color color_force = style::curve_yellow; ///< jamais l'accent (DESIGN-2)
     constexpr Color color_command = style::curve_grey;
 
     /// Courbes exportées sur la clé : choix gardé jusqu'au redémarrage (réglé sur l'écran Débit/T°)
@@ -191,47 +188,27 @@ void PaGraph::unconditionalDraw() {
     const Rect16 r = GetRect();
     display::fill_rect(r, style::thumb_back);
     const pa::LastRun &run = pa::last_run();
-    struct Curve {
-        const pa::Waveform *wave;
-        Color color;
-    };
-    const Curve curves[] = {
-        { &run.low, color_low },
-        { &run.high, color_high },
-        { &run.best, color_best }, // dernière : dessinée par-dessus
-    };
-
-    // Échelle commune : 0 (palier lent) et 64 (palier rapide) toujours visibles
+    // Échelle : 0 (palier lent) et 64 (palier rapide) toujours visibles
     const int16_t left = r.Left(), top = r.Top();
     const int16_t w = r.Width(), h = r.Height();
     int lo = 0, hi = 64;
-    for (const Curve &c : curves) {
-        if (c.wave->step_s > 0) {
-            for (const int8_t v : c.wave->force) {
-                lo = std::min<int>(lo, v);
-                hi = std::max<int>(hi, v);
-            }
-        }
+    for (const int8_t v : run.best.force) {
+        lo = std::min<int>(lo, v);
+        hi = std::max<int>(hi, v);
     }
-    const auto y_of = [&](int v) { return uint16_t(top + h - 1 - (v - lo) * (h - 1) / std::max(1, hi - lo)); };
+    const auto y_of = [&](int v) { return uint16_t(top + h - 2 - (v - lo) * (h - 2) / std::max(1, hi - lo)); };
     const auto x_of = [&](size_t j) { return uint16_t(left + int(j) * (w - 1) / int(pa::Waveform::points - 1)); };
     display::fill_rect(Rect16(left, y_of(0), w, 1), style::line);
     display::fill_rect(Rect16(left, y_of(64), w, 1), style::line);
 
-    const auto polyline = [&](const std::array<int8_t, pa::Waveform::points> &v, Color color, bool bold) {
-        for (size_t j = 1; j < v.size(); ++j) {
-            const point_ui16_t a { x_of(j - 1), y_of(v[j - 1]) }, b { x_of(j), y_of(v[j]) };
-            display::draw_line(a, b, color);
-            if (bold) {
-                display::draw_line({ a.x, uint16_t(a.y + 1) }, { b.x, uint16_t(b.y + 1) }, color);
-            }
+    for (size_t j = 1; j < pa::Waveform::points; ++j) {
+        const auto point = [&](const std::array<int8_t, pa::Waveform::points> &v, size_t i) { return point_ui16_t { x_of(i), y_of(v[i]) }; };
+        if (j % 3) { // pointillé
+            display::draw_line(point(run.best.command, j - 1), point(run.best.command, j), color_command);
         }
-    };
-    polyline(run.best.command, color_command, false);
-    for (const Curve &c : curves) {
-        if (c.wave->step_s > 0) {
-            polyline(c.wave->force, c.color, c.wave == &run.best);
-        }
+        const point_ui16_t a = point(run.best.force, j - 1), b = point(run.best.force, j);
+        display::draw_line(a, b, color_force);
+        display::draw_line({ a.x, uint16_t(a.y + 1) }, { b.x, uint16_t(b.y + 1) }, color_force);
     }
 }
 // style-fin
@@ -254,9 +231,8 @@ ScreenPa::ScreenPa(uint8_t slot)
     model.foot.lines = pa_lines;
     model.value = { .label = ui::raw(spool_text.data()), .value = ui::raw(k_text.data()), .sub = ui::raw(sub_text.data()), .big = true }; // « Avance PA » : dans l'en-tête
     model.alert = ui::raw(alert_text.data());
-    for (uint8_t i = 0; i < model.k.size(); ++i) {
-        model.k[i] = ui::raw(legend_text[i].data());
-    }
+    model.k = ui::raw(legend_text.data());
+    model.ends = ui::raw(ends_text.data());
     model.foot.buttons[2] = { .label = ui::tr(N_("Forget this PA")), .look = ui::Look::outline }; // la question qui suit est en rouge
     model.foot.buttons[1] = { .label = ui::tr(N_("Min. temperature")) }; // toujours actif : on y regarde les valeurs même pendant une mesure ou une impression
     shown = pa::status();
@@ -294,20 +270,18 @@ void ScreenPa::show_values() {
         ui::copy_tr(alert_text, N_("Slicer PA used")); // M-10 : un K trop peu sûr compte comme mesuré, mais celui du trancheur sert
     }
 
-    // La courbe de force et les trois K, dans l'ordre de lecture : bas, meilleur, haut
+    // La courbe de force, son K, et ce que les deux fronts disent chacun de leur côté
     const pa::LastRun &run = pa::last_run();
     model.curve = !pa::is_running() && run.slot == slot && run.best.step_s > 0;
-    const pa::Waveform *waves[] = { &run.low, &run.best, &run.high };
-    const float ks[] = { run.k_low, run.k_best, run.k_high };
-    model.waves = 0;
-    for (uint8_t i = 0; i < model.k.size(); ++i) {
-        // DESIGN-36 : comme le K en grand ; « K » et son mot devant celui du milieu, le retenu, seul sur sa ligne (n° 110)
-        snprintf(legend_text[i].data(), legend_text[i].size(), "%s%.4f", i == 1 ? "K " : "", double(ks[i]));
-        model.waves |= waves[i]->step_s > 0 ? uint8_t(1u << i) : 0;
+    snprintf(legend_text.data(), legend_text.size(), "K = %.4f", double(run.k_best));
+    ends_text[0] = '\0';
+    if (std::isfinite(run.choice.k_rise) && std::isfinite(run.choice.k_fall)) {
+        StringViewUtf8Parameters<16> numbers;
+        char rise[8], fall[8];
+        snprintf(rise, sizeof(rise), "%.3f", double(run.choice.k_rise));
+        snprintf(fall, sizeof(fall), "%.3f", double(run.choice.k_fall));
+        _("Start %s, stop %s").formatted(numbers, rise, fall).copyToRAM(ends_text.data(), ends_text.size());
     }
-    const size_t n = strlen(legend_text[1].data());
-    legend_text[1][n] = ' ';
-    ui::copy_tr({ legend_text[1].data() + n + 1, legend_text[1].size() - n - 1 }, N_("best value"));
     graph.set_visible(model.curve);
     graph.Invalidate();
     mark(pa_panel());

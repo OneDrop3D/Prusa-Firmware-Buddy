@@ -146,7 +146,7 @@ namespace {
     const auto command = [&](long k) { return (force::speed_at(t, size_t(k), dt) - p.v_lo) / (p.v_hi - p.v_lo); };
     const auto response = [&](const Level &l, long k) { return (force::force_at(t, size_t(k)) - l.base(float(k))) / amplitude; };
 
-    std::array<float, max_cycles> lags, costs, overs, unders;
+    std::array<float, max_cycles> lags, rises, falls, costs, overs, unders;
     size_t used = 0;
     if (wave) {
         static constexpr Waveform empty_wave {};
@@ -186,6 +186,8 @@ namespace {
             }
         }
         lags[used] = 0.5f * (area_rise + area_fall) * dt;
+        rises[used] = area_rise * dt;
+        falls[used] = area_fall * dt;
         costs[used] = cost * dt;
         overs[used] = std::max(0.f, peak - 1.f);
         unders[used] = std::max(0.f, -dip);
@@ -207,6 +209,8 @@ namespace {
 
     out.cycles = uint8_t(used);
     out.lag_s = median(std::span(lags.data(), used));
+    out.rise_s = median(std::span(rises.data(), used));
+    out.fall_s = median(std::span(falls.data(), used));
     out.cost = median(std::span(costs.data(), used));
     out.overshoot = median(std::span(overs.data(), used));
     out.undershoot = median(std::span(unders.data(), used));
@@ -274,7 +278,7 @@ bool in_air(std::span<const SweepPoint> done, const Thresholds &th) {
 [[gnu::noinline]] Choice choose_k(std::span<const SweepPoint> sweep, float k_min, float k_max, float k_step, const Thresholds &th) {
     Choice c;
     constexpr size_t max_points = 32;
-    std::array<float, max_points> ks, lags, cost_k, costs;
+    std::array<float, max_points> ks, lags, rises, falls, cost_k, costs;
     size_t n = 0, weak = 0;
     for (const SweepPoint &s : sweep) {
         if (!s.r.valid()) {
@@ -287,6 +291,8 @@ bool in_air(std::span<const SweepPoint> done, const Thresholds &th) {
         if (n < max_points) {
             ks[n] = s.k;
             lags[n] = s.r.lag_s;
+            rises[n] = s.r.rise_s;
+            falls[n] = s.r.fall_s;
             ++n;
         }
     }
@@ -304,29 +310,58 @@ bool in_air(std::span<const SweepPoint> done, const Thresholds &th) {
         return c;
     }
     float k_lag = -f.a / f.b;
-    {
+    bool local = false;
+    // 30/12 (« parfois, ce n'est pas le bon ») : le zéro se lisait entre les deux seules lignes qui l'encadrent, les autres ne
+    // servaient à rien ; l'ondulation du plateau sous l'une d'elles déplaçait K d'autant. Toutes les lignes proches comptent.
+    // Même droite pour la montée et la descente seules
+    for (uint8_t pass = 0; pass < 3; ++pass) {
         std::array<float, max_points> lk, ll;
         size_t m = 0;
-        for (size_t i = 0; i < n; ++i) {
-            if (std::fabs(ks[i] - k_lag) <= th.local_span) {
-                lk[m] = ks[i];
-                ll[m] = lags[i];
-                ++m;
+        const auto near_zero = [&](const std::array<float, max_points> &from) {
+            m = 0;
+            for (size_t i = 0; i < n; ++i) {
+                if (std::fabs(ks[i] - k_lag) <= th.local_span) {
+                    lk[m] = ks[i];
+                    ll[m++] = from[i];
+                }
             }
+            return fit_line(std::span(lk.data(), m), std::span(ll.data(), m));
+        };
+        const auto plausible = [&](const LineFit &l) { return l.ok && l.b <= th.max_slope && l.b >= th.min_slope; };
+        const LineFit l = near_zero(lags);
+        if (m < 3 || !plausible(l)) {
+            break;
         }
-        if (m >= 3) {
-            const LineFit local = fit_line(std::span(lk.data(), m), std::span(ll.data(), m));
-            if (local.ok && local.b <= th.max_slope && local.b >= th.min_slope) {
-                f = local;
-                k_lag = -f.a / f.b;
-            }
+        f = l;
+        local = true;
+        // Dispersion des lignes autour de la droite, ramenée à son zéro
+        float mean = 0, sxx = 0, residual = 0;
+        for (size_t i = 0; i < m; ++i) {
+            mean += lk[i] / float(m);
         }
+        for (size_t i = 0; i < m; ++i) {
+            sxx += (lk[i] - mean) * (lk[i] - mean);
+            residual += (ll[i] - f.a - f.b * lk[i]) * (ll[i] - f.a - f.b * lk[i]);
+        }
+        const float zero = -f.a / f.b;
+        c.error = std::sqrt(residual / float(m - 2) * (1.f / float(m) + (zero - mean) * (zero - mean) / sxx)) / -f.b
+            * (1.f + 2.f / float(m - 2)); // peu de lignes : leur accord peut être un hasard (loi de Student, en gros)
+        if (const LineFit r = near_zero(rises); plausible(r)) {
+            c.k_rise = std::max(0.f, -r.a / r.b);
+        }
+        if (const LineFit d = near_zero(falls); plausible(d)) {
+            c.k_fall = std::max(0.f, -d.a / d.b);
+        }
+        if (std::fabs(zero - k_lag) < 1e-4f) {
+            k_lag = zero;
+            break;
+        }
+        k_lag = zero;
     }
 
-    // Zéro encadré : deux K voisins dont le retard change de signe, interpolés linéairement. Plus sûr que la droite
-    // quand la réponse n'est plus linéaire loin de l'optimum (écrasement du cordon qui sature) ; on garde l'encadrement
-    // le plus proche du zéro de la droite, s'il en est assez près.
-    {
+    // Moins de trois lignes proches : deux K voisins dont le retard change de signe, interpolés linéairement. Plus sûr que la
+    // droite entière quand la réponse n'est plus linéaire loin de l'optimum (écrasement du cordon qui sature)
+    if (!local) {
         std::array<float, max_points> sk, sl;
         std::copy_n(ks.begin(), n, sk.begin());
         std::copy_n(lags.begin(), n, sl.begin());
@@ -393,7 +428,8 @@ bool in_air(std::span<const SweepPoint> done, const Thresholds &th) {
     float confidence = 100.f;
     confidence -= 80.f * std::max(0.f, 0.6f + f.b); // pente moins raide que −0,6
     confidence -= 8.f * std::max(0.f, -f.b - 5.f); // plus raide que −5
-    confidence -= std::max(0.f, 0.95f - f.r2) * 200.f;
+    confidence -= std::max(0.f, 0.95f - f.r2) * 100.f;
+    confidence -= std::max(0.f, c.error / std::max(k_lag, 0.02f) - 0.05f) * 400.f; // 15 % d'erreur probable : « peu sûr »
     confidence -= std::max(0.f, std::fabs(k_lag - k_cost) / step - 1.f) * 20.f;
     if (k_lag < 0) {
         confidence -= 30.f;
@@ -560,6 +596,16 @@ namespace {
         return k;
     }
     const Choice c = choose_k(done, s.k_min, s.k_max, s.step, th);
+    if (c.fit == Fit::ok && needs_more_lines(c)) {
+        // Lignes en désaccord : une de plus, tantôt en dessous, tantôt au-dessus du K trouvé
+        for (const float side : { 0.5f, 0.75f }) {
+            const float sign = done.size() % 2 ? -1.f : 1.f;
+            const float k = std::round(std::clamp(c.k + sign * side * s.step, s.k_min, s.k_max) * 1e4f) / 1e4f;
+            if (!tested(done, k)) {
+                return k;
+            }
+        }
+    }
     if (c.fit == Fit::ok && c.confidence >= s.min_confidence) {
         return std::nullopt;
     }
@@ -737,14 +783,13 @@ bool oneclick_sequence(std::span<char> out, const Request &rq, const char *filam
     return ok && append(out, n, " J1");
 }
 
-bool auto_step_sequence(std::span<char> out, uint8_t slot, const char *filament, bool level_first, std::optional<LoadPark> at) {
+bool auto_step_sequence(std::span<char> out, uint8_t slot, const char *filament, std::optional<LoadPark> at, const char *tail) {
     size_t n = 0;
     const auto load = [&] {
         return at ? append(out, n, "G28 O I\nG27 X%.1f Y%.1f Z%.1f P1\nM701 S\"%s\" W2 P%u", double(at->x), double(at->y), double(at->z), filament, unsigned(slot))
                   : load_line(out, n, slot, filament);
     };
-    return (!filament || ((!level_first || append(out, n, "M1994 A2\n")) && load() && append(out, n, "\n")))
-        && append(out, n, "M1994 P%u A1", unsigned(slot));
+    return (!filament || (load() && append(out, n, "\n"))) && append(out, n, "M1994 P%u A1", unsigned(slot)) && (!*tail || append(out, n, "\n%s", tail));
 }
 
 } // namespace od3d::pa

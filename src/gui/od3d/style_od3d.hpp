@@ -101,6 +101,7 @@ inline constexpr Color target = Color::from_raw(0x5B5F66); ///< ligne de cible d
 inline constexpr Color handle = Color::from_raw(0x5B5B5B); ///< poignée de la fiche, cadre « MMU n » de l'assistant
 // Courbes et jauges : une couleur par rôle
 inline constexpr Color curve_blue = Color::from_raw(0x4FA3F7);
+inline constexpr Color curve_yellow = Color::from_raw(0xE8C547);
 inline constexpr Color curve_green = Color::from_raw(0x5FBF6A);
 inline constexpr Color curve_grey = Color::from_raw(0x8A8E94);
 

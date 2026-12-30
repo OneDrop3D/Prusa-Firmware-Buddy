@@ -19,16 +19,15 @@
  *
  *    M1994 A
  *    M1994 P<slot> A1
- *    M1994 A2
  *    M1994 [P<slot>] [V<0|1>] [L<k>] [H<k>] [S<k>] [R<n>] [B<mm3/s>] [F<mm3/s>] [U<s>] [D<s>] [W<mm>] [Z<mm>] [C<n>] [T<C>] [Q<C>] [X<mm>] [Y<mm>] [I<mm>] [O<0|1>] [J1]
  *
  *#### Parameters
  *
  * - `A` - mesure automatique au départ d'une impression (mise en file par l'imprimante si le réglage « PA automatique »
  *   est actif) : mesure seulement si une seule couleur de l'impression n'a pas de K valable et que c'est celle de la
- *   première couche (sinon un message le dit) ; place son bloc à côté de la zone d'impression (M555), puis met en file
- *   « Charger dans la buse » de Prusa s'il le faut et `M1994 P<n> A1` (sa mesure courte) ; la bobine reste dans la buse
- *   pour l'impression. Un échec ou « Passer » laisse le PA du trancheur, l'impression continue
+ *   première couche (sinon un message le dit) ; place son bloc à côté de la zone d'impression (M555). Le G29 P1 du fichier
+ *   palpe aussi ce bloc ; son G29 A met en file « Charger dans la buse » de Prusa s'il le faut et `M1994 P<n> A1` (sa mesure
+ *   courte) ; la bobine reste dans la buse pour l'impression. Un échec ou « Passer » laisse le PA du trancheur, l'impression continue
  * - `P` - emplacement 0 à 4 ; s'il n'est pas dans la buse, « Charger dans la buse » de Prusa est mis en file (l'autre
  *   filament est déchargé) après l'origine si besoin et la position de chargement levée (G28 O I, G27 W2), suivi du
  *   même M1994 avec J1 ; sans P, l'emplacement chargé
@@ -56,9 +55,7 @@
  */
 void PrusaGcodeSuite::M1994() {
     if (parser.seen('A')) {
-        if (parser.has_value() && parser.value_byte() == 2) {
-            od3d::pa::calibrate_auto_level();
-        } else if (parser.seenval('P')) {
+        if (parser.seenval('P')) {
             od3d::pa::calibrate_auto_step(parser.value_byte());
         } else {
             od3d::pa::calibrate_auto();

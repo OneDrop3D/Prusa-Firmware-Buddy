@@ -54,6 +54,10 @@
 #include <option/has_anfc.h>
 #include <option/has_auto_retract.h>
 #include <option/has_chamber_vents.h>
+#if HAS_CHAMBER_VENTS()
+    #include "screen_vents_od3d.hpp"
+#endif
+#include "config_clone_menu_od3d.hpp"
 #include <option/has_crash_detection.h>
 #include <option/has_e2ee_support.h>
 #include <option/has_emergency_stop.h>
@@ -157,7 +161,7 @@ class ScreenSetHardware final : public BasicScreenMenu<MI_SECTION<N_("Machine")>
                                     MI_EXPANSION_JOINTS_GEN_2,
 #endif
 #if HAS_CHAMBER_VENTS()
-                                    MI_SWITCH_VENT_MECHANISM,
+                                    MI_VENTS,
 #endif
 #if HAS_MMU2()
                                     MI_HW_MMU,
@@ -215,7 +219,7 @@ public:
 };
 
 /// Système : l'appareil lui-même
-class ScreenSetSystem final : public BasicScreenMenu<MI_LANG_AND_TIME, MI_LOAD_SETTINGS, MI_DIAGNOSTICS,
+class ScreenSetSystem final : public BasicScreenMenu<MI_LANG_AND_TIME, MI_LOAD_SETTINGS, MI_CONFIG_EXPORT, MI_CONFIG_IMPORT, MI_DIAGNOSTICS,
 #if HAS_E2EE_SUPPORT()
                                   MI_E2EE,
 #endif

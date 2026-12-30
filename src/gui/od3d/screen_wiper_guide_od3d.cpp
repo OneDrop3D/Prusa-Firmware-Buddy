@@ -12,6 +12,7 @@
 #include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <feature/od3d/wiper_od3d.hpp>
+#include <feature/od3d/wiper_presets_od3d.hpp>
 #include <i18n.h>
 #include <marlin_client.hpp>
 #include <ScreenHandler.hpp>
@@ -47,6 +48,17 @@ ScreenWiperGuide::ScreenWiperGuide()
     , prusa(wiper::settings().kind == wiper::Kind::prusa)
     , height(!prusa && wiper::settings().mount == wiper::Mount::bed) {
     ClrMenuTimeoutClose(); // on quitte l'écran des yeux pour amener la tête
+    // Préréglage (30/12) : la place donnée par son auteur, il ne manque que la hauteur ; ou sa taille, il manque aussi un coin
+    const wiper::Saved s = wiper::settings();
+    constexpr uint8_t both = wiper::Saved::corner_a | wiper::Saved::corner_b;
+    if (wiper::only_size(s)) {
+        first = Step::corner3;
+        pad = { wiper::mm(s.bx), wiper::mm(s.by) };
+    } else if (height && (s.known & both) == both && !(s.known & wiper::Saved::height)) {
+        first = Step::top;
+        const wiper::Rect r = wiper::rect(s);
+        corners = { { { r.x0, r.y0 }, { r.x1, r.y0 }, { r.x1, r.y1 }, { r.x0, r.y1 } } };
+    }
     show();
     zones[M::tag_next].SetFocus();
 }
@@ -120,13 +132,14 @@ void ScreenWiperGuide::back() {
         (void)send(nullptr, Wait::measure);
         return;
     }
-    go(wiper_guide::previous(model.step));
+    go(model.step == first || (pad.x > 0 && model.step == Step::top) ? (model.step == first ? Step::intro : first) : wiper_guide::previous(model.step));
 }
 
 void ScreenWiperGuide::keep() {
     const auto r = wiper_guide::rectangle(corners);
     if (!r) {
-        model.step = Step::corner1;
+        model.step = first = Step::corner1;
+        pad = {};
         return say(N_("These 4 points do not make a rectangle. Start again from the first corner."));
     }
     if (prusa) {
@@ -151,6 +164,10 @@ void ScreenWiperGuide::located() {
     const wiper::Place p = wiper::place();
     if (wiper_guide::is_corner(model.step)) {
         corners[wiper_guide::corner_of(model.step)] = { p.x, p.y };
+        if (pad.x > 0) { // la taille du tampon donne les trois autres
+            corners = { { { p.x - pad.x, p.y - pad.y }, { p.x, p.y - pad.y }, { p.x, p.y }, { p.x - pad.x, p.y } } };
+            return height ? go(Step::top) : keep();
+        }
     } else if (model.step == Step::top) {
         top = p.z;
     } else {
@@ -184,7 +201,10 @@ void ScreenWiperGuide::finished() {
         return;
     case Wait::bring:
         if (model.step == Step::intro) {
-            model.step = Step::corner1;
+            if (first == Step::top) {
+                return go(first);
+            }
+            model.step = first;
         }
         return show();
     case Wait::release:
@@ -209,7 +229,9 @@ void ScreenWiperGuide::show() {
     model.back = !busy && model.step != Step::intro;
     model.next = model.text = model.second = {};
 
-    if (corner) {
+    if (corner && pad.x > 0) {
+        ui::copy_tr(model.title, N_("Back right corner"));
+    } else if (corner) {
         ui::copy_tr(model.title, N_("Corner %d of 4"), wiper_guide::corner_of(model.step) + 1);
     } else {
         static constexpr const char *titles[] = { N_("Where is the wiper?"), nullptr, nullptr, nullptr, nullptr, N_("Top of the wiper"), N_("Wiping depth"), N_("Position saved") };
@@ -224,6 +246,8 @@ void ScreenWiperGuide::show() {
         switch (model.step) {
         case Step::intro:
             text = prusa ? N_("Show the printer the 4 corners of the brush: it then wipes in the middle. It measures the height itself.\nRemove any print. The printer homes, then the head comes to the front.")
+                : first == Step::top ? N_("The place is the one its author gives: only the height is missing.\nRemove any print. The printer homes, then the head goes above the wiper.")
+                : pad.x > 0          ? N_("Show the printer one corner of the pad, then its height.\nRemove any print. The printer homes, then the head comes to the front.")
                          : N_("Show the printer the 4 corners of the wiper, then its height.\nRemove any print. The printer homes, then the head comes to the front.");
             next = N_("Start");
             break;

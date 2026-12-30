@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <optional>
+#include <utility>
 
 #include <common/marlin_server.hpp>
 #include <common/marlin_vars.hpp>
@@ -40,6 +41,7 @@ namespace od3d::quick_start {
 namespace {
 
     bool replay = false; ///< fil de Marlin : une pause a interrompu M2030
+    bool end_pending = false; ///< fil de Marlin : la mesure du PA est en file, puis M2030 N1
 
     /// L'impression continue. Arrêt, ou origine ratée (Prusa la refait, puis relit M2030) : faux. Pause demandée, ou chauffe
     /// coupée par une erreur (Prusa met en pause) : faux aussi, et M2030 sera refait à la reprise
@@ -210,6 +212,7 @@ namespace {
 
 void on_print_start() {
     replay = false;
+    end_pending = false;
 }
 
 bool take_replay() {
@@ -250,7 +253,9 @@ bool take_replay() {
 void PrusaGcodeSuite::M2030() {
     namespace qs = od3d::quick_start;
     std::optional<qs::Temps> temps;
-    if (GCodeParser2 p; p.parse_marlin_command() && queue.od3d_from_file()) {
+    bool end_only = false; // N1, mis en file par M2030 lui-même : place de la purge et dernière chauffe, après la mesure du PA
+    if (GCodeParser2 p; p.parse_marlin_command() && (queue.od3d_from_file() || (p.has_option('N') && qs::end_pending))) {
+        end_only = p.has_option('N') && std::exchange(qs::end_pending, false);
         const auto chamber = p.option<int16_t>('C');
         if (!p.has_option('C') || chamber) {
             temps = qs::read(p.option<int16_t>('B'), p.option<int16_t>('S'), p.option<int16_t>('P'), chamber, BED_MAXTEMP - BED_MAXTEMP_SAFETY_MARGIN,
@@ -269,11 +274,30 @@ void PrusaGcodeSuite::M2030() {
     // Après une mesure automatique du PA, la buse garde sa température d'impression jusqu'à la fin du palpage
     const int16_t waiting = std::max<int16_t>(temps->probe, thermalManager.degTargetHotend(PhysicalToolIndex::from_raw(0)));
     qs::Run start { .temps = *temps };
+    if (end_only) {
+        for (const qs::Step step : { qs::Step::park, qs::Step::nozzle }) {
+            if (!qs::goes_on()) {
+                return;
+            }
+            start.step(step);
+        }
+        return;
+    }
     for (const qs::Step step : qs::order(waiting)) {
         if (!qs::goes_on()) {
             return;
         }
+        if (step == qs::Step::mesh && od3d::pa::auto_waiting()) {
+            // La mesure du PA part au G29 A : elle passe après M2030 et déplace la tête, la fin de M2030 la suit donc
+            char tail[40];
+            snprintf(tail, sizeof(tail), "M2030 B%d S%d P%d N1", int(temps->bed), int(temps->nozzle), int(temps->probe));
+            od3d::pa::set_auto_tail(tail);
+        }
         start.step(step);
+        if (step == qs::Step::mesh && od3d::pa::auto_started()) {
+            qs::end_pending = true;
+            return;
+        }
     }
 }
 

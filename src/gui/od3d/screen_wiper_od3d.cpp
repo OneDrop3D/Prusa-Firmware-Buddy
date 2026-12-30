@@ -14,9 +14,11 @@
 #include <config_store/store_instance.hpp>
 #include <cstdio>
 #include <feature/od3d/wiper_od3d.hpp>
+#include <feature/od3d/wiper_presets_od3d.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
+#include <printers.h>
 #include <ScreenHandler.hpp>
 #include <window_msgbox.hpp>
 
@@ -29,6 +31,55 @@ namespace {
 
     constexpr auto kinds = std::to_array<const char *>({ N_("None"), N_("Prusa brush"), N_("Silicone pad"), N_("Other brush") });
     static_assert(kinds.size() == size_t(wiper::Kind::count));
+
+#if PRINTER_IS_PRUSA_COREONEL()
+    constexpr std::span<const wiper::Preset> known_presets { wiper::core_one_l_known }, more_presets {};
+#else
+    constexpr std::span<const wiper::Preset> known_presets { wiper::core_one_known }, more_presets { wiper::core_one_more };
+#endif
+
+    // Liste principale (30/12) : aucun, brosse de Prusa, les essuyeurs les plus connus, puis une sorte à placer soi-même
+    constexpr int preset_first = 2, preset_count = int(known_presets.size());
+    constexpr int kind_count = int(kinds.size()) + preset_count;
+
+    int preset_index(std::span<const wiper::Preset> presets) {
+        const Saved s = wiper::settings();
+        for (size_t i = 0; i < presets.size(); ++i) {
+            if (wiper::matches(s, presets[i])) {
+                return int(i);
+            }
+        }
+        return -1;
+    }
+
+    int kind_index() {
+        if (const int i = preset_index(known_presets); i >= 0) {
+            return preset_first + i;
+        }
+        const int kind = int(wiper::settings().kind);
+        return kind < preset_first ? kind : kind + preset_count;
+    }
+
+    /// Un nom d'auteur ne se traduit pas
+    string_view_utf8 preset_name(const wiper::Preset &p) {
+        return string_view_utf8::MakeCPUFLASH(p.name);
+    }
+
+    /// La brosse de Prusa quittée : le même réglage que « Matériel »
+    void leave_prusa_brush();
+
+    /// Sa place est connue, sa hauteur non : l'assistant ne demande que ce qui manque
+    void choose(const wiper::Preset &p) {
+        leave_prusa_brush();
+        wiper::set_settings(wiper::with_preset(wiper::settings(), p));
+        if (p.mount == wiper::Mount::bed) {
+            open_screen<ScreenWiperGuide>(); // au retour, cette liste est refaite
+        } else {
+            Screens::Access()->recreate_current();
+            show_notice(_("Place of the author's G-code.\nTry it with Clean now"));
+        }
+    }
+
     constexpr auto mounts = std::to_array<const char *>({ N_("On the bed"), N_("On the frame") });
     static_assert(mounts.size() == size_t(wiper::Mount::count));
 
@@ -179,6 +230,14 @@ namespace {
 
 } // namespace
 
+namespace {
+    void leave_prusa_brush() {
+        if (wiper::settings().kind == wiper::Kind::prusa && confirm(N_("Is the Prusa brush removed?\nIf it is still there, Prusa keeps using it at the start of each print."), style::Tone::neutral, N_("It is removed"), N_("It is still there"))) {
+            config_store().nozzle_cleaner_lite_installed.set(false);
+        }
+    }
+} // namespace
+
 MI_WIPER::MI_WIPER()
     : MenuLink(N_("Nozzle wiper\nCleans every few layers"), &img::brush_16x16) {}
 
@@ -189,15 +248,18 @@ void MI_WIPER::click(IWindowMenu &) {
 MI_WIPER_KIND::MI_WIPER_KIND()
     : MenuItemSelectMenu(_("Wiper type")) {
     SetIconId(&img::brush_16x16);
-    set_current_item(int(wiper::settings().kind));
+    set_current_item(kind_index());
 }
 
 int MI_WIPER_KIND::item_count() const {
-    return int(kinds.size());
+    return kind_count;
 }
 
 string_view_utf8 MI_WIPER_KIND::build_item_text(int index, StringViewUtf8ParamBase &) const {
-    return _(kinds[size_t(index)]);
+    if (index >= preset_first && index < preset_first + preset_count) {
+        return preset_name(known_presets[index - preset_first]);
+    }
+    return _(kinds[size_t(index < preset_first ? index : index - preset_count)]);
 }
 
 bool MI_WIPER_KIND::on_item_selected(const OnItemSelectedArgs &args) {
@@ -205,15 +267,41 @@ bool MI_WIPER_KIND::on_item_selected(const OnItemSelectedArgs &args) {
         return false;
     }
     // La brosse de Prusa : le même réglage que « Matériel », Prusa s'en sert au départ (audit du 22/12, n° 6)
-    const auto kind = wiper::Kind(args.new_index);
+    if (args.new_index >= preset_first && args.new_index < preset_first + preset_count) {
+        choose(known_presets[args.new_index - preset_first]);
+        return true;
+    }
+    const auto kind = wiper::Kind(args.new_index < preset_first ? args.new_index : args.new_index - preset_count);
     const bool was_prusa = wiper::settings().kind == wiper::Kind::prusa, is_prusa = kind == wiper::Kind::prusa;
     if (is_prusa && !was_prusa) {
         config_store().nozzle_cleaner_lite_installed.set(true);
-    } else if (was_prusa && !is_prusa && confirm(N_("Is the Prusa brush removed?\nIf it is still there, Prusa keeps using it at the start of each print."), style::Tone::neutral, N_("It is removed"), N_("It is still there"))) {
-        config_store().nozzle_cleaner_lite_installed.set(false);
+    } else if (!is_prusa) {
+        leave_prusa_brush();
     }
     wiper::set_settings(wiper::with_preset(wiper::settings(), kind));
     Screens::Access()->recreate_current(); // toutes les lignes ont pu changer
+    return true;
+}
+
+MI_WIPER_MORE::MI_WIPER_MORE()
+    : MenuItemSelectMenu(_("More wipers\nPlaces from their authors")) {
+    SetIconId(&img::folder_full_16x16);
+    set_current_item(preset_index(more_presets) + 1);
+}
+
+int MI_WIPER_MORE::item_count() const {
+    return int(more_presets.size()) + 1;
+}
+
+string_view_utf8 MI_WIPER_MORE::build_item_text(int index, StringViewUtf8ParamBase &) const {
+    return index == 0 ? _("None") : preset_name(more_presets[size_t(index - 1)]);
+}
+
+bool MI_WIPER_MORE::on_item_selected(const OnItemSelectedArgs &args) {
+    if (args.new_index == 0 || !not_printing()) {
+        return false; // « Aucun » : le type se choisit au-dessus
+    }
+    choose(more_presets[size_t(args.new_index - 1)]);
     return true;
 }
 
@@ -339,6 +427,7 @@ void ScreenWiper::enable_lines() {
     const char *const no_own = chosen() ? not_for_prusa : type_first;
     const char *const no_bed = own ? bed_only : no_own;
     when_idle(Item<MI_WIPER_KIND>(), true);
+    when_idle(Item<MI_WIPER_MORE>(), !more_presets.empty(), N_("None for\nthis printer yet"));
     when_idle(Item<MI_WIPER_TEST>(), wiper::placed(s), !chosen() ? type_first : (s.known & need) == need ? place_wrong
                                                                                                          : place_first);
     when_idle(Item<MI_WIPER_MOUNT>(), own, no_own);

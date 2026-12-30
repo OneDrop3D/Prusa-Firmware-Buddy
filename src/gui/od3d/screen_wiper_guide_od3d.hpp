@@ -47,6 +47,8 @@ private:
 
     wiper_guide::Corners corners {};
     float top = 0, bottom = 0;
+    wiper_guide::Step first = wiper_guide::Step::corner1; ///< un préréglage saute ce qu'il sait déjà
+    wiper::Point pad {}; ///< sa taille ; 0 : les quatre coins se montrent
     const char *problem = nullptr;
     Wait wait = Wait::nothing;
     uint8_t runs = 0;

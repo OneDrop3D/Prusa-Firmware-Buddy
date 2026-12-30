@@ -27,7 +27,9 @@
 #include "force_trace_od3d.hpp"
 #include "pattern_math_od3d.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -86,7 +88,8 @@ struct Waveform {
 /// Résultat de l'analyse d'un bloc (médianes sur les créneaux)
 struct BlockResult {
     uint8_t cycles = 0; ///< créneaux exploitables
-    float lag_s = 0; ///< retard équivalent (τ − K dans le modèle) [s]
+    float lag_s = 0; ///< retard équivalent (τ − K dans le modèle) [s] : moyenne de la montée et de la descente
+    float rise_s = 0, fall_s = 0; ///< le même, à la montée seule et à la descente seule
     float cost = 0; ///< ∫(force − commande)² normalisé [s]
     float overshoot = 0; ///< dépassement à la montée, fraction du créneau
     float undershoot = 0; ///< creux sous le palier lent après la descente, fraction du créneau
@@ -103,7 +106,7 @@ BlockResult analyse_block(force::Trace t, float dt, const Profile &p, Waveform *
 struct Thresholds {
     float min_amplitude_g = 3.0f; ///< créneau plus faible : signal trop faible
     float max_noise = 0.25f; ///< bruit relatif au-delà duquel le bloc est écarté
-    float local_span = 0.04f; ///< second ajustement sur les K à ±local_span du premier zéro
+    float local_span = 0.031f; ///< droite sur les K à ±local_span du zéro (30/12 : trois lignes au pas de 0,02 au moins)
     float min_slope = -8.0f; ///< pente lag(K) : −1 (pression seule) ou plus raide (écrasement du cordon) ; hors de
     float max_slope = -0.2f; ///< [min_slope, max_slope], refus
 };
@@ -128,6 +131,9 @@ struct Choice {
     float slope = 0; ///< pente de lag(K)
     float k_lag = 0; ///< zéro de la droite lag(K)
     float k_cost = 0; ///< minimum du coût (interpolé)
+    float error = 0; ///< erreur probable de k, d'après la dispersion des lignes autour de la droite [s]
+    float k_rise = NAN, k_fall = NAN; ///< K qu'il faudrait au départ seul et à l'arrêt seul (montrés, jamais appliqués : un K
+                                      ///< différent à l'arrêt ne rendrait pas le filament avancé au départ) ; NAN : inconnus
     uint8_t used = 0; ///< blocs retenus
 };
 
@@ -326,6 +332,11 @@ struct Search {
     uint8_t min_confidence = 30; ///< choix assez sûr pour s'arrêter (sinon : balayage élargi)
 };
 
+/// Erreur probable qui mérite une ligne de plus : 5 % de K, 2 ms au moins
+constexpr bool needs_more_lines(const Choice &c) {
+    return c.error > std::max(0.002f, 0.05f * c.k);
+}
+
 /// K de la ligne suivante d'après les lignes déjà imprimées (done, dans leur ordre) ; nullopt : fini (le choix se fait
 /// ensuite par choose_k() sur toutes les lignes). Le retard dit de quel côté est le bon K (positif : K trop faible) :
 /// - 1re ligne au K de départ (prior, sur la grille k_min + i·step) ;
@@ -334,6 +345,8 @@ struct Search {
 ///   confirme, puis une ligne au demi-pas dans l'encadrement affine ;
 /// - bord de la plage atteint, ligne trop faible ou retard non monotone (bruit) : si choose_k() n'est pas assez sûr,
 ///   balayage élargi (points de la grille les plus proches pas encore imprimés), jusqu'à cap lignes.
+/// - 30/12 : les lignes ne sont pas d'accord entre elles (needs_more_lines()) : d'autres de part et d'autre du K trouvé,
+///   jusqu'à cap.
 /// Typiquement 4 à 6 lignes au lieu de 11.
 std::optional<float> next_k(std::span<const SweepPoint> done, const Search &s, const Thresholds &th = {});
 
@@ -359,10 +372,9 @@ struct LoadPark {
 };
 
 /// Mesure automatique de slot : son chargement comme ci-dessus si filament (sinon : déjà dans la buse), puis
-/// M1994 P<n> A1. level_first : M1994 A2 avant le chargement, le plateau palpé d'abord, pour que le chargement se pose
-/// sur une place que le palpage ne touchera plus. at : la buse y va avant M701 (G27 … P1) au lieu de la position de
+/// M1994 P<n> A1, puis tail (M2030 : sa fin). at : la buse y va avant M701 (G27 … P1) au lieu de la position de
 /// chargement de Prusa (G27 W2) : M701 ne se gare pas quand rien n'est chargé, il chargerait en hauteur
-bool auto_step_sequence(std::span<char> out, uint8_t slot, const char *filament, bool level_first = false, std::optional<LoadPark> at = std::nullopt);
+bool auto_step_sequence(std::span<char> out, uint8_t slot, const char *filament, std::optional<LoadPark> at = std::nullopt, const char *tail = "");
 
 /// Après la mesure automatique, la buse reste chaude pendant le G-code de départ (retour du 24/11 : « passe après le PA
 /// de 230 à 170 puis va remonter, c'est une grosse perte de temps ») : seules ses consignes de palpage et d'attente

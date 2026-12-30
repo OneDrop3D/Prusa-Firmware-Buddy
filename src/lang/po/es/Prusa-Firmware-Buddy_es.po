@@ -15460,7 +15460,7 @@ msgstr "Velocidad Prusa"
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Keep mine"
-msgstr "Mantener las mías"
+msgstr "Dejar los míos"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid ""
@@ -18724,3 +18724,212 @@ msgstr "Volver a Prusa Connect"
 #: src/gui/screen_menu_connect.cpp
 msgid "The printer will leave this server. Then add it to Prusa Connect again. Proceed?"
 msgstr "La impresora dejará este servidor. Después añádela de nuevo a Prusa Connect. ¿Continuar?"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Top vents\n"
+"Off, automatic or by hand"
+msgstr ""
+"Rejillas de arriba\n"
+"No, automáticas o a mano"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Top vents"
+msgstr "Rejillas"
+
+#: src/gui/od3d/screen_vents_od3d.hpp
+msgid ""
+"Auto: the head pushes the lever.\n"
+"No lever, or an MMU on top: Off."
+msgstr ""
+"Auto: el cabezal empuja la palanca.\n"
+"Sin palanca o con un MMU: No."
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close the vents now"
+msgstr "Cerrar las rejillas ahora"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open the vents now"
+msgstr "Abrir las rejillas ahora"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"The head goes to the lever and pushes it.\n"
+"Stay near the power switch the first time."
+msgstr ""
+"El cabezal va a la palanca y la empuja.\n"
+"La primera vez, quédese junto al interruptor."
+
+#: src/gui/od3d/screen_vents_od3d.hpp
+msgid "Where is the lever"
+msgstr "Sitio de la palanca"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"My own lever\n"
+"Off: at Prusa's place"
+msgstr ""
+"Mi propia palanca\n"
+"No: en el sitio de Prusa"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Line of the lever (Y)"
+msgstr "Línea de palanca (Y)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open: starts at (X)"
+msgstr "Abrir: desde (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open: pushes to (X)"
+msgstr "Abrir: hasta (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close: starts at (X)"
+msgstr "Cerrar: desde (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close: pushes to (X)"
+msgstr "Cerrar: hasta (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Impossible place:\n"
+"push 5 to 60 mm"
+msgstr ""
+"Sitio imposible:\n"
+"de 5 a 60 mm"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Turn on\n"
+"My own lever first"
+msgstr ""
+"Active antes\n"
+"Mi propia palanca"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "Insert a USB drive first."
+msgstr "Primero conecte una memoria USB."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"No OD3D_CONFIG.TXT on the USB drive. Export it first from the other printer."
+msgstr ""
+"No hay OD3D_CONFIG.TXT en la memoria. Expórtelo antes desde la otra "
+"impresora."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "The file could not be written. Check the USB drive."
+msgstr "No se pudo escribir el archivo. Revise la memoria."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "This settings file is damaged. Nothing was changed."
+msgstr "Este archivo está dañado. No se cambió nada."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "These settings come from another printer model. Nothing was changed."
+msgstr "Estos ajustes son de otro modelo de impresora. No se cambió nada."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Export the settings\n"
+"To copy this printer"
+msgstr ""
+"Exportar los ajustes\n"
+"Para copiar la impresora"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Settings saved in OD3D_CONFIG.TXT: hardware, wiper, vents, filaments, screen.\n"
+"No password and no calibration in it."
+msgstr ""
+"Guardado en OD3D_CONFIG.TXT: hardware, limpiador, rejillas, filamentos, pantalla.\n"
+"Sin contraseñas ni calibraciones."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Import settings\n"
+"From another printer"
+msgstr ""
+"Importar ajustes\n"
+"De otra impresora"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Replace this printer's settings?\n"
+"Same hardware needed. The network and the calibrations stay. The printer then restarts."
+msgstr ""
+"¿Reemplazar los ajustes de esta impresora?\n"
+"Se necesita el mismo hardware. La red y las calibraciones quedan. Luego se reinicia."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"More wipers\n"
+"Places from their authors"
+msgstr ""
+"Otros limpiadores\n"
+"Sitios de sus autores"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"None for\n"
+"this printer yet"
+msgstr ""
+"Aún ninguno para\n"
+"esta impresora"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Place of the author's G-code.\n"
+"Try it with Clean now"
+msgstr ""
+"Sitio del G-code del autor.\n"
+"Pruebe a limpiar"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Back right corner"
+msgstr "Esquina trasera dcha"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"The place is the one its author gives: only the height is missing.\n"
+"Remove any print. The printer homes, then the head goes above the wiper."
+msgstr ""
+"El sitio es el que da su autor: solo falta la altura.\n"
+"Retire toda pieza. Tras el origen, el cabezal va encima del limpiador."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"Show the printer one corner of the pad, then its height.\n"
+"Remove any print. The printer homes, then the head comes to the front."
+msgstr ""
+"Muestre una esquina de la almohadilla y su altura.\n"
+"Retire toda pieza. Tras el origen, el cabezal viene delante."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+#, c-format
+msgid "Start %s, stop %s"
+msgstr "Inicio %s, fin %s"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+#, c-format
+msgid "Line K = %s"
+msgstr "Lín. K = %s"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Settings imported.\n"
+"In Nozzle wiper, show its height again. Check the vents before the first print."
+msgstr ""
+"Ajustes importados.\n"
+"En el limpiador, muestre de nuevo la altura. Revise las rejillas antes de imprimir."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"The USB drive stopped answering: only some settings were imported. Import "
+"them again after the restart."
+msgstr ""
+"La memoria USB dejó de responder: solo se importó una parte. Repita tras el "
+"reinicio."

@@ -18460,3 +18460,210 @@ msgstr "Zpět na Prusa Connect"
 #: src/gui/screen_menu_connect.cpp
 msgid "The printer will leave this server. Then add it to Prusa Connect again. Proceed?"
 msgstr "Tiskárna opustí tento server. Pak ji znovu přidejte do Prusa Connect. Pokračovat?"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Top vents\n"
+"Off, automatic or by hand"
+msgstr ""
+"Horní průduchy\n"
+"Vypnuto, auto nebo ručně"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Top vents"
+msgstr "Průduchy"
+
+#: src/gui/od3d/screen_vents_od3d.hpp
+msgid ""
+"Auto: the head pushes the lever.\n"
+"No lever, or an MMU on top: Off."
+msgstr ""
+"Auto: hlava posune páčku.\n"
+"Bez páčky nebo s MMU nahoře: Vyp."
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close the vents now"
+msgstr "Zavřít průduchy"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open the vents now"
+msgstr "Otevřít průduchy"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"The head goes to the lever and pushes it.\n"
+"Stay near the power switch the first time."
+msgstr ""
+"Hlava zajede k páčce a posune ji.\n"
+"Poprvé zůstaňte u vypínače."
+
+#: src/gui/od3d/screen_vents_od3d.hpp
+msgid "Where is the lever"
+msgstr "Kde je páčka"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"My own lever\n"
+"Off: at Prusa's place"
+msgstr ""
+"Vlastní páčka\n"
+"Vyp: na místě Prusa"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Line of the lever (Y)"
+msgstr "Osa páčky (Y)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open: starts at (X)"
+msgstr "Otevřít: od (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open: pushes to (X)"
+msgstr "Otevřít: až k (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close: starts at (X)"
+msgstr "Zavřít: od (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close: pushes to (X)"
+msgstr "Zavřít: až k (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Impossible place:\n"
+"push 5 to 60 mm"
+msgstr ""
+"Nelze zde:\n"
+"posun 5 až 60 mm"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Turn on\n"
+"My own lever first"
+msgstr ""
+"Nejdřív zapněte\n"
+"Vlastní páčka"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "Insert a USB drive first."
+msgstr "Nejdřív vložte USB disk."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"No OD3D_CONFIG.TXT on the USB drive. Export it first from the other printer."
+msgstr "Na USB není OD3D_CONFIG.TXT. Nejdřív ho exportujte z druhé tiskárny."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "The file could not be written. Check the USB drive."
+msgstr "Soubor nelze zapsat. Zkontrolujte USB disk."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "This settings file is damaged. Nothing was changed."
+msgstr "Soubor nastavení je poškozený. Nic se nezměnilo."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "These settings come from another printer model. Nothing was changed."
+msgstr "Nastavení je z jiného modelu tiskárny. Nic se nezměnilo."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Export the settings\n"
+"To copy this printer"
+msgstr ""
+"Exportovat nastavení\n"
+"Kopie této tiskárny"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Settings saved in OD3D_CONFIG.TXT: hardware, wiper, vents, filaments, screen.\n"
+"No password and no calibration in it."
+msgstr ""
+"Nastavení uloženo v OD3D_CONFIG.TXT: hardware, stěrka, průduchy, filamenty, displej.\n"
+"Bez hesel a kalibrací."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Import settings\n"
+"From another printer"
+msgstr ""
+"Importovat nastavení\n"
+"Z jiné tiskárny"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Replace this printer's settings?\n"
+"Same hardware needed. The network and the calibrations stay. The printer then restarts."
+msgstr ""
+"Nahradit nastavení této tiskárny?\n"
+"Je nutný stejný hardware. Síť a kalibrace zůstanou. Tiskárna se pak restartuje."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"More wipers\n"
+"Places from their authors"
+msgstr ""
+"Další stěrky\n"
+"Místa od jejich autorů"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"None for\n"
+"this printer yet"
+msgstr ""
+"Pro tuto tiskárnu\n"
+"zatím žádná"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Place of the author's G-code.\n"
+"Try it with Clean now"
+msgstr ""
+"Místo z G-kódu autora.\n"
+"Vyzkoušejte čištění"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Back right corner"
+msgstr "Pravý zadní roh"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"The place is the one its author gives: only the height is missing.\n"
+"Remove any print. The printer homes, then the head goes above the wiper."
+msgstr ""
+"Místo udává autor: chybí jen výška.\n"
+"Odstraňte výtisk. Tiskárna najde počátek a hlava zajede nad stěrku."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"Show the printer one corner of the pad, then its height.\n"
+"Remove any print. The printer homes, then the head comes to the front."
+msgstr ""
+"Ukažte tiskárně jeden roh podložky, pak výšku.\n"
+"Odstraňte výtisk. Tiskárna najde počátek a hlava přijede dopředu."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+#, c-format
+msgid "Start %s, stop %s"
+msgstr "Start %s, stop %s"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+#, c-format
+msgid "Line K = %s"
+msgstr "Linie K = %s"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Settings imported.\n"
+"In Nozzle wiper, show its height again. Check the vents before the first print."
+msgstr ""
+"Nastavení importováno.\n"
+"Ve stěrce trysky znovu ukažte její výšku. Před tiskem zkontrolujte průduchy."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"The USB drive stopped answering: only some settings were imported. Import "
+"them again after the restart."
+msgstr ""
+"USB disk přestal odpovídat: importována jen část nastavení. Po restartu to "
+"zopakujte."

@@ -15100,7 +15100,7 @@ msgstr "Vitesse de Prusa"
 #: src/gui/od3d/screen_filament_presets_od3d.cpp
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid "Keep mine"
-msgstr "Garder les miennes"
+msgstr "Garder les miens"
 
 #: src/gui/od3d/screen_mmu_speed_od3d.cpp
 msgid ""
@@ -18371,3 +18371,213 @@ msgstr "Revenir à Prusa Connect"
 #: src/gui/screen_menu_connect.cpp
 msgid "The printer will leave this server. Then add it to Prusa Connect again. Proceed?"
 msgstr "L'imprimante va quitter ce serveur. Il faudra ensuite l'ajouter de nouveau à Prusa Connect. Continuer ?"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Top vents\n"
+"Off, automatic or by hand"
+msgstr ""
+"Volets du haut\n"
+"Arrêt, automatiques ou à la main"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Top vents"
+msgstr "Volets du haut"
+
+#: src/gui/od3d/screen_vents_od3d.hpp
+msgid ""
+"Auto: the head pushes the lever.\n"
+"No lever, or an MMU on top: Off."
+msgstr ""
+"Auto : la tête pousse le levier.\n"
+"Pas de levier, ou un MMU dessus : Arrêt."
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close the vents now"
+msgstr "Fermer les volets maintenant"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open the vents now"
+msgstr "Ouvrir les volets maintenant"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"The head goes to the lever and pushes it.\n"
+"Stay near the power switch the first time."
+msgstr ""
+"La tête va au levier et le pousse.\n"
+"Restez près de l'interrupteur la première fois."
+
+#: src/gui/od3d/screen_vents_od3d.hpp
+msgid "Where is the lever"
+msgstr "Où est le levier"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"My own lever\n"
+"Off: at Prusa's place"
+msgstr ""
+"Mon propre levier\n"
+"Arrêt : à la place de Prusa"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Line of the lever (Y)"
+msgstr "Ligne du levier (Y)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open: starts at (X)"
+msgstr "Ouvrir : part de (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open: pushes to (X)"
+msgstr "Ouvrir : jusqu'à (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close: starts at (X)"
+msgstr "Fermer : part de (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close: pushes to (X)"
+msgstr "Fermer : jusqu'à (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Impossible place:\n"
+"push 5 to 60 mm"
+msgstr ""
+"Place impossible :\n"
+"pousser 5 à 60 mm"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Turn on\n"
+"My own lever first"
+msgstr ""
+"Activez d'abord\n"
+"Mon propre levier"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "Insert a USB drive first."
+msgstr "Branchez d'abord une clé USB."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"No OD3D_CONFIG.TXT on the USB drive. Export it first from the other printer."
+msgstr ""
+"Pas de fichier OD3D_CONFIG.TXT sur la clé. Exportez-le d'abord depuis "
+"l'autre imprimante."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "The file could not be written. Check the USB drive."
+msgstr "Le fichier n'a pas pu être écrit. Vérifiez la clé USB."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "This settings file is damaged. Nothing was changed."
+msgstr "Ce fichier de réglages est abîmé. Rien n'a changé."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "These settings come from another printer model. Nothing was changed."
+msgstr ""
+"Ces réglages viennent d'un autre modèle d'imprimante. Rien n'a changé."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Export the settings\n"
+"To copy this printer"
+msgstr ""
+"Exporter les réglages\n"
+"Pour copier cette imprimante"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Settings saved in OD3D_CONFIG.TXT: hardware, wiper, vents, filaments, screen.\n"
+"No password and no calibration in it."
+msgstr ""
+"Réglages enregistrés dans OD3D_CONFIG.TXT : matériel, essuyeur, volets, filaments, écran.\n"
+"Ni mot de passe ni calibration dedans."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Import settings\n"
+"From another printer"
+msgstr ""
+"Importer des réglages\n"
+"D'une autre imprimante"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Replace this printer's settings?\n"
+"Same hardware needed. The network and the calibrations stay. The printer then restarts."
+msgstr ""
+"Remplacer les réglages de cette imprimante ?\n"
+"Il faut le même matériel. Le réseau et les calibrations restent. L'imprimante redémarre ensuite."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"More wipers\n"
+"Places from their authors"
+msgstr ""
+"Autres essuyeurs\n"
+"Places données par les auteurs"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"None for\n"
+"this printer yet"
+msgstr ""
+"Aucun encore pour\n"
+"cette imprimante"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Place of the author's G-code.\n"
+"Try it with Clean now"
+msgstr ""
+"Place du G-code de l'auteur.\n"
+"À essayer : Nettoyer"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Back right corner"
+msgstr "Coin arrière droit"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"The place is the one its author gives: only the height is missing.\n"
+"Remove any print. The printer homes, then the head goes above the wiper."
+msgstr ""
+"La place est celle que donne son auteur : il ne manque que la hauteur.\n"
+"Retirez toute pièce. L'origine se fait, puis la tête va au-dessus de l'essuyeur."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"Show the printer one corner of the pad, then its height.\n"
+"Remove any print. The printer homes, then the head comes to the front."
+msgstr ""
+"Montrez à l'imprimante un coin du tampon, puis sa hauteur.\n"
+"Retirez toute pièce. L'origine se fait, puis la tête vient devant."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+#, c-format
+msgid "Start %s, stop %s"
+msgstr "Départ %s, arrêt %s"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+#, c-format
+msgid "Line K = %s"
+msgstr "Ligne K = %s"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Settings imported.\n"
+"In Nozzle wiper, show its height again. Check the vents before the first print."
+msgstr ""
+"Réglages importés.\n"
+"Dans Essuyeur de buse, montrez de nouveau sa hauteur. Vérifiez les volets avant la première impression."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"The USB drive stopped answering: only some settings were imported. Import "
+"them again after the restart."
+msgstr ""
+"La clé USB ne répond plus : une partie seulement des réglages est importée. "
+"Recommencez après le redémarrage."

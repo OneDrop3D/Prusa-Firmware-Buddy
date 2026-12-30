@@ -18802,3 +18802,212 @@ msgstr "Zurück zu Prusa Connect"
 #: src/gui/screen_menu_connect.cpp
 msgid "The printer will leave this server. Then add it to Prusa Connect again. Proceed?"
 msgstr "Der Drucker verlässt diesen Server. Danach erneut zu Prusa Connect hinzufügen. Fortfahren?"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Top vents\n"
+"Off, automatic or by hand"
+msgstr ""
+"Obere Klappen\n"
+"Aus, automatisch, von Hand"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Top vents"
+msgstr "Obere Klappen"
+
+#: src/gui/od3d/screen_vents_od3d.hpp
+msgid ""
+"Auto: the head pushes the lever.\n"
+"No lever, or an MMU on top: Off."
+msgstr ""
+"Auto: Der Kopf schiebt den Hebel.\n"
+"Ohne Hebel oder mit MMU oben: Aus."
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close the vents now"
+msgstr "Klappen jetzt schließen"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open the vents now"
+msgstr "Klappen jetzt öffnen"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"The head goes to the lever and pushes it.\n"
+"Stay near the power switch the first time."
+msgstr ""
+"Der Kopf fährt zum Hebel und schiebt ihn.\n"
+"Bleiben Sie beim ersten Mal am Schalter."
+
+#: src/gui/od3d/screen_vents_od3d.hpp
+msgid "Where is the lever"
+msgstr "Wo ist der Hebel"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"My own lever\n"
+"Off: at Prusa's place"
+msgstr ""
+"Eigener Hebel\n"
+"Aus: am Platz von Prusa"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Line of the lever (Y)"
+msgstr "Linie des Hebels (Y)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open: starts at (X)"
+msgstr "Öffnen: ab (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Open: pushes to (X)"
+msgstr "Öffnen: bis (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close: starts at (X)"
+msgstr "Schließen: ab (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid "Close: pushes to (X)"
+msgstr "Schließen: bis (X)"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Impossible place:\n"
+"push 5 to 60 mm"
+msgstr ""
+"Unmöglich:\n"
+"5 bis 60 mm weit"
+
+#: src/gui/od3d/screen_vents_od3d.cpp
+msgid ""
+"Turn on\n"
+"My own lever first"
+msgstr ""
+"Zuerst einschalten:\n"
+"Eigener Hebel"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "Insert a USB drive first."
+msgstr "Zuerst USB-Stick einstecken."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"No OD3D_CONFIG.TXT on the USB drive. Export it first from the other printer."
+msgstr ""
+"Kein OD3D_CONFIG.TXT auf dem Stick. Zuerst vom anderen Drucker exportieren."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "The file could not be written. Check the USB drive."
+msgstr "Datei nicht geschrieben. USB-Stick prüfen."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "This settings file is damaged. Nothing was changed."
+msgstr "Diese Datei ist beschädigt. Nichts wurde geändert."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "These settings come from another printer model. Nothing was changed."
+msgstr ""
+"Diese Einstellungen sind von einem anderen Modell. Nichts wurde geändert."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Export the settings\n"
+"To copy this printer"
+msgstr ""
+"Einstellungen exportieren\n"
+"Drucker kopieren"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Settings saved in OD3D_CONFIG.TXT: hardware, wiper, vents, filaments, screen.\n"
+"No password and no calibration in it."
+msgstr ""
+"Gespeichert in OD3D_CONFIG.TXT: Hardware, Abstreifer, Klappen, Filamente, Anzeige.\n"
+"Ohne Passwort und Kalibrierung."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Import settings\n"
+"From another printer"
+msgstr ""
+"Importieren\n"
+"Von einem anderen Drucker"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Replace this printer's settings?\n"
+"Same hardware needed. The network and the calibrations stay. The printer then restarts."
+msgstr ""
+"Einstellungen dieses Druckers ersetzen?\n"
+"Gleiche Hardware nötig. Netzwerk und Kalibrierungen bleiben. Danach startet er neu."
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"More wipers\n"
+"Places from their authors"
+msgstr ""
+"Weitere Abstreifer\n"
+"Plätze von den Autoren"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"None for\n"
+"this printer yet"
+msgstr ""
+"Noch keine für\n"
+"diesen Drucker"
+
+#: src/gui/od3d/screen_wiper_od3d.cpp
+msgid ""
+"Place of the author's G-code.\n"
+"Try it with Clean now"
+msgstr ""
+"Platz aus dem G-Code.\n"
+"Jetzt testen"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid "Back right corner"
+msgstr "Ecke hinten rechts"
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"The place is the one its author gives: only the height is missing.\n"
+"Remove any print. The printer homes, then the head goes above the wiper."
+msgstr ""
+"Den Platz gibt der Autor an: nur die Höhe fehlt.\n"
+"Druck entfernen. Nach der Referenzfahrt fährt der Kopf über den Abstreifer."
+
+#: src/gui/od3d/screen_wiper_guide_od3d.cpp
+msgid ""
+"Show the printer one corner of the pad, then its height.\n"
+"Remove any print. The printer homes, then the head comes to the front."
+msgstr ""
+"Zeigen Sie eine Ecke des Kissens, dann die Höhe.\n"
+"Druck entfernen. Nach der Referenzfahrt kommt der Kopf nach vorn."
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+#, c-format
+msgid "Start %s, stop %s"
+msgstr "Start %s, Stopp %s"
+
+#: src/gui/od3d/screen_pa_od3d.cpp
+#, c-format
+msgid "Line K = %s"
+msgstr "Linie K = %s"
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"Settings imported.\n"
+"In Nozzle wiper, show its height again. Check the vents before the first print."
+msgstr ""
+"Einstellungen importiert.\n"
+"Im Düsenwischer die Höhe neu zeigen. Vor dem ersten Druck die Klappen prüfen."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid ""
+"The USB drive stopped answering: only some settings were imported. Import "
+"them again after the restart."
+msgstr ""
+"Der USB-Stick antwortet nicht mehr: nur teilweise importiert. Nach dem "
+"Neustart wiederholen."

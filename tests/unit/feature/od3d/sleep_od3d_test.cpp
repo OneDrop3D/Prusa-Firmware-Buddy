@@ -4,6 +4,7 @@
 #include <feature/od3d/sleep_math_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 using namespace od3d::sleep;
 
@@ -373,5 +374,54 @@ TEST_CASE("sleep: dim is lifted by printer events, not by a tool change") {
         f.w.door_open = true;
         f.idle.step(min_ms + 100, f.s, f.w);
         CHECK_FALSE(f.idle.dimmed());
+    }
+}
+
+TEST_CASE("sleep: screen only, from Home Assistant (T288)") {
+    Fixture f;
+    SECTION("at rest, stays dark, one touch wakes everything") {
+        f.idle.set_screen(1000, false);
+        CHECK(f.idle.dimmed());
+        CHECK(f.idle.screen_only());
+        f.idle.step(20 * min_ms, f.s, f.w); // la veille arrive par-dessus
+        CHECK(f.idle.dimmed());
+        CHECK(f.idle.asleep());
+        CHECK(f.idle.input(20 * min_ms + 10, Input::touch, true)); // avalé
+        CHECK_FALSE(f.idle.dimmed());
+        CHECK_FALSE(f.idle.asleep());
+    }
+    SECTION("work, a question, or the door light it up") {
+        f.idle.set_screen(1000, false);
+        const int what = GENERATE(0, 1, 2);
+        (what == 0 ? f.w.busy : what == 1 ? f.w.needs_user : f.w.door_open) = true;
+        f.idle.step(2000, f.s, f.w);
+        CHECK_FALSE(f.idle.dimmed());
+    }
+    SECTION("during a print, until its end") {
+        f.w.busy = true;
+        f.idle.step(1000, f.s, f.w);
+        f.idle.set_screen(1100, false);
+        f.idle.step(90 * min_ms, f.s, f.w);
+        CHECK(f.idle.dimmed());
+        f.w.busy = false;
+        f.idle.step(91 * min_ms, f.s, f.w);
+        CHECK_FALSE(f.idle.dimmed());
+    }
+    SECTION("refused while someone is needed; on wakes a sleeping printer") {
+        f.w.needs_user = true;
+        f.idle.step(1000, f.s, f.w);
+        f.idle.set_screen(1100, false);
+        CHECK_FALSE(f.idle.dimmed());
+        f.w.needs_user = false;
+        f.fall_asleep();
+        f.idle.set_screen(11 * min_ms, true);
+        CHECK_FALSE(f.idle.asleep());
+    }
+    SECTION("the knob's dim keeps turning the lights off too") {
+        f.w.busy = true;
+        f.idle.step(1000, f.s, f.w);
+        f.idle.set_screen(1100, false);
+        CHECK(f.idle.dim_now(true, false));
+        CHECK_FALSE(f.idle.screen_only());
     }
 }

@@ -6,10 +6,11 @@ Derrière la clé PrusaLink (`X-Api-Key`), comme le reste de `/api/v1`. Rien ici
 
 | Requête | Effet |
 |---|---|
-| `GET /api/v1/od3d/home` | `{"version":1,"theme":3,"theme_waiting":false,"themes_revision":0,"screen":100,"light":255,"bar":"auto"}` |
+| `GET /api/v1/od3d/home` | `{"version":1,"theme":3,"theme_waiting":false,"themes_revision":0,"screen":100,"screen_on":true,"light":255,"bar":"auto"}` |
 | `GET /api/v1/od3d/home/themes` | `[{"id":0,"name":"Classic"},…]` ; à relire quand `themes_revision` change |
 | `PUT /api/v1/od3d/home/theme/<id>` | thème ; pendant une impression il attend la fin (`theme_waiting`) |
 | `PUT /api/v1/od3d/home/screen/<10 à 100>` | luminosité de l'écran, en % |
+| `PUT /api/v1/od3d/home/screen/off` ou `on` | écran seul, sans rien couper ; un toucher, la porte, une question, une erreur, le début ou la fin d'un travail le rallument |
 | `PUT /api/v1/od3d/home/light/<0 à 255>` | éclairage de l'enceinte (blanc seulement sur la CORE One) |
 | `PUT /api/v1/od3d/home/bar/<rrggbb>` ou `bar/auto` | barre sous l'écran et bandeau du plateau ; `000000` : éteints |
 

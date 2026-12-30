@@ -9,6 +9,7 @@
 #include "widgets_od3d.hpp"
 
 #include <feature/activity_tracker/activity_tracker.hpp>
+#include <feature/od3d/home_od3d.hpp>
 #include <feature/od3d/sleep_od3d.hpp>
 #include <feature/od3d/stylo_od3d.hpp>
 
@@ -122,7 +123,7 @@ namespace {
             }
         }
         // Éteint pendant l'impression : les lumières aussi, rien d'autre (ni ventilateurs, ni moteurs, ni chauffes)
-        publish(s.enabled, (idle.asleep() && s.light) || idle.dimmed(), idle.asleep() && s.fans, idle.asleep());
+        publish(s.enabled, (idle.asleep() && s.light) || (idle.dimmed() && !idle.screen_only()), idle.asleep() && s.fans, idle.asleep());
     }
 
 } // namespace
@@ -147,6 +148,9 @@ void gui_step() {
         if (const Due due = idle.take_due(now, s); due.motors || due.heaters) {
             request(due);
         }
+    }
+    if (const int8_t wanted = home::wanted_screen.exchange(home::screen_as_is); wanted != home::screen_as_is) { // T288
+        idle.set_screen(now, wanted);
     }
     apply(s);
 }

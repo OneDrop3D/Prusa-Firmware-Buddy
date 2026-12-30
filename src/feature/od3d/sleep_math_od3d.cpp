@@ -21,7 +21,7 @@ bool Idle::step(uint32_t now_ms, const Settings &s, const Watch &w) {
         || (w.usb && !last.usb) // insertion seulement
         || (w.door_open && !last.door_open) // ouverture seulement (T173)
         || w.mmu != last.mmu;
-    if (dimmed_ && (!w.busy || w.needs_user || w.print_state != last.print_state || w.fsm_dim != last.fsm_dim || (w.door_open && !last.door_open))) {
+    if (dimmed_ && (w.busy != dimmed_busy_ || w.needs_user || w.print_state != last.print_state || w.fsm_dim != last.fsm_dim || (w.door_open && !last.door_open))) {
         dimmed_ = false;
     }
     last = w;
@@ -45,6 +45,7 @@ bool Idle::input(uint32_t now_ms, Input in, bool screen_off) {
     }
     if (dimmed_) {
         dimmed_ = false;
+        asleep_ = false; // éteint au repos, puis endormie : une seule entrée réveille tout
         woke_ms = now_ms;
         grace = true;
         swallow_button = in == Input::button;
@@ -92,8 +93,23 @@ bool Idle::dim_now(bool printing, bool from_button) {
         return false;
     }
     dimmed_ = true;
+    screen_only_ = false;
+    dimmed_busy_ = true;
     swallow_button = from_button;
     return true;
+}
+
+void Idle::set_screen(uint32_t now_ms, bool on) {
+    if (on) {
+        dimmed_ = false;
+        asleep_ = false;
+        activity_ms = now_ms;
+    } else if (!dimmed_ && !last.needs_user) {
+        dimmed_ = true;
+        screen_only_ = true;
+        dimmed_busy_ = last.busy;
+        swallow_button = false;
+    }
 }
 
 Due Idle::take_due(uint32_t now_ms, const Settings &s) {

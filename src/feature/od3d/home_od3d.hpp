@@ -21,10 +21,15 @@ inline std::atomic<int32_t> bar = bar_auto;
 /// Thème demandé (valeur du réglage « OD3D Theme »), que l'interface met en place dans son fil ; no_theme : aucun
 inline std::atomic<int32_t> wanted_theme = no_theme;
 
+/// Écran à allumer (1) ou à éteindre (0), par le fil de l'interface
+inline constexpr int8_t screen_as_is = -1;
+inline std::atomic<int8_t> wanted_screen = screen_as_is;
+
 struct Command {
     enum class Key : uint8_t {
         theme,
         screen, ///< %, min_screen à 100
+        screen_on, ///< 0 ou 1
         light, ///< 0 à 255
         bar,
     };
@@ -34,7 +39,7 @@ struct Command {
     bool operator==(const Command &) const = default;
 };
 
-/// « theme/3 », « screen/60 », « light/128 », « bar/ff0000 », « bar/auto » ; rien si ce n'est pas exactement cela
+/// « theme/3 », « screen/60 », « screen/off », « light/128 », « bar/ff0000 », « bar/auto » ; rien si ce n'est pas exactement cela
 constexpr std::optional<Command> parse(std::string_view text) {
     const size_t slash = text.find('/');
     if (slash == text.npos) {
@@ -59,6 +64,9 @@ constexpr std::optional<Command> parse(std::string_view text) {
         return made(Key::theme, number(10, 0, 255));
     }
     if (key == "screen") {
+        if (value == "on" || value == "off") {
+            return Command { Key::screen_on, value == "on" };
+        }
         return made(Key::screen, number(10, min_screen, 100));
     }
     if (key == "light") {

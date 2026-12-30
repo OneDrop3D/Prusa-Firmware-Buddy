@@ -123,6 +123,13 @@ public:
 
     bool dimmed() const { return dimmed_; }
 
+    /// T288, Home Assistant : l'écran seul éteint ou rallumé, au repos comme en impression ; les lumières ont leur propre commande.
+    /// Rallumé par tout ce qui lève dim_now(), et quand l'imprimante se met au travail ou finit. Sans effet si on attend quelqu'un
+    void set_screen(uint32_t now_ms, bool on);
+
+    /// L'extinction en cours (dimmed) ne concerne que l'écran
+    bool screen_only() const { return screen_only_; }
+
     /// Un écran attend l'utilisateur (retour du 16/12) : le délai de la veille automatique repart. Ne réveille pas une
     /// imprimante déjà endormie (« Mettre en veille maintenant » depuis un écran de réglages)
     void keep_awake(uint32_t now_ms) {
@@ -149,6 +156,8 @@ private:
     bool started = false;
     bool asleep_ = false;
     bool dimmed_ = false;
+    bool screen_only_ = false;
+    bool dimmed_busy_ = true; ///< imprimante occupée à l'extinction : un changement rallume
     bool grace = false; ///< réveil par une entrée, écran éteint : grace_ms à partir de woke_ms
     bool swallow_button = false; ///< réveil par le bouton : avaler jusqu'au relâchement
     bool motors_done = false;

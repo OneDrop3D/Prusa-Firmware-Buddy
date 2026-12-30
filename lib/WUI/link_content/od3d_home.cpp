@@ -11,6 +11,7 @@
 
 #include <feature/od3d/home_od3d.hpp>
 #include <feature/od3d/store_od3d.hpp>
+#include <gui/od3d/sleep_gui_od3d.hpp>
 #include <gui/od3d/theme_od3d.hpp>
 #include <gui/od3d/theme_perso_od3d.hpp>
 #include <leds/led_manager.hpp>
@@ -46,6 +47,7 @@ namespace {
             JSON_FIELD_BOOL("theme_waiting", wanted != home::no_theme) JSON_COMMA;
             JSON_FIELD_INT("themes_revision", static_cast<int>(tp::changes.load())) JSON_COMMA;
             JSON_FIELD_INT("screen", leds::LEDManager::instance().get_lcd_brightness()) JSON_COMMA;
+            JSON_FIELD_BOOL("screen_on", !od3d::sleep::screen_off()) JSON_COMMA;
             JSON_FIELD_INT("light", leds::SideStripHandler::instance().get_max_brightness()) JSON_COMMA;
             JSON_FIELD_STR("bar", color);
         JSON_OBJ_END;
@@ -69,6 +71,9 @@ namespace {
             break;
         case Key::screen:
             leds::LEDManager::instance().set_lcd_brightness(uint8_t(c.value));
+            break;
+        case Key::screen_on:
+            home::wanted_screen = int8_t(c.value);
             break;
         case Key::light:
             leds::SideStripHandler::instance().set_max_brightness(uint8_t(c.value));

@@ -40,14 +40,15 @@ namespace {
 #if HAS_EXTENDED_PRINTER_TYPE()
             &s.extended_printer_type,
 #endif
-            &s.touch_sig_workaround,
-            &s.reduce_display_baudrate,
             &s.fan_check_enabled,
 #if HAS_EMERGENCY_STOP()
             &s.emergency_stop_enable,
             &s.emergency_stop_disable_consent_given,
 #endif
             &s.happy_printing_seen,
+#if HAS_HEATBED_SCREWS_DURING_TRANSPORT()
+            &s.heatbed_screws_removal_approved,
+#endif
             &o.od3d_update_tried,
             &o.od3d_priority_by_hand,
         };
@@ -70,7 +71,9 @@ namespace {
     }
 
     bool exported(const Store &s, const journal::StoredItem &item) {
-        return (item.flags & wanted) && !(item.flags & never) && item.size <= max_value && !stays(s.data + item.offset);
+        // Pas par mm, courants, course en Z, contournements de l'écran : réglés pour cette machine, dangereux sur une autre
+        constexpr journal::ItemFlags tuned = ItemFlag::hw_config | ItemFlag::common_misconfigurations;
+        return (item.flags & wanted) && !(item.flags & never) && (item.flags & tuned) != tuned && item.size <= max_value && !stays(s.data + item.offset);
     }
 
     struct File {
@@ -174,7 +177,7 @@ Result read_file() {
     if (const Result r = scan(text, [](const Line &) {}); r != Result::ok) {
         return r; // rien n'a changé
     }
-    return scan(text, [](const Line &line) {
+    const Result r = scan(text, [](const Line &line) {
         for_each_store([&line](const Store &s) {
             if (s.name != line.store) {
                 return;
@@ -193,6 +196,12 @@ Result read_file() {
             }
         });
     });
+    // La hauteur d'un essuyeur du plateau se montre sur chaque machine : la buse descend dessus
+    if (auto w = od3d_store().od3d_wiper.get(); w.mount == wiper::Mount::bed && w.known & wiper::Saved::height) {
+        w.known &= uint8_t(~wiper::Saved::height);
+        od3d_store().od3d_wiper.set(w);
+    }
+    return r == Result::ok ? r : Result::partial;
 }
 
 } // namespace od3d::config_clone

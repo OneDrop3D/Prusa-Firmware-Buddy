@@ -33,6 +33,10 @@ namespace {
         case Result::damaged:
             warn_box(N_("This settings file is damaged. Nothing was changed."));
             break;
+        case Result::partial:
+            warn_box(N_("The USB drive stopped answering: only some settings were imported. Import them again after the restart."));
+            sys_reset();
+            break;
         case Result::other_model:
             warn_box(N_("These settings come from another printer model. Nothing was changed."));
             break;
@@ -60,7 +64,7 @@ void MI_CONFIG_IMPORT::click(IWindowMenu &) {
         return;
     }
     if (done(config_clone::read_file())) {
-        MsgBoxInfo(_("Settings imported.\nCheck the wiper and the vents before the first print."), Responses_Ok);
+        MsgBoxInfo(_("Settings imported.\nIn Nozzle wiper, show its height again. Check the vents before the first print."), Responses_Ok);
         sys_reset(); // les réglages se lisent au démarrage
     }
 }

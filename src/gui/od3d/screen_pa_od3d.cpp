@@ -273,7 +273,12 @@ void ScreenPa::show_values() {
     // La courbe de force, son K, et ce que les deux fronts disent chacun de leur côté
     const pa::LastRun &run = pa::last_run();
     model.curve = !pa::is_running() && run.slot == slot && run.best.step_s > 0;
-    snprintf(legend_text.data(), legend_text.size(), "K = %.4f", double(run.k_best));
+    {
+        StringViewUtf8Parameters<8> number;
+        char k[8];
+        snprintf(k, sizeof(k), "%.4f", double(run.k_best));
+        _("Line K = %s").formatted(number, k).copyToRAM(legend_text.data(), legend_text.size()); // la ligne imprimée la plus proche du K retenu
+    }
     ends_text[0] = '\0';
     if (std::isfinite(run.choice.k_rise) && std::isfinite(run.choice.k_fall)) {
         StringViewUtf8Parameters<16> numbers;

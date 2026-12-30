@@ -17,7 +17,7 @@ using VentState = buddy::Chamber::VentState;
 bool execute_control(VentState target_state);
 
 #if !HAS_INDX()
-/// OneDrop3D (30/12) : où est le levier : la place de l'utilisateur si elle est bonne, sinon celle de Prusa
+/// OneDrop3D (30/12) : où est le levier : la place de l'utilisateur (à contrôler : vents::valid()), sinon celle de Prusa
 od3d::vents::Place place();
 od3d::vents::Limits limits();
 #endif

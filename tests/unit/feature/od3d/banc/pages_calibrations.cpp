@@ -367,7 +367,7 @@ PaPage pa(const char *k, const char *sub, const char *alert, bool curve, bool su
     p.m.value = { .label = ui::raw("PLA Prusament"), .value = has ? ui::raw(k) : ui::tr(N_("To measure")), .sub = ui::raw(sub), .tone = has ? Tone::neutral : Tone::warning, .big = true };
     p.m.alert = ui::tr(alert);
     p.m.curve = curve;
-    p.m.k = ui::raw("K = 0.0350");
+    p.m.k = ui::raw(say(N_("Line K = %s"), "0.0350"));
     p.m.ends = ui::raw(say(N_("Start %s, stop %s"), "0.034", "0.036"));
     p.m.toggles = { {
         { .label = ui::tr(N_("Printer PA")), .accessory = ui::Accessory::toggle_on },

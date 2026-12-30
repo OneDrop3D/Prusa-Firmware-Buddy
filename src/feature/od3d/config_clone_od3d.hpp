@@ -18,6 +18,7 @@ enum class Result : uint8_t {
     write_failed,
     damaged, ///< pas notre fichier, coupé ou modifié : rien n'a changé
     other_model, ///< d'une autre imprimante : rien n'a changé
+    partial, ///< clé retirée en route : une partie seulement, l'imprimante doit redémarrer aussi
 };
 
 /// Fil de l'interface, hors impression

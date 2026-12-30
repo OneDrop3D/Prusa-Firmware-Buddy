@@ -1132,21 +1132,13 @@ namespace {
         // Réglages remis à la fin ; « Passer » sur l'écran Impression arrête la mesure, l'impression continue
         session::Session session(stop_requested, true);
         fast_moves(rq.params);
-        // Bloc palpé avec la pièce : pas de palpage, la buse monte déjà ; sinon (origine perdue, maillage refusé) départ complet
-        Error e = Error::none;
-        bool reuse = plan.leveled && !axes_need_homing();
-        if (reuse) {
-            st_phase = Phase::bed;
-            e = error_of(session.heat_bed(t.bed, t.nozzle));
-            if (e == Error::none) {
-                set_bed_leveling_enabled(true);
-                reuse = planner.leveling_active;
-            }
+        // Le maillage du fichier sert tel quel. Jamais refait ici : le fichier ne palpera plus, et toute l'impression se ferait sur
+        // un maillage pris à côté de la pièce. Origine perdue ou maillage refusé : pas de mesure
+        if (!plan.leveled || axes_need_homing() || !planner.leveling_active) {
+            return Error::leveling;
         }
-        if (e == Error::none && !reuse) {
-            e = prepare_bed(session, plan.block, t);
-            plan.leveled = e == Error::none;
-        }
+        st_phase = Phase::bed;
+        Error e = error_of(session.heat_bed(t.bed, t.nozzle));
 
         // Comme le G-code de départ du MMU : au-dessus du début de la purge, purge pendant la montée de la buse ; purge
         // sous les lignes, dans leur sens (le long de Y pour un bloc tourné)

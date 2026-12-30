@@ -131,11 +131,16 @@ od3d::vents::Limits limits() {
 
 od3d::vents::Place place() {
     const auto p = od3d_store().od3d_vents.get();
-    return p.custom && od3d::vents::valid(p, limits()) ? p : prusa_place;
+    return p.custom ? p : prusa_place;
 }
 #endif
 
 bool execute_control(VentState target_state) {
+#if !HAS_INDX()
+    if (!od3d::vents::valid(place(), limits())) {
+        return false; // OneDrop3D : levier de l'utilisateur mal placé ; celui de Prusa n'est peut-être plus là
+    }
+#endif
     const bool open = (target_state == VentState::open);
 
     PrintStatusMessageGuard psm_guard;

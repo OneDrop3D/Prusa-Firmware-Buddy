@@ -674,3 +674,7 @@ target_include_directories(
 target_compile_definitions(file_list_od3d_tests PUBLIC LAZYFILELIST_UNITTEST)
 target_link_libraries(file_list_od3d_tests buddy_utils byte_utils)
 add_catch_test(file_list_od3d_tests)
+
+add_executable(home_od3d_tests ${CMAKE_CURRENT_SOURCE_DIR}/home_test.cpp)
+target_include_directories(home_od3d_tests PUBLIC ${CMAKE_SOURCE_DIR}/src)
+add_catch_test(home_od3d_tests)

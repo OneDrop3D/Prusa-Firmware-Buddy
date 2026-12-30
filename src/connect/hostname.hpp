@@ -31,4 +31,7 @@ bool compress_host(const char *host, char *buffer, size_t buffer_len);
 // wouldn't fit, it leaves the original intact.
 void decompress_host(char *host, size_t host_buffer);
 
+// OneDrop3D: the (decompressed) host is a SimplyPrint server, which has its own root certificate.
+bool is_simplyprint(const char *host);
+
 } // namespace connect_client

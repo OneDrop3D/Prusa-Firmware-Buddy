@@ -60,3 +60,14 @@ TEST_CASE("connect::Looks like compressed", "[connect]") {
     // Nothing changed.
     REQUIRE(strcmp(buffer, impostor) == 0);
 }
+
+TEST_CASE("connect::SimplyPrint host (OneDrop3D)", "[connect]") {
+    CHECK(is_simplyprint("prusa.simplyprint.io"));
+    CHECK(is_simplyprint("PRUSA.SimplyPrint.IO"));
+    for (const char *host : { "", "simplyprint.io", "buddy-a.connect.prusa3d.com", "prusa.simplyprint.io.example.com", "evilsimplyprint.io" }) {
+        CHECK_FALSE(is_simplyprint(host));
+    }
+    // The address SimplyPrint puts in its settings file fits into the config store
+    char buffer[21];
+    CHECK(compress_host("prusa.simplyprint.io", buffer, sizeof buffer));
+}

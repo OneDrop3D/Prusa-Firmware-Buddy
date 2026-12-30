@@ -8,6 +8,7 @@ target_sources(
             http_lifetime.cpp
             link_content/basic_gets.cpp
             link_content/od3d_error.cpp
+            link_content/od3d_home.cpp
             link_content/previews.cpp
             link_content/prusa_api_helpers.cpp
             link_content/prusa_link_api_octo.cpp

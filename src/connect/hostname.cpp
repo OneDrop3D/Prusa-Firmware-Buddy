@@ -80,4 +80,10 @@ void decompress_host(char *host, size_t host_buffer) {
     strcpy(host + len - 2, suffixes[idx]);
 }
 
+bool is_simplyprint(const char *host) {
+    static constexpr char domain[] = ".simplyprint.io";
+    const size_t len = strlen(host), suffix = sizeof(domain) - 1;
+    return len > suffix && strcasecmp(host + len - suffix, domain) == 0;
+}
+
 } // namespace connect_client

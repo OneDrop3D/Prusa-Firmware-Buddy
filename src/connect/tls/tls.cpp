@@ -1,5 +1,6 @@
 #include "tls.hpp"
 #include "certificate.h"
+#include "../hostname.hpp"
 #include <string.h>
 #include <stdbool.h>
 #include <memory>
@@ -154,7 +155,7 @@ std::optional<Error> tls::connection(const char *connection_host, uint16_t conne
             return Error::Tls;
         }
     } else {
-        for (const auto &cert : certificates) {
+        for (const auto &cert : is_simplyprint(destination_host) ? simplyprint_certificates : certificates) {
             if ((status = mbedtls_x509_crt_parse_der_nocopy(&ctxs.x509_certificate, cert.data(), cert.size())) != 0) {
                 return Error::InternalError;
             }

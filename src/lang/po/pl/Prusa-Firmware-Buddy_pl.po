@@ -18569,3 +18569,11 @@ msgstr ""
 "Akcelerometr odpowiada dobrze\n"
 "Drukarka pominęła część pomiarów. Kabel wygląda dobrze.\n"
 "Spróbuj ponownie."
+
+#: src/gui/screen_menu_connect.cpp
+msgid "Back to Prusa Connect"
+msgstr "Wróć do Prusa Connect"
+
+#: src/gui/screen_menu_connect.cpp
+msgid "The printer will leave this server. Then add it to Prusa Connect again. Proceed?"
+msgstr "Drukarka opuści ten serwer. Potem dodaj ją ponownie do Prusa Connect. Kontynuować?"

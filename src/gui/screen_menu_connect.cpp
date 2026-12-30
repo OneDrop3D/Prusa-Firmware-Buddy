@@ -146,6 +146,40 @@ void MI_CONNECT_REGISTER::click([[maybe_unused]] IWindowMenu &window_menu) {
     }
 }
 
+#if HAS_OD3D_UI()
+static bool on_prusa_connect() {
+    return config_store().connect_host.get() == config_store_ns::defaults::connect_host;
+}
+
+MI_CONNECT_PRUSA::MI_CONNECT_PRUSA()
+    : IWindowMenuItem {
+        _("Back to Prusa Connect"),
+        &img::reset_16x16,
+        is_enabled_t::yes,
+        on_prusa_connect() ? is_hidden_t::yes : is_hidden_t::no,
+        expands_t::no,
+    } {}
+
+void MI_CONNECT_PRUSA::Loop() {
+    set_is_hidden(on_prusa_connect()); // un autre serveur vient d'être chargé
+}
+
+void MI_CONNECT_PRUSA::click([[maybe_unused]] IWindowMenu &window_menu) {
+    if (MsgBoxQuestion(_("The printer will leave this server. Then add it to Prusa Connect again. Proceed?"), Responses_YesNo) != Response::Yes) {
+        return;
+    }
+    auto &store = config_store();
+    auto transaction = store.get_backend().transaction_guard();
+    store.connect_host.set_to_default();
+    store.connect_port.set_to_default();
+    store.connect_tls.set_to_default();
+    store.connect_custom_tls_cert.set_to_default();
+    store.connect_proxy_host.set_to_default();
+    store.connect_proxy_port.set_to_default();
+    store.connect_token.set_to_default();
+}
+#endif
+
 ScreenMenuConnect::ScreenMenuConnect()
     : ScreenMenuConnectBase {
         _("PRUSA CONNECT"),

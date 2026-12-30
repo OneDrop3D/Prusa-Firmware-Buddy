@@ -18705,3 +18705,11 @@ msgstr ""
 "L'accelerometro risponde bene\n"
 "La stampante ha perso alcune misure. Il cavo sembra a posto.\n"
 "Riprova."
+
+#: src/gui/screen_menu_connect.cpp
+msgid "Back to Prusa Connect"
+msgstr "Torna a Prusa Connect"
+
+#: src/gui/screen_menu_connect.cpp
+msgid "The printer will leave this server. Then add it to Prusa Connect again. Proceed?"
+msgstr "La stampante lascerà questo server. Poi aggiungila di nuovo a Prusa Connect. Continuare?"

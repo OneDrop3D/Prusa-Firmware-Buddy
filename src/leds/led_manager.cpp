@@ -14,6 +14,7 @@
 #include <feature/od3d/sleep_od3d.hpp> // OneDrop3D (F39)
 #include <option/has_od3d_ui.h>
 #if HAS_OD3D_UI()
+    #include <feature/od3d/home_od3d.hpp>
     #include <gui/od3d/led_bar_od3d.hpp> // OneDrop3D
     #include <gui/od3d/sleep_gui_od3d.hpp> // OneDrop3D (F39)
 #endif
@@ -136,7 +137,14 @@ void LEDManager::update() {
 
     auto data = status_leds_handler.led_data();
 #if HAS_OD3D_UI()
-    const od3d::led_bar::Frame od3d_frame = od3d::led_bar::frame(data); // OneDrop3D : le filament qui avance, la chauffe, l'impression
+    od3d::led_bar::Frame od3d_frame = od3d::led_bar::frame(data); // OneDrop3D : le filament qui avance, la chauffe, l'impression
+    if (const int32_t rgb = od3d::home::bar; rgb != od3d::home::bar_auto) { // OneDrop3D (T288) : la couleur de Home Assistant, jamais sur une alerte
+        const auto state = status_leds_handler.current_animation();
+        if (state != StateAnimation::Warning && state != StateAnimation::Error && state != StateAnimation::PowerPanic) {
+            od3d_frame.bed = ColorRGBW(uint8_t(rgb >> 16), uint8_t(rgb >> 8), uint8_t(rgb));
+            od3d_frame.bar.fill(od3d_frame.bed);
+        }
+    }
     data = od3d_frame.bar;
     [[maybe_unused]] const ColorRGBW bed = od3d_frame.bed;
 #else

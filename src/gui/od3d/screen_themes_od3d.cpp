@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstring>
 #include <dirent.h>
+#include <feature/od3d/home_od3d.hpp>
 #include <feature/od3d/store_od3d.hpp>
 #include <feature/od3d/theme_leds_od3d.hpp>
 #include <feature/od3d/ui_sounds_od3d.hpp>
@@ -476,6 +477,14 @@ void apply_stored_theme() {
 void follow_theme_changes() {
     if (chosen.kind == Kind::import && Screens::Access()->IsScreenOpened<ScreenThemeList>()) {
         return; // GUI-6 : reconstruit, l'écran d'importation perdrait ses coches « ajouté » ; suivi en le quittant
+    }
+    if (const int32_t wanted = home::wanted_theme.exchange(home::no_theme); wanted != home::no_theme && wanted != stored()) { // Home Assistant
+        if (wanted < tp::stored_base) {
+            apply_theme(theme::from_stored(uint8_t(wanted)));
+        } else {
+            (void)apply_perso_theme(uint8_t(wanted - tp::stored_base)); // retiré entre-temps : l'ancien reste
+        }
+        return;
     }
     static uint32_t seen = 0;
     if (const uint32_t now = tp::changes; now != seen) {

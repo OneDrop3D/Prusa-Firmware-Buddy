@@ -18794,3 +18794,11 @@ msgstr ""
 "Der Sensor antwortet gut\n"
 "Dem Drucker fehlen Messwerte. Das Kabel scheint in Ordnung.\n"
 "Wiederholen."
+
+#: src/gui/screen_menu_connect.cpp
+msgid "Back to Prusa Connect"
+msgstr "Zurück zu Prusa Connect"
+
+#: src/gui/screen_menu_connect.cpp
+msgid "The printer will leave this server. Then add it to Prusa Connect again. Proceed?"
+msgstr "Der Drucker verlässt diesen Server. Danach erneut zu Prusa Connect hinzufügen. Fortfahren?"

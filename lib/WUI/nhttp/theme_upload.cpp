@@ -8,6 +8,7 @@
 #include "../link_content/od3d_themes.h"
 
 #include <feature/od3d/store_od3d.hpp>
+#include <gui/od3d/theme_od3d.hpp>
 #include <gui/od3d/theme_perso_od3d.hpp>
 #include "marlin_client.hpp"
 
@@ -95,6 +96,20 @@ namespace {
         (void)::write(fd, text, strlen(text));
     }
 
+    /// Ferme le petit fichier fd qui vient d'être écrit, et l'envoie
+    handler::ConnectionState send_list(int fd, const char *path, const handler::RequestParser &parser) {
+        if (::close(fd) != 0) {
+            return refuse(tp::Error::write, parser.accepts_json);
+        }
+        FILE *f = fopen(path, "rb");
+        if (!f) {
+            return refuse(tp::Error::read, parser.accepts_json);
+        }
+        handler::SendFile send(f, path, http::ContentType::ApplicationJson, parser.can_keep_alive(), parser.accepts_json, 0);
+        send.disable_caching();
+        return std::move(send);
+    }
+
     /// La liste, écrite dans un petit fichier puis envoyée par SendFile (pas de tampon en RAM)
     handler::ConnectionState list(const handler::RequestParser &parser) {
         char path[96];
@@ -127,16 +142,35 @@ namespace {
             first = false;
         }
         put(fd, "]}");
-        if (::close(fd) != 0) {
+        return send_list(fd, path, parser);
+    }
+
+    /// Les thèmes d'origine puis les personnels, pour la maison connectée : la valeur à demander et le nom
+    handler::ConnectionState home_list(const handler::RequestParser &parser) {
+        char path[96];
+        snprintf(path, sizeof path, "%s/od3d_home.json", tp::dir); // pas celui de list() : les deux peuvent partir en même temps
+        const int fd = ::open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        if (fd < 0) {
             return refuse(tp::Error::write, parser.accepts_json);
         }
-        FILE *f = fopen(path, "rb");
-        if (!f) {
-            return refuse(tp::Error::read, parser.accepts_json);
+        const auto add = [fd](unsigned id, const char *name) {
+            char line[24];
+            snprintf(line, sizeof line, "%s{\"id\":%u,\"name\":", id ? "," : "[", id); // le premier est toujours Classique, 0
+            put(fd, line);
+            put_json_text(fd, name);
+            put(fd, "}");
+        };
+        for (uint8_t i = 0; i < uint8_t(od3d::theme::Id::count); ++i) {
+            add(i, od3d::theme::get(od3d::theme::Id(i)).name);
         }
-        handler::SendFile send(f, path, http::ContentType::ApplicationJson, parser.can_keep_alive(), parser.accepts_json, 0);
-        send.disable_caching();
-        return std::move(send);
+        tp::Header h;
+        for (uint8_t s = 0; s < tp::slots; ++s) {
+            if (tp::read_slot(s, h)) {
+                add(tp::stored_base + s, h.name.data());
+            }
+        }
+        put(fd, "]");
+        return send_list(fd, path, parser);
     }
 
     handler::ConnectionState remove(std::string_view id_text, const handler::RequestParser &parser) {
@@ -268,6 +302,10 @@ void ThemeUpload::step(std::string_view input, bool terminated_by_client, uint8_
 } // namespace nhttp::printer
 
 namespace nhttp::link_content {
+
+handler::ConnectionState od3d_home_themes(const handler::RequestParser &parser) {
+    return printer::home_list(parser);
+}
 
 handler::ConnectionState od3d_themes(std::string_view rest, const handler::RequestParser &parser) {
     if (rest.empty() || rest == "/") {

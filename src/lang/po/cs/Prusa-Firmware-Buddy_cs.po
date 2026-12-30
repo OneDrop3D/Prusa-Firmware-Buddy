@@ -18452,3 +18452,11 @@ msgstr ""
 "Akcelerometr odpovídá dobře\n"
 "Tiskárna vynechala některá měření. Kabel vypadá v pořádku.\n"
 "Zkuste to znovu."
+
+#: src/gui/screen_menu_connect.cpp
+msgid "Back to Prusa Connect"
+msgstr "Zpět na Prusa Connect"
+
+#: src/gui/screen_menu_connect.cpp
+msgid "The printer will leave this server. Then add it to Prusa Connect again. Proceed?"
+msgstr "Tiskárna opustí tento server. Pak ji znovu přidejte do Prusa Connect. Pokračovat?"

@@ -18667,3 +18667,7 @@ msgid ""
 msgstr ""
 "USB disk přestal odpovídat: importována jen část nastavení. Po restartu to "
 "zopakujte."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "Replace"
+msgstr "Nahradit"

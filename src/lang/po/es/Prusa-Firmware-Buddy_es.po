@@ -18933,3 +18933,7 @@ msgid ""
 msgstr ""
 "La memoria USB dejó de responder: solo se importó una parte. Repita tras el "
 "reinicio."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "Replace"
+msgstr "Cambiar"

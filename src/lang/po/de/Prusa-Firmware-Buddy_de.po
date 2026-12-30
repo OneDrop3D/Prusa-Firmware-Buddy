@@ -19011,3 +19011,7 @@ msgid ""
 msgstr ""
 "Der USB-Stick antwortet nicht mehr: nur teilweise importiert. Nach dem "
 "Neustart wiederholen."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "Replace"
+msgstr "Ersetzen"

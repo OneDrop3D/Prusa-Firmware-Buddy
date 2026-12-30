@@ -18581,3 +18581,7 @@ msgid ""
 msgstr ""
 "La clé USB ne répond plus : une partie seulement des réglages est importée. "
 "Recommencez après le redémarrage."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "Replace"
+msgstr "Remplacer"

@@ -18922,3 +18922,7 @@ msgid ""
 msgstr ""
 "La chiavetta non risponde più: importata solo una parte. Ripetete dopo il "
 "riavvio."
+
+#: src/gui/od3d/config_clone_menu_od3d.cpp
+msgid "Replace"
+msgstr "Cambiare"

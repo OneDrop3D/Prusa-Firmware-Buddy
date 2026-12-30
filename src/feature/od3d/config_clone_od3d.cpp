@@ -164,7 +164,7 @@ Result write_file() {
             }
         }
     });
-    ok = ok && fprintf(file.f, "%s%08lx\n", tail.data(), static_cast<unsigned long>(crc)) > 0;
+    put(size_t(snprintf(text.data(), text.size(), "%s%08lx\n", tail.data(), static_cast<unsigned long>(crc))));
     return file.close() && ok ? Result::ok : Result::write_failed;
 }
 

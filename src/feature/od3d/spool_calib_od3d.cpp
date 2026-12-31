@@ -419,9 +419,7 @@ void measure_temperature(const TempRequest &rq) {
     for (size_t i = 0; i < n; ++i) {
         st_step = uint8_t(i + 1);
         st_value = temps[i];
-        live::set(N_("Line %d/%d at %d\xC2\xB0"
-                     "C, force measured"),
-            int(i + 1), int(n), int(temps[i]));
+        live::set(N_("Line %d/%d at %d\xC2\xB0""C, force measured"), int(i + 1), int(n), int(temps[i]));
         if (i > 0) {
             // Palier suivant : la buse, levée au-dessus des lignes, descend et se stabilise à ±1 °C
             st_phase = Phase::settling;

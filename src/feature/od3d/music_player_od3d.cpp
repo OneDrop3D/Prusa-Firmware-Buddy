@@ -326,8 +326,7 @@ void play(uint8_t motors_override) {
     Setup setup {};
     if (!prepare(motors, setup)) {
         // Origine refusée (stylo monté, porte) : ce n'est pas un manque de course (audit du 22/12, n° 158)
-        last_status = must_stop() ? Status::stopped : axes_need_homing() ? Status::no_home
-                                                                         : Status::no_room;
+        last_status = must_stop() ? Status::stopped : axes_need_homing() ? Status::no_home : Status::no_room;
         return;
     }
 

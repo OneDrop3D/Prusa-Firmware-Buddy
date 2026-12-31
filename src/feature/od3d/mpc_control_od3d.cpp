@@ -450,25 +450,16 @@ void run_autotune(float tune_temp) {
         switch (autotune.phase()) {
         case Phase::cooling:
         case Phase::spin_down:
-            live::set(N_("Fan cooling to find the room temperature: %d\xC2\xB0"
-                         "C"),
-                nozzle);
+            live::set(N_("Fan cooling to find the room temperature: %d\xC2\xB0""C"), nozzle);
             break;
         case Phase::heating:
-            live::set(N_("Full-power heating to %d\xC2\xB0"
-                         "C: %d\xC2\xB0"
-                         "C"),
-                int(config.tune_temp), nozzle);
+            live::set(N_("Full-power heating to %d\xC2\xB0""C: %d\xC2\xB0""C"), int(config.tune_temp), nozzle);
             break;
         case Phase::hold:
-            live::set(N_("Holding %d\xC2\xB0"
-                         "C, fan off: heat losses"),
-                int(config.tune_temp));
+            live::set(N_("Holding %d\xC2\xB0""C, fan off: heat losses"), int(config.tune_temp));
             break;
         case Phase::hold_fan:
-            live::set(N_("Holding %d\xC2\xB0"
-                         "C, fan at 100%%: fan losses"),
-                int(config.tune_temp));
+            live::set(N_("Holding %d\xC2\xB0""C, fan at 100%%: fan losses"), int(config.tune_temp));
             break;
         default:
             break;

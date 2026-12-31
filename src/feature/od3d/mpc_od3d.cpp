@@ -276,7 +276,7 @@ Command Autotune::step(const TuneInput &in) {
             return off;
         }
         const float f = measure_start_ < 0 ? 0.33f * fraction(stable_since_ < 0 ? 0 : (in.time_s - stable_since_) / hold_settle_s)
-                                           : 0.33f + 0.67f * fraction(hold_time_ / hold_measure_s);
+                                            : 0.33f + 0.67f * fraction(hold_time_ / hold_measure_s);
         progress_ = std::max(progress_, uint8_t(fan ? 70 + 25 * f : 50 + 20 * f)); // CALIB-18 : une attente qui repart garde l'avancement montré
         return { Heater::regulate, tune, uint8_t(fan ? 255 : 0) };
     }

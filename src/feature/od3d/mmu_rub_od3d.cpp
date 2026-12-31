@@ -130,9 +130,7 @@ Result measure(uint8_t slot, uint8_t cycles) {
         const mmu_speed::Result check = measurement.done ? mmu_speed::refusal(slot) : mmu_speed::Result::none;
         const Next n = next(measurement.done, measurement.cycles, stop_requested || planner.draining(), check);
         if (n != Next::cycle) {
-            result = n == Next::done ? Result::done : n == Next::stopped ? Result::stopped
-                : n == Next::not_back                                    ? Result::not_back
-                                                                         : refused(check);
+            result = n == Next::done ? Result::done : n == Next::stopped ? Result::stopped : n == Next::not_back ? Result::not_back : refused(check);
             break;
         }
         // Un cycle : le test de chargement de Prusa, tel quel

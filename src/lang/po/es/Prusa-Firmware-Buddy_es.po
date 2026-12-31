@@ -13925,10 +13925,6 @@ msgstr ""
 msgid "Remove the spool from slot %d"
 msgstr "Retira la bobina de la ranura %d"
 
-#: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Start: X and Y, about 4 min."
-msgstr "Iniciar: X e Y, 4 min aprox."
-
 #: src/gui/od3d/screen_spool_od3d.cpp
 #, c-format
 msgid "Filament %d is still in the nozzle: unload it first."
@@ -17747,14 +17743,6 @@ msgid "Build plate: %d° instead of %d°"
 msgstr "Placa: %d° en vez de %d°"
 
 #: src/gui/od3d/screen_damping_od3d.cpp
-msgid ""
-"Attach the accelerometer to the nozzle.\n"
-"Then Start: X and Y, about 4 min."
-msgstr ""
-"Fija el acelerómetro a la boquilla.\n"
-"Luego Iniciar: X e Y, 4 min aprox."
-
-#: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid ""
 "Attach the accelerometer to the nozzle.\n"
 "Then Start: X and Y, about 4 min."

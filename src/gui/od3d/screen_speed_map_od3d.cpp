@@ -170,7 +170,11 @@ void ScreenSpeedMap::update() {
 
     if (revision != shown_revision) {
         shown_revision = revision;
-        model.curve = std::ranges::any_of(speed_map::last().points, [](auto n) { return n > 0; });
+        const bool curve = std::ranges::any_of(speed_map::last().points, [](auto n) { return n > 0; });
+        if (curve != model.curve) {
+            model.curve = curve;
+            mark(measure_body(speed_lines)); // l'explication passe entre les deux graphiques
+        }
         show_values();
     }
 

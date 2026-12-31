@@ -7,6 +7,8 @@
 #include <config_store/store_instance.hpp>
 #include <feature/od3d/heat_soak_od3d.hpp>
 #include <feature/od3d/speed_limits_od3d.hpp>
+#include <feature/od3d/speed_map_od3d.hpp>
+#include <feature/od3d/wall_speed_od3d.hpp>
 #include <img_resources.hpp>
 #include "menu_items_od3d.hpp"
 #include "screen_mmu_od3d.hpp"
@@ -112,6 +114,13 @@ namespace {
     }
 } // namespace
 
+MI_WALL_SPEED::MI_WALL_SPEED()
+    : WI_ICON_SWITCH_OFF_ON_t(wall_speed::enabled, _("Calmer visible walls\nSkip the critical speeds"), &img::speed_16x16) {}
+
+void MI_WALL_SPEED::OnChange(size_t) {
+    speed_map::set_wall_speeds(value());
+}
+
 ScreenSetPrinting::ScreenSetPrinting()
     : BasicScreenMenu(_("Print jobs")) { // REGL-22 : pas « Printing », qui est aussi l'impression en cours
     Item<MI_STEALTH_MODE>().SetIconId(&img::speaker_16x16);
@@ -144,28 +153,36 @@ ScreenSetHardware::ScreenSetHardware()
 void ScreenSetHardware::lock() {
     lock_all<MI_TOOLHEAD_SETTINGS
 #if HAS_EXTENDED_PRINTER_TYPE()
-        , MI_EXTENDED_PRINTER_TYPE
+        ,
+        MI_EXTENDED_PRINTER_TYPE
 #endif
 #if HAS_PRINTER_VARIANT()
-        , MI_PRINTER_VARIANT
+        ,
+        MI_PRINTER_VARIANT
 #endif
 #if HAS_15GT_BELTS()
-        , MI_BELTS_15GT
+        ,
+        MI_BELTS_15GT
 #endif
 #if HAS_EXPANSION_JOINTS_GEN_2()
-        , MI_EXPANSION_JOINTS_GEN_2
+        ,
+        MI_EXPANSION_JOINTS_GEN_2
 #endif
 #if HAS_MMU2()
-        , MI_HW_MMU
+        ,
+        MI_HW_MMU
 #endif
 #if HAS_SWITCHABLE_HOMING_CALIBRATION()
-        , MI_AUTO_PRECISE_HOMING_CALIBRATION
+        ,
+        MI_AUTO_PRECISE_HOMING_CALIBRATION
 #endif
 #if HAS_WASTEBIN_COUNTER()
-        , MI_WASTEBIN
+        ,
+        MI_WASTEBIN
 #endif
 #if HAS_OD3D_STYLO()
-        , MI_PEN_HOLDER
+        ,
+        MI_PEN_HOLDER
 #endif
         >(*this);
 }
@@ -363,7 +380,13 @@ namespace {
     /// Langues compilées (screen_menu_languages.hpp) : leur nom dans leur langue
     string_view_utf8 language_name() {
         static constexpr std::pair<const char *, const char *> names[] {
-            { "en", "English" }, { "cs", "Čeština" }, { "de", "Deutsch" }, { "es", "Español" }, { "fr", "Français" }, { "it", "Italiano" }, { "pl", "Polski" },
+            { "en", "English" },
+            { "cs", "Čeština" },
+            { "de", "Deutsch" },
+            { "es", "Español" },
+            { "fr", "Français" },
+            { "it", "Italiano" },
+            { "pl", "Polski" },
         };
         const uint16_t code = LangEEPROM::getInstance().getLanguage();
         for (const auto &[c, name] : names) {

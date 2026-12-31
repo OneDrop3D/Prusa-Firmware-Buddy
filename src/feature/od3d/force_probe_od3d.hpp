@@ -19,18 +19,20 @@
 namespace od3d::force_probe {
 
 inline constexpr size_t capacity = 1536; ///< points (6 Ko) : 9,6 s à 160 Hz
+inline constexpr size_t capacity_with_e = 1024; ///< avec la position de l'extrudeur : 6,4 s
 inline constexpr uint8_t decimation = 2; ///< échantillons de la cellule moyennés par point
 
 /// Appelée par Loadcell::ProcessSample (interruption) avec la charge tarée [g] (négative quand la buse appuie, comme au
 /// palpage) et la position X et Y [mm] à l'instant de l'échantillon ; ne fait rien hors enregistrement. La trace garde la
 /// force **vers le haut positive** (plateau ou plastique écrasé qui repousse la buse).
-void on_loadcell_sample(uint32_t time_us, float force_g, float x_mm, float y_mm);
+void on_loadcell_sample(uint32_t time_us, float force_g, float x_mm, float y_mm, float e_mm);
 
 /// Efface la trace et commence l'enregistrement (fil de Marlin) ; le premier échantillon sert de zéro (force et
 /// position). La trace garde la position X, ou Y si along_y (lignes parallèles à Y : motif tourné de la mesure automatique).
 /// Sa mémoire (6 Ko) est prise au tas s'il le faut (reserve()) : false s'il n'y a pas la place (fenêtre de mesure seule,
 /// trace vide)
-bool start(bool along_y = false);
+/// with_e (31/12, PA) : garde aussi la position du moteur d'extrusion (extrusion()), dans la même mémoire : capacity_with_e points
+bool start(bool along_y = false, bool with_e = false);
 
 /// Prend au tas la mémoire de la trace (6 Ko), avant une mesure qui en a besoin : false s'il n'y a pas la place
 bool reserve();
@@ -45,6 +47,9 @@ bool recording();
 
 /// Points enregistrés (lire après stop())
 force::Trace trace();
+
+/// Position du moteur d'extrusion (PA compris) à chaque point de trace() [force::e_unit_mm] ; vide sans with_e
+std::span<const int16_t> extrusion();
 
 /// Pas de temps moyen entre deux points [s], d'après les horodatages ; 0 avec moins de 2 points
 float dt();

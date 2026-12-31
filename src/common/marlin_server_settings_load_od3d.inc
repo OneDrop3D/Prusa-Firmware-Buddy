@@ -16,3 +16,4 @@
 #if HAS_PAUSE()
     od3d::clean_resume::load(); // OneDrop3D (F30) : types de tracé à la lecture du fichier, selon le réglage
 #endif
+    od3d::speed_map::load_wall_speeds(); // OneDrop3D (31/12) : vitesses que la paroi visible évite

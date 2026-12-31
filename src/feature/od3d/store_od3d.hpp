@@ -14,6 +14,7 @@
 #include <config_store/store_definition.hpp>
 #include <feature/od3d/plate_od3d.hpp>
 #include <feature/od3d/purge_bin_math_od3d.hpp>
+#include <feature/od3d/wall_speed_od3d.hpp>
 #include <feature/od3d/preset_priority_math_od3d.hpp>
 #include <journal/store.hpp>
 #include "store_od3d_names.hpp"
@@ -170,6 +171,9 @@ struct CurrentStore : public journal::CurrentStoreConfig<journal::Backend, backe
     /// installée ou tentée (od3d::update) : jamais deux fois seule
     StoreItem<uint8_t, 1, ItemFlag::features, names::update> od3d_update;
     StoreItem<uint32_t, uint32_t(0), ItemFlag::features, names::update_tried> od3d_update_tried;
+    /// OneDrop3D (31/12) : vitesses que la paroi visible évite (od3d::wall_speed), mesurées par M1993 ; et le réglage
+    StoreItem<od3d::wall_speed::List, od3d::wall_speed::List {}, ItemFlag::calibrations, names::wall_speeds> od3d_wall_speeds;
+    StoreItem<bool, true, ItemFlag::features, names::wall_avoid> od3d_wall_avoid;
 #if HAS_MANUAL_BELT_TUNING() && HAS_INPUT_SHAPER_CALIBRATION() // IF-24 : là où l'assistant est compilé (INDX compris : série « Accéléromètre »)
     /// OneDrop3D (assistant de calibration) : par calibration du registre (indice = od3d::calib_registry::Test), dernière
     /// version menée à bien, dernier résultat et sa date ; « Accéléromètre disponible »

@@ -210,7 +210,7 @@ void draw_e_jump(ui::Canvas &c, const EJumpModel &m);
 // ---- Vitesses critiques ----
 
 struct SpeedModel {
-    static constexpr size_t max_bars = 16;
+    static constexpr size_t max_bars = 40;
     ui::Chrome chrome = ui::no_chrome;
     struct Axis {
         ui::Text title {}, note {};
@@ -260,7 +260,9 @@ void draw_hit(ui::Canvas &c, const HitModel &m);
 // ---- Avance de pression (PA) d'une bobine ----
 
 struct PaModel {
-    enum : uint8_t { tag_wins = tag_body, tag_pattern, tag_lines };
+    enum : uint8_t { tag_wins = tag_body,
+        tag_pattern,
+        tag_lines };
     ui::Chrome chrome = ui::no_chrome;
     ui::ValueSpec value {}; ///< la bobine, son K (ou « À mesurer ») et la confiance
     bool lit = false; ///< faux : « Non mesuré », éteint
@@ -279,7 +281,9 @@ constexpr Rect16 pa_toggles() {
 }
 /// La dernière est la colonne du bouton dessous ; l'interrupteur prend la place de « Avance mesurée », l'essai le reste
 constexpr Rect16 pa_toggle(uint8_t i) {
-    constexpr int16_t switch_w = text::width("Avance mesur\xC3\xA9" "e") + style::toggle_w + 3 * style::pad_s;
+    constexpr int16_t switch_w = text::width("Avance mesur\xC3\xA9"
+                                             "e")
+        + style::toggle_w + 3 * style::pad_s;
     const Rect16 last = layout::column(pa_toggles(), 3, 2), first = layout::before(pa_toggles(), last.Width());
     return i == 0 ? layout::left(first, switch_w) : i == 1 ? layout::after(first, switch_w)
                                                            : last;
@@ -319,7 +323,13 @@ struct AssistantModel {
     /// Cases d'une page : 2 colonnes de 3, assez hautes pour un nom en clair et, dessous, à quoi il sert ou où il en est
     static constexpr uint8_t cells = 6;
     /// Une forme par état : la couleur seule ne disait rien (22/12). none : test sans objet ici ; manual : ouvre son écran
-    enum class Mark : uint8_t { todo, running, done, failed, skipped, manual, none }; ///< les cinq premiers : ui::StepSpec::Mark
+    enum class Mark : uint8_t { todo,
+        running,
+        done,
+        failed,
+        skipped,
+        manual,
+        none }; ///< les cinq premiers : ui::StepSpec::Mark
     struct Tile {
         ui::Text name {}, sub {};
         Mark mark = Mark::none;

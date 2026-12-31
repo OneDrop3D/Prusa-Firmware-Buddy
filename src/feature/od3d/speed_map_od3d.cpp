@@ -2,6 +2,8 @@
 #include "speed_map_od3d.hpp"
 #include "accelerometer_od3d.hpp"
 #include "live_od3d.hpp"
+#include "wall_speed_od3d.hpp"
+#include "store_od3d.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -34,7 +36,7 @@ namespace {
     std::atomic<uint16_t> runs = 0;
     std::atomic<uint16_t> revisions = 0;
 
-    Map map; ///< ~240 octets en mémoire statique, lue par l'interface
+    Map map; ///< ~300 octets en mémoire statique, lue par l'interface
 
     constexpr float accel = 4000.f; ///< mm/s² pendant la mesure (machine : 7 000 en X/Y)
     constexpr float cruise_s = 0.4f; ///< durée mesurée à vitesse constante par passage
@@ -255,8 +257,26 @@ void run() {
     last_status = Status::running;
     ++revisions;
 
-    last_status = measure_map();
+    const Status result = measure_map();
+    if (result == Status::done) { // une mesure arrêtée ou ratée garde les vitesses d'avant
+        std::array<std::array<uint8_t, max_critical>, axis_count> found;
+        const auto of = [&](uint8_t a) { return std::span<const uint8_t>(found[a].data(), critical(map, a, found[a])); };
+        const auto rms = [](uint8_t a) { return std::span<const float>(map.rms[a].data(), std::min<size_t>(map.points[a], speed_count)); };
+        wall_speed::list = wall_speed::choose(rms(0), rms(1), of(0), of(1), speed_start, speed_step);
+        od3d_store().od3d_wall_speeds.set(wall_speed::list);
+    }
+    last_status = result;
     ++revisions;
+}
+
+void load_wall_speeds() {
+    wall_speed::list = od3d_store().od3d_wall_speeds.get();
+    wall_speed::enabled = od3d_store().od3d_wall_avoid.get();
+}
+
+void set_wall_speeds(bool on) {
+    od3d_store().od3d_wall_avoid.set(on);
+    wall_speed::enabled = on;
 }
 
 float reliable_speed() {

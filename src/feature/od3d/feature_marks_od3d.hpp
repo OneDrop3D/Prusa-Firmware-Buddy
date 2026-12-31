@@ -9,6 +9,7 @@
 #pragma once
 
 #include "speed_mode_od3d.hpp"
+#include "wall_speed_od3d.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -23,7 +24,7 @@ inline std::atomic<bool> enabled = false;
 
 /// La lecture du fichier rend les marques
 inline bool wanted() {
-    return enabled.load(std::memory_order_relaxed) || speed_mode::careful.load(std::memory_order_relaxed);
+    return enabled.load(std::memory_order_relaxed) || speed_mode::careful.load(std::memory_order_relaxed) || wall_speed::active();
 }
 
 /// S de M2011
@@ -45,6 +46,11 @@ inline void set_careful(bool on) {
 /// Paroi visible à tracer lentement ; fil de Marlin
 inline bool careful_wall() {
     return current == external_wall && speed_mode::careful.load(std::memory_order_relaxed);
+}
+
+/// Paroi visible, quel que soit le mode : elle évite les vitesses qui vibrent (wall_speed_od3d.hpp) ; fil de Marlin
+inline bool wall_avoids() {
+    return current == external_wall && wall_speed::active();
 }
 
 /// Une ligne de commentaire lue caractère par caractère, après son ';' (sans le '\n'). Remise à zéro avec la ligne.

@@ -13998,8 +13998,8 @@ msgid "Remove the spool from slot %d"
 msgstr "Spule aus Slot %d entfernen"
 
 #: src/gui/od3d/screen_speed_map_od3d.cpp
-msgid "Start: X and Y, about 2 min."
-msgstr "Start: X und Y, ca. 2 Min."
+msgid "Start: X and Y, about 4 min."
+msgstr "Start: X und Y, ca. 4 Min."
 
 #: src/gui/od3d/screen_spool_od3d.cpp
 #, c-format
@@ -17833,10 +17833,10 @@ msgstr ""
 #: src/gui/od3d/screen_speed_map_od3d.cpp
 msgid ""
 "Attach the accelerometer to the nozzle.\n"
-"Then Start: X and Y, about 2 min."
+"Then Start: X and Y, about 4 min."
 msgstr ""
 "Beschleunigungsmesser an der Düse befestigen.\n"
-"Dann Start: X und Y, ca. 2 Min."
+"Dann Start: X und Y, ca. 4 Min."
 
 #: src/gui/od3d/screen_collision_od3d.cpp
 msgid "Good: the collision guard works."

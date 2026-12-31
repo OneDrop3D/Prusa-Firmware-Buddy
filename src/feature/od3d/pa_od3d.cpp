@@ -274,7 +274,6 @@ void release_start_hold() {
     hidden_e_move(start_hold_release(start_hold));
 }
 
-
 void on_print_start(bool from_file) {
     start_hold = {};
     forget_auto_plan(); // impression d'avant arrêtée pendant sa mesure automatique : auto_active() restait vrai
@@ -386,7 +385,7 @@ namespace {
     /// (lines.dir()), trace analysée (vitesse en valeur absolue : les deux sens se lisent pareil). Repères à droite :
     /// après une ligne vers +X, avant une ligne vers −X (la tête y est déjà). false s'il faut s'arrêter.
     bool measure_line(session::Session &session, float k, float smooth_time, const Params &params, const pattern::Lines &lines, uint8_t index, Waveform *wave,
-        BlockResult &result, FILE *csv) {
+        BlockResult &result, FILE *csv, ModelFit *model) {
         const Profile prof = profile(params);
         const float ls = prof.v_lo * params.slow_s, lf = prof.v_hi * params.fast_s;
         const float e_mm = pattern::e_per_mm(params.bead);
@@ -416,7 +415,9 @@ namespace {
             if (!wait_ms(250)) {
                 return false;
             }
-            force_probe::start(lines.along_y); // vitesse lue le long des lignes
+            // Vitesse lue le long des lignes ; l'extrudeur aussi pour ModelFit, si la ligne tient dans sa trace plus courte
+            const bool with_e = model && block_duration_s(params) < 5.5f;
+            force_probe::start(lines.along_y, with_e);
             ScopeGuard stop_probe = [] { force_probe::stop(); };
             if (!wait_ms(150)) { // tête arrêtée : zéro de la force
                 return false;
@@ -440,6 +441,9 @@ namespace {
             }
             force_probe::stop();
             result = analyse_block(force_probe::trace(), force_probe::dt(), prof, wave);
+            if (with_e && !force_probe::overflowed() && result.valid()) {
+                model->add(force_probe::trace(), force_probe::extrusion(), force_probe::dt(), prof, e_mm);
+            }
         }
 
         if (!lines.reversed(index) && !print_marks(session, lines, index, e_mm, z)) {
@@ -464,6 +468,25 @@ namespace {
             force_probe::csv_printf(csv, "R,%.4f,%.5f,%.5f,%.3f,%.3f,%.2f,%.3f,%u\n", double(k), double(r.lag_s), double(r.cost), double(r.overshoot),
                 double(r.undershoot), double(r.amplitude_g), double(r.noise), unsigned(r.cycles));
         }
+    }
+
+    /// 31/12 : une ligne par mesure dans /usb/OD3D_PA.CSV, la mesure automatique comprise : de vraies valeurs pour régler la
+    /// méthode. Buse levée et rétractée
+    void write_journal(const Request &rq, const Choice &c, std::span<const SweepPoint> points) {
+        if (!marlin_server::get_media_inserted()) {
+            return;
+        }
+        FILE *const file = fopen("/usb/OD3D_PA.CSV", "a");
+        if (!file) {
+            return;
+        }
+        ScopeGuard close = [&] { fclose(file); };
+        force_probe::csv_printf(file, "slot %u,k %.4f,confidence %u,fit %u,error %.4f,delay %.4f,k_lag %.4f,k_cost %.4f,rise %.4f,fall %.4f,slope %.2f", unsigned(rq.slot + 1), double(c.k),
+            unsigned(c.confidence), unsigned(c.fit), double(c.error), double(c.delay), double(c.k_lag), double(c.k_cost), double(c.k_rise), double(c.k_fall), double(c.slope));
+        for (const SweepPoint &p : points) {
+            force_probe::csv_printf(file, ",%.4f:%.4f:%.0f:%.2f", double(p.k), double(p.r.lag_s), double(p.r.amplitude_g), double(p.r.noise));
+        }
+        force_probe::csv_printf(file, "\n");
     }
 
     Error error_of(session::Result r) {
@@ -624,6 +647,12 @@ namespace {
         static Waveform wave;
         static std::array<float, 8> fine;
         const float smooth_time = session.smooth_time();
+        // 31/12 : modèle de la buse, au tas le temps des lignes ; pas la place : le K se lit comme avant (choose_k())
+        ModelFit *const model = xPortGetFreeHeapSize() >= sizeof(ModelFit) + 8 * 1024 ? static_cast<ModelFit *>(malloc_fallible(sizeof(ModelFit))) : nullptr;
+        if (model) {
+            std::construct_at(model);
+        }
+        ScopeGuard free_model = [&] { free(model); };
         st_phase = Phase::measuring;
         st_steps = lines.count; // motif compact : au plus (la recherche s'arrête souvent avant)
         last = no_run;
@@ -637,7 +666,7 @@ namespace {
             st_k = k_to_e4(k);
             live::set(N_("Test line %d/%d, K = 0.%04d"), int(n + 1), int(lines.count), int(std::clamp<long>(std::lround(k * 10000.f), 0, 9999)));
             BlockResult r;
-            if (!measure_line(session, k, smooth_time, rq.params, lines, uint8_t(n), &wave, r, csv)) {
+            if (!measure_line(session, k, smooth_time, rq.params, lines, uint8_t(n), &wave, r, csv, model)) {
                 return false;
             }
             points[n] = { k, r };
@@ -664,12 +693,12 @@ namespace {
         Choice choice;
         if (rq.compact) {
             const Search search { .prior = prior_k(rq.slot), .k_min = rq.k_min, .k_max = rq.k_max, .step = rq.k_step, .cap = lines.count, .min_confidence = min_confidence };
-            while (const auto k = next_k(std::span(points.data(), n), search)) {
+            while (const auto k = next_k(std::span(points.data(), n), search, {}, model)) {
                 if (!run_line(*k)) {
                     return stop;
                 }
             }
-            choice = choose_k(std::span(points.data(), n), rq.k_min, rq.k_max, rq.k_step);
+            choice = choose_k(std::span(points.data(), n), rq.k_min, rq.k_max, rq.k_step, {}, model);
         } else {
             const size_t coarse = sweep_values(rq.k_min, rq.k_max, rq.k_step, std::span(ks.data(), ks.size() - 8));
             for (size_t i = 0; i < coarse; ++i) {
@@ -677,7 +706,7 @@ namespace {
                     return stop;
                 }
             }
-            choice = choose_k(std::span(points.data(), n), rq.k_min, rq.k_max, rq.k_step);
+            choice = choose_k(std::span(points.data(), n), rq.k_min, rq.k_max, rq.k_step, {}, model);
             if (choice.fit == Fit::ok && rq.refine > 0) {
                 const size_t m = refine_values(choice.k, rq.k_step / 4.f, rq.refine, 0.f, 1.f, fine);
                 st_steps = uint8_t(coarse + m);
@@ -686,10 +715,11 @@ namespace {
                         return stop;
                     }
                 }
-                choice = choose_k(std::span(points.data(), n), rq.k_min, rq.k_max, rq.k_step);
+                choice = choose_k(std::span(points.data(), n), rq.k_min, rq.k_max, rq.k_step, {}, model);
             }
         }
         last.choice = choice;
+        write_journal(rq, choice, std::span(points.data(), n));
         const uint32_t stack_free = stack_free_min();
         if (csv) {
             force_probe::csv_printf(csv, "C,%.4f,%u,%u,%.3f,%.4f,%.4f\n", double(choice.k), unsigned(choice.confidence), unsigned(choice.fit), double(choice.slope),
@@ -951,7 +981,7 @@ void calibrate(const Request &rq, bool load_tried) {
                 unsigned(rq.slot + 1), material.name.data(), int(t.nozzle), int(t.bed), rq.compact ? "compact" : "large", double(rq.params.bead.width), double(rq.params.bead.height),
                 double(rq.x), double(rq.y), double(rq.pitch), double(rq.params.slow_flow), double(rq.params.slow_s), double(rq.params.fast_flow),
                 double(rq.params.fast_s), unsigned(rq.params.cycles), unsigned(stack_free));
-            force_probe::csv_printf(csv, "# D,k,t_s,x_mm,force_g / R,k,lag_s,cost,overshoot,undershoot,amplitude_g,noise,cycles / C,k,confidence,fit,slope,k_lag,k_cost\n");
+            force_probe::csv_printf(csv, "# D,k,t_s,x_mm,force_g,e_mm / R,k,lag_s,cost,overshoot,undershoot,amplitude_g,noise,cycles / C,k,confidence,fit,slope,k_lag,k_cost\n");
         }
     }
     ScopeGuard close_csv = [&] {
@@ -1272,7 +1302,6 @@ void calibrate_auto() {
     plan.bed = temperatures_for(material, 0, plate::for_print(preset_priority::bed_for_print(int16_t(gcode_info.get_bed_preheat_temp().value_or(0)), true))).bed;
     plan.nozzle = preset_priority::nozzle_for_print(file_nozzle, true); // 0 (fichier sans température) : celle de la matière
     plan.active = true;
-
 }
 
 namespace {

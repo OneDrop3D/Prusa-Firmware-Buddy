@@ -125,6 +125,13 @@ protected:
 };
 #endif
 
+/// 31/12 : la paroi visible évite les vitesses critiques mesurées (wall_speed_od3d.hpp)
+class MI_WALL_SPEED final : public WI_ICON_SWITCH_OFF_ON_t {
+public:
+    MI_WALL_SPEED();
+    void OnChange(size_t) override;
+};
+
 /// Impression : ce que l'imprimante fait au départ, pendant, et à quelle vitesse.
 /// Titres de section (MI_SECTION, 08/12 au soir) : même forme pour toutes les listes ouvertes par un bloc.
 class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")>, MI_HEAT_SOAK_BED, MI_HEAT_SOAK_NOZZLE,
@@ -140,7 +147,7 @@ class ScreenSetPrinting final : public BasicScreenMenu<MI_SECTION<N_("At start")
 #if HAS_OD3D_STYLO()
                                     MI_SPEED_LIMITS,
 #endif
-                                    MI_STEALTH_MODE> {
+                                    MI_WALL_SPEED, MI_STEALTH_MODE> {
 public:
     ScreenSetPrinting();
 };

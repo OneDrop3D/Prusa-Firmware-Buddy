@@ -31,6 +31,10 @@ namespace {
     float sum_force = 0;
     float sum_x = 0;
     bool use_y = false; ///< position le long de Y plutôt que X
+    bool keep_e = false; ///< position de l'extrudeur gardée après les points (capacity_with_e)
+    float base_e = 0;
+    float last_e = 0;
+    float sum_e = 0;
     uint8_t summed = 0;
     uint32_t first_us = 0;
     std::atomic<uint32_t> last_us = 0;
@@ -42,9 +46,14 @@ namespace {
     float window_sum = 0;
     float window_sum_sq = 0;
 
+    int16_t *e_of(force::TracePoint *points) {
+        return reinterpret_cast<int16_t *>(points + capacity_with_e);
+    }
+    static_assert(capacity_with_e * (sizeof(force::TracePoint) + sizeof(int16_t)) <= capacity * sizeof(force::TracePoint));
+
 } // namespace
 
-void on_loadcell_sample(uint32_t time_us, float force_g, float x_mm, float y_mm) {
+void on_loadcell_sample(uint32_t time_us, float force_g, float x_mm, float y_mm, float e_mm) {
     if (!armed.load(std::memory_order_acquire)) {
         return;
     }
@@ -57,19 +66,23 @@ void on_loadcell_sample(uint32_t time_us, float force_g, float x_mm, float y_mm)
     force_g = -force_g; // la cellule donne une charge négative quand la buse appuie : force vers le haut positive
     if (std::isfinite(x_mm)) {
         last_x = x_mm;
+        last_e = e_mm; // même échantillon de positionLookback
     } else if (!have_base) {
         return; // pas encore de position connue : un zéro de X indéfini fausserait toute la trace
     } else {
         x_mm = last_x; // positionLookback ne connaît pas encore cet instant : dernière position connue
+        e_mm = last_e;
     }
     if (!have_base) {
         have_base = true;
         base_force = force_g;
         base_x = x_mm;
+        base_e = e_mm;
         first_us = time_us;
     }
     sum_force += force_g;
     sum_x += x_mm;
+    sum_e += e_mm - base_e;
     if (++summed < decimation) {
         return;
     }
@@ -85,7 +98,10 @@ void on_loadcell_sample(uint32_t time_us, float force_g, float x_mm, float y_mm)
     }
     const uint16_t n = count.load(std::memory_order_relaxed);
     force::TracePoint *const points = buffer.load(std::memory_order_relaxed);
-    if (points && n < capacity) {
+    if (points && n < (keep_e ? capacity_with_e : capacity)) {
+        if (keep_e) {
+            e_of(points)[n] = int16_t(std::clamp(sum_e / float(summed) / force::e_unit_mm, -32767.f, 32767.f));
+        }
         points[n] = force::make_point(point_force, sum_x / float(summed) - base_x);
         last_us.store(time_us, std::memory_order_relaxed);
         count.store(n + 1, std::memory_order_release);
@@ -94,6 +110,7 @@ void on_loadcell_sample(uint32_t time_us, float force_g, float x_mm, float y_mm)
     }
     sum_force = 0;
     sum_x = 0;
+    sum_e = 0;
     summed = 0;
 }
 
@@ -107,12 +124,15 @@ bool reserve() {
     return buffer.load(std::memory_order_relaxed) != nullptr;
 }
 
-bool start(bool along_y) {
+bool start(bool along_y, bool with_e) {
     armed.store(false, std::memory_order_release);
     window_on.store(false, std::memory_order_release);
     // L'interruption ne touche plus à son état (armed faux) : on peut le remettre à zéro
     const bool traced = reserve();
     use_y = along_y;
+    keep_e = with_e;
+    sum_e = 0;
+    last_e = 0;
     have_base = false;
     sum_force = 0;
     sum_x = 0;
@@ -167,6 +187,11 @@ force::Trace trace() {
     return force::Trace(points, points ? count.load(std::memory_order_acquire) : 0);
 }
 
+std::span<const int16_t> extrusion() {
+    force::TracePoint *const points = buffer.load(std::memory_order_relaxed);
+    return keep_e && points ? std::span<const int16_t>(e_of(points), count.load(std::memory_order_acquire)) : std::span<const int16_t>();
+}
+
 float dt() {
     const uint16_t n = count.load(std::memory_order_acquire);
     if (n < 2) {
@@ -186,9 +211,12 @@ bool write_csv(FILE *file, float label) {
         return false;
     }
     const force::Trace t = trace();
+    const auto e = extrusion();
     const float step = dt();
     for (size_t i = 0; i < t.size(); ++i) {
-        if (csv_printf(file, "D,%.4f,%.4f,%.2f,%.2f\n", double(label), double(float(i) * step), double(force::x_mm(t[i])), double(force::force_g(t[i]))) < 0) {
+        if (csv_printf(file, "D,%.4f,%.4f,%.2f,%.2f,%.4f\n", double(label), double(float(i) * step), double(force::x_mm(t[i])), double(force::force_g(t[i])),
+                double(i < e.size() ? float(e[i]) * force::e_unit_mm : 0.f))
+            < 0) {
             return false;
         }
         if (i % 64 == 63) {

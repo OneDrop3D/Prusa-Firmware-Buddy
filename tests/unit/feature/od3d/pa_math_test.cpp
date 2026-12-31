@@ -34,7 +34,8 @@ struct Nozzle {
     float noise_g = 0.4f; ///< bruit blanc [g]
     float drift_g_per_s = 1.5f; ///< dérive lente (cellule qui chauffe, câbles)
     float pa_effect = 1.f; ///< 0 : le PA n'agit pas
-    float smooth_s = 0.04f; ///< fenêtre de lissage du PA de Prusa (M572 W)
+    float smooth_s = 0.04f;
+    float delay_s = 0.f; ///< retard de la cellule
 };
 
 /// Générateur pseudo-aléatoire reproductible (LCG) et loi normale de Box-Muller
@@ -53,6 +54,7 @@ struct Random {
 /// Simule une ligne de mesure (un K), comme le firmware : 0,3 s d'arrêt, lancement lent, puis cycles × (rapide, lent),
 /// dans le sens dir (1 : vers +X, −1 : vers −X), 0,3 s d'arrêt ; échantillonné au pas dt (moyenne de la force et de X
 /// sur chaque pas, comme l'interruption de la cellule de charge)
+std::vector<float> motor_e; ///< position du moteur d'extrusion (PA compris) de la dernière ligne simulée, un point par pas [mm]
 std::vector<force::TracePoint> simulate(const pa::Params &params, const Nozzle &nozzle, float k, float dt, uint32_t seed, float dir = 1.f) {
     const pa::Profile p = pa::profile(params);
     constexpr float h = 0.00025f; // pas de la simulation
@@ -113,6 +115,10 @@ std::vector<force::TracePoint> simulate(const pa::Params &params, const Nozzle &
     const float ve_hi = e_mm * p.v_hi;
     Random rnd { seed };
     std::vector<force::TracePoint> out;
+    motor_e.clear();
+    double epos = 0, sum_e = 0;
+    std::vector<float> fifo(size_t(nozzle.delay_s / h) + 1, 0.f);
+    size_t head = 0;
     float pressure = 0;
     const size_t per_sample = size_t(dt / h + 0.5f);
     double sum_f = 0, sum_x = 0;
@@ -128,7 +134,11 @@ std::vector<force::TracePoint> simulate(const pa::Params &params, const Nozzle &
         const float deposit = vs[i] > 1.f ? std::clamp(pressure / (e_mm * vs[i]), 0.f, 3.f) : 1.f;
         const float t = float(i) * h;
         const float sign = nozzle.gain_g < 0 ? -1.f : 1.f;
-        sum_f += nozzle.gain_g * shaped + sign * nozzle.squish_g * (deposit - 1.f) + nozzle.drift_g_per_s * t;
+        epos += double(inflow) * double(h);
+        sum_e += epos;
+        fifo[head] = nozzle.gain_g * shaped + sign * nozzle.squish_g * (deposit - 1.f);
+        head = (head + 1) % fifo.size();
+        sum_f += fifo[head] + nozzle.drift_g_per_s * t;
         sum_x += xs[i];
         if (++count == per_sample) {
             const float f = float(sum_f / double(count)) + nozzle.noise_g * rnd.normal();
@@ -138,6 +148,8 @@ std::vector<force::TracePoint> simulate(const pa::Params &params, const Nozzle &
                 x0 = xm;
             }
             out.push_back(force::make_point(f - f0, xm - x0));
+            motor_e.push_back(float(sum_e / double(count)));
+            sum_e = 0;
             sum_f = sum_x = 0;
             count = 0;
         }
@@ -1406,4 +1418,77 @@ TEST_CASE("PA : ondulation du plateau sous les lignes, toutes comptent (30/12)")
     CHECK(most <= pa::compact_cap);
     CHECK(kept >= 30);
     CHECK(std::sqrt(sum2 / kept) < 0.0035); // 0,0045 avec deux lignes
+}
+
+TEST_CASE("PA : modèle de la buse, K juste malgré le retard de la cellule (31/12)") {
+    // « Souvent peu sûr et des fois pas très correct » : le retard de la cellule s'ajoutait à K, et le bruit faisait le reste
+    pa::Request rq;
+    pa::make_compact(rq);
+    const pa::Profile p = pa::profile(rq.params);
+    for (const float delay : { 0.f, 0.008f, 0.018f }) {
+        for (const float tau : { 0.02f, 0.035f, 0.05f }) {
+            int sure = 0, wrong = 0;
+            double sum = 0;
+            constexpr int runs = 12;
+            for (uint32_t run = 0; run < runs; ++run) {
+                Random random { run * 77 + 5 };
+                Nozzle nozzle;
+                nozzle.tau = tau;
+                nozzle.gain_g = 100.f;
+                nozzle.squish_g = 20.f;
+                nozzle.noise_g = 8.f;
+                nozzle.delay_s = delay;
+                std::vector<pa::SweepPoint> done;
+                pa::ModelFit model;
+                while (const auto k = pa::next_k(done, pa::Search {}, {}, &model)) {
+                    auto trace = simulate(rq.params, nozzle, *k, dt, run * 100 + uint32_t(done.size()), done.size() % 2 ? -1.f : 1.f);
+                    const float phase = random.uniform() * 6.28f, wave = 15.f + 30.f * random.uniform();
+                    for (auto &point : trace) {
+                        point = force::make_point(force::force_g(point) + 8.f * std::sin(6.28f * force::x_mm(point) / wave + phase), force::x_mm(point));
+                    }
+                    std::vector<int16_t> e;
+                    for (const float mm : motor_e) {
+                        e.push_back(int16_t(std::lround(std::floor(mm * 550.f) / 550.f / force::e_unit_mm))); // en pas du moteur
+                    }
+                    model.add(trace, e, dt, p, pattern::e_per_mm(rq.params.bead));
+                    done.push_back({ *k, pa::analyse_block(trace, dt, p) });
+                }
+                CHECK(done.size() <= pa::compact_cap);
+                const pa::Choice c = pa::choose_k(done, 0.f, 0.10f, 0.02f, {}, &model);
+                if (c.fit == pa::Fit::ok && c.confidence >= pa::apply_confidence) {
+                    ++sure;
+                    sum += double(c.k - tau);
+                    wrong += std::fabs(c.k - tau) > 0.006f;
+                    CHECK(std::isfinite(c.delay));
+                }
+            }
+            CAPTURE(delay, tau, sure, wrong);
+            CHECK(sure >= runs / 2);
+            CHECK(wrong <= 2);
+            CHECK(std::fabs(sum / std::max(sure, 1)) < 0.004);
+        }
+    }
+}
+
+TEST_CASE("PA : modèle de la buse, rien d'inventé sans signal (31/12)") {
+    pa::ModelFit model;
+    CHECK_FALSE(model.result().ok);
+    const pa::Params params = [] { pa::Request rq; pa::make_compact(rq); return rq.params; }();
+    const pa::Profile p = pa::profile(params);
+    model.add({}, {}, dt, p, 0.04f);
+    CHECK_FALSE(model.result().ok);
+    // Signal trop faible : choose_k() refuse avant de lire le modèle
+    Nozzle nozzle;
+    nozzle.gain_g = 0.5f;
+    nozzle.squish_g = 0.1f;
+    nozzle.noise_g = 3.f;
+    std::vector<pa::SweepPoint> done;
+    for (int i = 0; i < 6; ++i) {
+        const auto trace = simulate(params, nozzle, 0.02f * float(i), dt, uint32_t(i + 1));
+        const std::vector<int16_t> e(trace.size());
+        model.add(trace, e, dt, p, pattern::e_per_mm(params.bead));
+        done.push_back({ 0.02f * float(i), pa::analyse_block(trace, dt, p) });
+    }
+    const pa::Choice c = pa::choose_k(done, 0.f, 0.10f, 0.02f, {}, &model);
+    CHECK((c.fit != pa::Fit::ok || c.confidence < pa::apply_confidence));
 }

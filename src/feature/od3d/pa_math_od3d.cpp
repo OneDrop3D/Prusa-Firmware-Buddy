@@ -227,6 +227,164 @@ namespace {
     return out;
 }
 
+[[gnu::noinline]] void ModelFit::add(Trace t, std::span<const int16_t> e, float dt, const Profile &p, float e_per_mm) {
+    const long n = long(std::min(t.size(), e.size()));
+    if (n < 64 || !(dt > 0.f) || !(p.v_hi > p.v_lo) || !(e_per_mm > 0.f)) {
+        return;
+    }
+    std::array<force::Edge, 2 * max_cycles + 6> edges;
+    const size_t n_edges = force::find_edges(t.first(size_t(n)), dt, 0.5f * (p.v_lo + p.v_hi), uint8_t(std::clamp(std::lround(0.02f / dt), 2L, 20L)), edges);
+    // Fenêtre de ±0,1 s autour d'un front, avec de quoi décaler du plus grand délai ; jamais deux fenêtres l'une sur l'autre
+    constexpr long max_half = 20;
+    const long lead = long(std::ceil(delay_step * float(delays - 1) / dt)) + 1;
+    const long half = std::min({ max_half, std::lround(0.1f / dt), (std::lround(std::min(p.fast_s, p.slow_s) / dt) - lead - 1) / 2 });
+    constexpr long max_lead = 12;
+    if (half < 6 || lead > max_lead) {
+        return;
+    }
+    auto &grid = sse[lines % groups];
+    bool any = false;
+    for (size_t it = 0; it < taus; ++it) {
+        const float gain = 1.f - std::exp(-dt / (tau_step * float(it + 1)));
+        struct Sums {
+            float pp = 0, pg = 0, gg = 0, pf = 0, gf = 0, ff = 0;
+        };
+        std::array<Sums, delays> sums {};
+        std::array<float, 2 * max_half + 1 + max_lead> flow, deposit; ///< fenêtre du front en cours
+        float pressure = 0.f;
+        size_t next = 0;
+        for (long i = 1; i + 1 < n && next < n_edges; ++i) {
+            const float inflow = float(e[size_t(i + 1)] - e[size_t(i - 1)]) * force::e_unit_mm / (2.f * dt);
+            pressure += gain * (inflow - pressure);
+            const long first = long(edges[next].index) - half - lead, end = long(edges[next].index) + half;
+            if (i < first) {
+                continue;
+            }
+            if (first < 1 || end >= n - 1) { // front trop près d'un bout de la trace
+                ++next;
+                continue;
+            }
+            const float v = force::speed_at(t, size_t(i), dt);
+            flow[size_t(i - first)] = pressure;
+            deposit[size_t(i - first)] = v > 2.f ? std::clamp(pressure / (e_per_mm * v), 0.f, 3.f) - 1.f : 0.f;
+            if (i < end) {
+                continue;
+            }
+            // Fenêtre pleine : chaque délai, base (a + b·t) propre au front retirée des trois séries
+            const float count = float(2 * half + 1);
+            float xx = 0.f;
+            for (long x = -half; x <= half; ++x) {
+                xx += float(x * x);
+            }
+            for (size_t id = 0; id < delays; ++id) {
+                const float shift = delay_step * float(id) / dt;
+                const long whole = long(shift);
+                const float part = shift - float(whole);
+                const auto at = [&](long x, float(&r)[3]) {
+                    const size_t j = size_t(x + half + lead - whole);
+                    r[0] = flow[j] * (1.f - part) + flow[j - 1] * part;
+                    r[1] = deposit[j] * (1.f - part) + deposit[j - 1] * part;
+                    r[2] = force::force_g(t[size_t(long(edges[next].index) + x)]);
+                };
+                float mean[3] {}, slope[3] {};
+                for (long x = -half; x <= half; ++x) {
+                    float r[3];
+                    at(x, r);
+                    for (size_t q = 0; q < 3; ++q) {
+                        mean[q] += r[q] / count;
+                        slope[q] += float(x) * r[q] / xx;
+                    }
+                }
+                Sums &s = sums[id];
+                for (long x = -half; x <= half; ++x) {
+                    float r[3];
+                    at(x, r);
+                    for (size_t q = 0; q < 3; ++q) {
+                        r[q] -= mean[q] + slope[q] * float(x);
+                    }
+                    s.pp += r[0] * r[0];
+                    s.pg += r[0] * r[1];
+                    s.gg += r[1] * r[1];
+                    s.pf += r[0] * r[2];
+                    s.gf += r[1] * r[2];
+                    s.ff += r[2] * r[2];
+                }
+            }
+            any = true;
+            ++next;
+        }
+        for (size_t id = 0; id < delays; ++id) {
+            const Sums &s = sums[id];
+            const float gg = s.gg * 1.001f + 1e-6f, det = s.pp * gg - s.pg * s.pg;
+            float left = s.ff;
+            if (det > 1e-9f) {
+                left -= ((s.pf * gg - s.gf * s.pg) * s.pf + (s.pp * s.gf - s.pg * s.pf) * s.gf) / det;
+            }
+            grid[it * delays + id] += std::max(left, 0.f);
+        }
+    }
+    if (any) {
+        ++lines;
+    }
+}
+
+ModelFit::Result ModelFit::result() const {
+    Result r;
+    if (lines < min_lines) {
+        return r;
+    }
+    struct Best {
+        float tau, delay;
+        bool inside;
+    };
+    // skip : groupe laissé de côté (groups : aucun)
+    const auto best = [this](size_t skip) {
+        const auto sum = [&](size_t i) {
+            float s = 0.f;
+            for (size_t g = 0; g < groups; ++g) {
+                s += g == skip ? 0.f : sse[g][i];
+            }
+            return s;
+        };
+        size_t at = 0;
+        float low = INFINITY;
+        for (size_t i = 0; i < taus * delays; ++i) {
+            if (const float s = sum(i); s < low) {
+                low = s;
+                at = i;
+            }
+        }
+        const size_t it = at / delays, id = at % delays;
+        const auto vertex = [low](float before, float after) {
+            const float bend = before - 2.f * low + after;
+            return bend > 0.f ? std::clamp(0.5f * (before - after) / bend, -0.5f, 0.5f) : 0.f;
+        };
+        const bool inside = it > 0 && it + 1 < taus;
+        return Best {
+            .tau = tau_step * (float(it + 1) + (inside ? vertex(sum(at - delays), sum(at + delays)) : 0.f)),
+            .delay = delay_step * (float(id) + (id > 0 && id + 1 < delays ? vertex(sum(at - 1), sum(at + 1)) : 0.f)),
+            .inside = inside,
+        };
+    };
+    const Best all = best(groups);
+    r.ok = all.inside;
+    r.tau = all.tau;
+    r.delay = all.delay;
+    // Chaque groupe laissé de côté à son tour (jackknife) : lignes en désaccord, grande erreur
+    const size_t used = std::min<size_t>(lines, groups);
+    std::array<float, groups> without {};
+    float mean = 0.f, spread = 0.f;
+    for (size_t g = 0; g < used; ++g) {
+        without[g] = best(g).tau;
+        mean += without[g] / float(used);
+    }
+    for (size_t g = 0; g < used; ++g) {
+        spread += (without[g] - mean) * (without[g] - mean);
+    }
+    r.error = std::sqrt(spread * float(used - 1) / float(used));
+    return r;
+}
+
 LineFit fit_line(std::span<const float> xs, std::span<const float> ys) {
     LineFit f;
     const size_t n = std::min(xs.size(), ys.size());
@@ -275,7 +433,7 @@ bool in_air(std::span<const SweepPoint> done, const Thresholds &th) {
 }
 
 // Jamais incorporée au balayage, pour la même raison (~0,7 Ko)
-[[gnu::noinline]] Choice choose_k(std::span<const SweepPoint> sweep, float k_min, float k_max, float k_step, const Thresholds &th) {
+[[gnu::noinline]] static Choice choose_by_lag(std::span<const SweepPoint> sweep, float k_min, float k_max, float k_step, const Thresholds &th) {
     Choice c;
     constexpr size_t max_points = 32;
     std::array<float, max_points> ks, lags, rises, falls, cost_k, costs;
@@ -445,6 +603,41 @@ bool in_air(std::span<const SweepPoint> done, const Thresholds &th) {
     return c;
 }
 
+Choice choose_k(std::span<const SweepPoint> sweep, float k_min, float k_max, float k_step, const Thresholds &th, const ModelFit *model) {
+    Choice c = choose_by_lag(sweep, k_min, k_max, k_step, th);
+    if (!model || c.fit == Fit::too_few_points || c.fit == Fit::weak_signal) {
+        return c;
+    }
+    const ModelFit::Result m = model->result();
+    if (!m.ok) {
+        return c;
+    }
+    const float step = k_step > 0 ? k_step : 0.01f;
+    const bool checked = c.fit == Fit::ok;
+    float confidence = 100.f - std::max(0.f, m.error / std::max(m.tau, 0.02f) - 0.05f) * 400.f; // 15 % d'erreur probable : « peu sûr »
+    if (checked) {
+        // Contrôle croisé : le zéro du retard vaut τ + délai
+        confidence -= std::max(0.f, std::fabs(c.k_lag - m.delay - m.tau) / step - 0.5f) * 40.f;
+    }
+    float lo = INFINITY, hi = -INFINITY;
+    for (const SweepPoint &s : sweep) {
+        lo = std::min(lo, s.k);
+        hi = std::max(hi, s.k);
+    }
+    // IMP-101, comme choose_by_lag() ; sans contrôle croisé, jamais appliqué non plus
+    if (!checked || m.tau < min_trusted_k || m.tau < lo - step || m.tau > hi + step / 4.f) {
+        confidence = std::min(confidence, float(apply_confidence - 1));
+    }
+    c.fit = m.tau > k_max + step ? Fit::out_of_range : Fit::ok;
+    c.k = m.tau;
+    c.error = m.error;
+    c.delay = m.delay;
+    c.k_rise = std::max(c.k_rise - m.delay, 0.f);
+    c.k_fall = std::max(c.k_fall - m.delay, 0.f);
+    c.confidence = uint8_t(std::clamp(confidence, 0.f, 100.f));
+    return c;
+}
+
 size_t sweep_values(float lo, float hi, float step, std::span<float> out) {
     size_t n = 0;
     if (!(step > 0) || !(hi >= lo)) {
@@ -585,7 +778,7 @@ namespace {
 } // namespace
 
 // Jamais incorporée au balayage : climb() et choose_k() ne sont jamais sur la pile en même temps
-[[gnu::noinline]] std::optional<float> next_k(std::span<const SweepPoint> done, const Search &s, const Thresholds &th) {
+[[gnu::noinline]] std::optional<float> next_k(std::span<const SweepPoint> done, const Search &s, const Thresholds &th, const ModelFit *model) {
     if (!(s.step > 0.f) || !(s.k_max >= s.k_min) || done.size() >= s.cap) {
         return std::nullopt;
     }
@@ -595,7 +788,7 @@ namespace {
     if (const auto k = climb(done, s, th)) {
         return k;
     }
-    const Choice c = choose_k(done, s.k_min, s.k_max, s.step, th);
+    const Choice c = choose_k(done, s.k_min, s.k_max, s.step, th, model);
     if (c.fit == Fit::ok && needs_more_lines(c)) {
         // Lignes en désaccord : une de plus, tantôt en dessous, tantôt au-dessus du K trouvé
         for (const float side : { 0.5f, 0.75f }) {

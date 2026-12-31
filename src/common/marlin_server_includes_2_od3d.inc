@@ -39,3 +39,4 @@
 #if HAS_NOZZLE_CLEANER_LITE()
     #include <feature/od3d/wiper_od3d.hpp> // OneDrop3D (T226) : essuyeur de buse
 #endif
+#include <feature/od3d/speed_map_od3d.hpp> // OneDrop3D (31/12) : vitesses que la paroi visible évite

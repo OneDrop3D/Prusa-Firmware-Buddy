@@ -111,6 +111,43 @@ struct Thresholds {
     float max_slope = -0.2f; ///< [min_slope, max_slope], refus
 };
 
+/// 31/12 (« souvent peu sûr et des fois pas très correct ») : modèle de la buse ajusté directement sur les traces, à la place
+/// du zéro de retard(K). Deux raisons :
+/// - le retard de la cellule de charge (son filtre, la mécanique ; Prusa corrige 20 ms au palpage) s'ajoutait tel quel à K :
+///   retard lu = τ + délai − K. Ici τ (la forme) et le délai (le décalage) sont cherchés ensemble ;
+/// - chaque ligne donne τ à elle seule, quel que soit son K : toutes comptent, pas seulement celles proches du zéro.
+/// Débit entrant : position du moteur d'extrusion au même instant (elle contient le PA). Autour de chaque front :
+/// force(t) = a + b·t + c·p(t − délai) + g·(dépôt − 1), p : débit filtré par τ, dépôt : p rapporté à la vitesse de la tête.
+/// Moindres carrés pour chaque couple (τ, délai) d'une grille ; les erreurs s'additionnent d'une ligne à l'autre.
+/// 3,2 Ko, au tas pendant la mesure.
+class ModelFit {
+public:
+    static constexpr size_t taus = 20; ///< 5 à 100 ms
+    static constexpr size_t delays = 8; ///< 0 à 28 ms
+    static constexpr float tau_step = 0.005f;
+    static constexpr float delay_step = 0.004f;
+    static constexpr size_t groups = 5; ///< lignes réparties en groupes : l'accord entre eux donne l'erreur probable
+    static constexpr uint8_t min_lines = 4;
+
+    /// Une ligne imprimée ; e : position du moteur d'extrusion [force::e_unit_mm], un point par point de t. Rien si la trace
+    /// ne montre pas les fronts attendus
+    void add(force::Trace t, std::span<const int16_t> e, float dt, const Profile &p, float e_per_mm);
+
+    struct Result {
+        bool ok = false;
+        float tau = 0; ///< K idéal [s]
+        float delay = 0; ///< retard de la cellule [s]
+        float error = 0; ///< erreur probable de tau [s]
+    };
+    Result result() const;
+
+    void clear() { *this = {}; }
+
+private:
+    std::array<std::array<float, taus * delays>, groups> sse {};
+    uint8_t lines = 0;
+};
+
 struct SweepPoint {
     float k;
     BlockResult r;
@@ -135,6 +172,7 @@ struct Choice {
     float k_rise = NAN, k_fall = NAN; ///< K qu'il faudrait au départ seul et à l'arrêt seul (montrés, jamais appliqués : un K
                                       ///< différent à l'arrêt ne rendrait pas le filament avancé au départ) ; NAN : inconnus
     uint8_t used = 0; ///< blocs retenus
+    float delay = NAN; ///< retard de la cellule trouvé par ModelFit [s] ; NAN : K lu sur le zéro du retard (méthode d'avant)
 };
 
 inline constexpr size_t air_lines = 2; ///< lignes sans force avant de conclure que la buse imprime en l'air
@@ -145,7 +183,8 @@ inline constexpr size_t air_lines = 2; ///< lignes sans force avant de conclure 
 bool in_air(std::span<const SweepPoint> done, const Thresholds &th = {});
 
 /// Choix de K d'après les blocs d'un balayage (dans n'importe quel ordre)
-Choice choose_k(std::span<const SweepPoint> sweep, float k_min, float k_max, float k_step, const Thresholds &th = {});
+/// model : ModelFit nourri des mêmes lignes ; son K passe devant celui du retard, qui sert de contrôle
+Choice choose_k(std::span<const SweepPoint> sweep, float k_min, float k_max, float k_step, const Thresholds &th = {}, const ModelFit *model = nullptr);
 
 /// Valeurs de K de lo à hi par pas step (hi compris à 1e-6 près) ; rend le nombre écrit
 size_t sweep_values(float lo, float hi, float step, std::span<float> out);
@@ -348,7 +387,7 @@ constexpr bool needs_more_lines(const Choice &c) {
 /// - 30/12 : les lignes ne sont pas d'accord entre elles (needs_more_lines()) : d'autres de part et d'autre du K trouvé,
 ///   jusqu'à cap.
 /// Typiquement 4 à 6 lignes au lieu de 11.
-std::optional<float> next_k(std::span<const SweepPoint> done, const Search &s, const Thresholds &th = {});
+std::optional<float> next_k(std::span<const SweepPoint> done, const Search &s, const Thresholds &th = {}, const ModelFit *model = nullptr);
 
 // ---- Chargement par le MMU : jamais depuis la pile de M1994 ----
 // Le chargement appelé depuis M1994 a fait déborder la pile de Marlin (8.0.2.23, BSOD « STACK_OVF marlin » pendant

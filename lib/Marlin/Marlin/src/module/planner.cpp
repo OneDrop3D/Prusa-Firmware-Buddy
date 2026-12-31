@@ -1566,6 +1566,10 @@ bool Planner::_populate_block(block_t * const block,
     if (careful_wall) {
       NOMORE(speed_factor, od3d::speed_mode::careful_wall_mm_s / block->nominal_speed);
     }
+    // OneDrop3D (31/12) : et jamais à une vitesse qui fait vibrer la machine (toujours plus lente, jamais plus rapide)
+    if (hints.move.is_printing_move && de > 0 && od3d::feature_marks::wall_avoids()) {
+      NOMORE(speed_factor, od3d::wall_speed::avoid(od3d::wall_speed::list, block->nominal_speed * speed_factor) / block->nominal_speed);
+    }
 
     // Correct the speed
     if (speed_factor < 1.0f) {

@@ -1,7 +1,7 @@
 /// @file
 /// OneDrop3D (F22) : carte des vitesses critiques (VFA) mesurée par l'accéléromètre de l'input shaper (M1993).
 ///
-/// Pour chaque axe (X puis Y) et chaque vitesse de 20 à 80 mm/s par pas de 5, la tête fait un aller et un retour à
+/// Pour chaque axe (X puis Y) et chaque vitesse de 20 à 200 mm/s par pas de 5, la tête fait un aller et un retour à
 /// vitesse constante depuis un même bout (sweep_from : sans recentrage entre deux vitesses, ensemble centré sur le
 /// plateau) ; l'énergie vibratoire (moyenne quadratique de l'accélération après un
 /// passe-haut, speed_map_math_od3d.hpp) n'est mesurée que dans la partie à vitesse constante, repérée par la position
@@ -19,18 +19,19 @@ namespace od3d::speed_map {
 
 inline constexpr float speed_start = 20.f; ///< mm/s
 inline constexpr float speed_step = 5.f;
-/// 20 à 80 mm/s (V-07, étude F34). Fréquence des pas complets des moteurs : 12,5 × v Hz sur la CORE One (moteurs de 400
+/// 20 à 200 mm/s depuis le 31/12 (80 avant) : les parois visibles s'impriment jusqu'à 200, et les VFA des courroies (une dent
+/// tous les 2 mm : v / 2 Hz) restent bien en dessous de la limite de l'accéléromètre. Fréquence des pas complets des moteurs : 12,5 × v Hz sur la CORE One (moteurs de 400
 /// pas, 8 micro-pas, 100 micro-pas/mm ; 12,7 × v avec les courroies 1,5GT de la Gen2), 6,25 × v sur la CORE One L (200 pas,
 /// 16 micro-pas). L'accéléromètre (~1 344 Hz) ne voit que les vibrations sous 672 Hz : sur la CORE One, celle des pas lui
 /// échappe au-dessus de 53 mm/s (affaiblie et repliée), d'où reliable_speed() ; la moitié (6,25 × v) reste visible
-/// jusqu'à 80. Rien n'est calculé de ces fréquences : les vitesses sont mesurées, et les barres montrées jusqu'à 80. Le pas de
+/// jusqu'à 107. Rien n'est calculé de ces fréquences : les vitesses sont mesurées, et les barres montrées jusqu'à 200. Le pas de
 /// 5 mm/s garde des voisines de chaque côté pour la base locale.
-inline constexpr size_t speed_count = 13;
+inline constexpr size_t speed_count = 37;
 inline constexpr float speed_end = speed_start + (speed_count - 1) * speed_step;
-static_assert(speed_end == 80.f);
+static_assert(speed_end == 200.f);
 
 /// Vitesse la plus haute de la carte où l'accéléromètre voit encore la vibration des pas complets : 50 mm/s sur la CORE
-/// One, 80 (toute la carte) sur la CORE One L. Au-dessus, une vitesse sans barre haute n'est pas forcément bonne
+/// One, 105 sur la CORE One L. Au-dessus, une vitesse sans barre haute n'est pas forcément bonne
 float reliable_speed();
 
 inline constexpr uint8_t axis_count = 2; ///< X, Y
@@ -63,6 +64,10 @@ void run();
 
 /// Demande l'arrêt (appelable depuis l'interface) ; il prend effet à la fin du passage en cours (1 s au plus)
 void request_stop();
+
+/// Démarrage : vitesses à éviter gardées et réglage (wall_speed_od3d.hpp)
+void load_wall_speeds();
+void set_wall_speeds(bool on);
 
 bool is_running();
 Status status();

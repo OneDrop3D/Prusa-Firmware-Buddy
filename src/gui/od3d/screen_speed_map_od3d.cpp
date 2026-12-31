@@ -11,6 +11,7 @@
 #include <common/marlin_vars.hpp>
 #include <cstdio>
 #include <feature/od3d/calib_registry_od3d.hpp> // durée de la mesure
+#include <feature/od3d/wall_speed_od3d.hpp>
 #include <i18n.h>
 #include <img_resources.hpp>
 #include <marlin_client.hpp>
@@ -109,7 +110,7 @@ void ScreenSpeedMap::show_info() {
         return;
     }
     const string_view_utf8 start_text = shown_homing ? _(shown_homing)
-                                                     : (HAS_ATTACHABLE_ACCELEROMETER() ? _("Attach the accelerometer to the nozzle.\nThen Start: X and Y, about 2 min.") : _("Start: X and Y, about 2 min."));
+                                                     : (HAS_ATTACHABLE_ACCELEROMETER() ? _("Attach the accelerometer to the nozzle.\nThen Start: X and Y, about 4 min.") : _("Start: X and Y, about 4 min."));
     switch (shown_status) {
     case Status::idle:
     case Status::running:
@@ -126,7 +127,8 @@ void ScreenSpeedMap::show_info() {
         // Au-dessus de reliable_speed(), l'accéléromètre ne voit plus la vibration des pas : une barre haute compte, son
         // absence ne prouve rien
         show_note(*this, model.foot, note_text,
-            (any ? _("Good: the speeds to avoid are in color.\nDo not choose them in the slicer. Above %d mm/s, the measurement is less sure.")
+            (any ? (wall_speed::enabled ? _("Good: the speeds to avoid are in color.\nThe visible walls now skip them. Above %d mm/s, the measurement is less sure.")
+                                        : _("Good: the speeds to avoid are in color.\nDo not choose them in the slicer. Above %d mm/s, the measurement is less sure."))
                  : _("Good: no critical speed.\nChecked up to %d mm/s, the limit of the accelerometer."))
                 .formatted(params, int(speed_map::reliable_speed())),
             style::Tone::ok);

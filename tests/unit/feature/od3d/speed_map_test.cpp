@@ -1,5 +1,6 @@
 // OneDrop3D (F22) : carte des vitesses critiques — énergie vibratoire, passages, sommets.
 #include <feature/od3d/speed_map_math_od3d.hpp>
+#include <feature/od3d/wall_speed_od3d.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -201,4 +202,39 @@ TEST_CASE("vitesses : hauteur des barres") {
     CHECK(bar_height(5, 0, 40) == 0);
     CHECK(bar_height(NAN, 10, 40) == 0);
     CHECK(bar_height(5, 10, 0) == 0);
+}
+
+TEST_CASE("parois visibles : une vitesse qui vibre est remplacée par une plus calme, jamais plus rapide") {
+    using namespace od3d;
+    // Carte de 20 à 200 mm/s : bosses à 80 (X) et 160 (Y), à 85 aussi en Y
+    std::vector<float> x(37), y(37);
+    for (size_t i = 0; i < x.size(); ++i) {
+        x[i] = y[i] = 1.f + 0.02f * float(i);
+    }
+    x[12] = 5.f; // 80
+    x[11] = 4.5f; // 75 : encore l'épaule de la bosse
+    y[13] = 5.f; // 85
+    y[28] = 5.f; // 160
+    const std::vector<uint8_t> cx { 12 }, cy { 28, 13 };
+    const wall_speed::List list = wall_speed::choose(x, y, cx, cy, 20.f, 5.f);
+    CHECK(list[0] == wall_speed::Pair { 80, 70 }); // pas 75, qui vibre encore
+    CHECK(list[1] == wall_speed::Pair { 85, 75 }); // pas 80, à éviter aussi
+    CHECK(list[2] == wall_speed::Pair { 160, 155 });
+    CHECK(list[3].speed == 0);
+
+    CHECK(wall_speed::avoid(list, 80.f) == 70.f);
+    CHECK(wall_speed::avoid(list, 160.f) == 155.f);
+    CHECK(wall_speed::avoid(list, 163.f) == 155.f);
+    CHECK(wall_speed::avoid(list, 200.f) == 200.f);
+    CHECK(wall_speed::avoid(list, 60.f) == 60.f);
+    CHECK(wall_speed::avoid({}, 80.f) == 80.f);
+    for (float v = 1.f; v < 400.f; v += 0.5f) {
+        const float to = wall_speed::avoid(list, v);
+        CHECK(to <= v);
+        CHECK(to >= v - 30.f);
+        CHECK(wall_speed::avoid(list, to) == to); // stable
+    }
+    // Mesure trop courte (NAN) : jamais choisie comme remplaçante
+    x[10] = NAN;
+    CHECK(wall_speed::choose(x, y, cx, {}, 20.f, 5.f)[0] == wall_speed::Pair { 80, 65 });
 }

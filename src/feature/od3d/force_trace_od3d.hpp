@@ -16,6 +16,7 @@ namespace od3d::force {
 /// sur toute la ligne, d'où « 0 créneau »). Le bruit de la cellule (±15 g) reste bien au-dessus du pas.
 inline constexpr float force_unit_g = 0.2f;
 inline constexpr float x_unit_mm = 0.01f;
+inline constexpr float e_unit_mm = 0.0005f; ///< position du moteur d'extrusion (±16 mm)
 
 struct TracePoint {
     int16_t force; ///< force relative au premier échantillon de la trace [force_unit_g]

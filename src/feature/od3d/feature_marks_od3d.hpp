@@ -24,7 +24,8 @@ inline std::atomic<bool> enabled = false;
 
 /// La lecture du fichier rend les marques
 inline bool wanted() {
-    return enabled.load(std::memory_order_relaxed) || speed_mode::careful.load(std::memory_order_relaxed) || wall_speed::active();
+    return enabled.load(std::memory_order_relaxed) || speed_mode::careful.load(std::memory_order_relaxed)
+        || wall_speed::list[0].speed > 0; // même réglage coupé : rallumé en cours d'impression, il lui faut le tracé en cours
 }
 
 /// S de M2011
@@ -37,10 +38,12 @@ enum Feature : uint8_t {
 /// Tracé en cours (M2011) ; fil de Marlin
 inline uint8_t current = other;
 
-/// T234 : mode Soigné, fil de Marlin ; une marque d'avant ne vaut plus
+/// T234 : mode Soigné, fil de Marlin ; une marque d'avant ne vaut plus, sauf si les marques étaient suivies
 inline void set_careful(bool on) {
+    if (!wanted()) {
+        current = other;
+    }
     speed_mode::careful = on;
-    current = other;
 }
 
 /// Paroi visible à tracer lentement ; fil de Marlin

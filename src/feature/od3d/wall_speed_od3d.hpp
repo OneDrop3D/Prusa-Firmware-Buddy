@@ -4,7 +4,9 @@
 /// « Vitesses critiques » (speed_map_od3d.hpp, M1993) les mesure à l'accéléromètre ; à la fin, choose() garde pour chacune
 /// une vitesse plus calme, juste en dessous. Pendant l'impression, le planificateur trace la paroi visible
 /// (feature_marks_od3d.hpp) à cette vitesse quand le fichier en demande une mauvaise : jamais plus vite que le fichier, 15 mm/s
-/// de moins au plus par vitesse évitée. Sans dépendance : testé dans tests/unit/feature/od3d/speed_map_test.cpp.
+/// de moins au plus par vitesse évitée. 
+/// shortcut: vitesse le long du trajet, mesurée en X et en Y seulement : une paroi en diagonale (un moteur plus rapide que
+/// l'autre) n'est pas mieux évitée ; à revoir avec une mesure en diagonale. Sans dépendance : testé dans tests/unit/feature/od3d/speed_map_test.cpp.
 #pragma once
 
 #include <algorithm>

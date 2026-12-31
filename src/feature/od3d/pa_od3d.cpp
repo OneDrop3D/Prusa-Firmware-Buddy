@@ -50,6 +50,7 @@
 #include <module/motion.h>
 #include <module/planner.h>
 #include <module/temperature.h>
+#include <async_job/async_job.hpp>
 #include <raii/scope_guard.hpp>
 #include <tool/hotend/hotend.hpp>
 #include <tool_index.hpp>
@@ -471,22 +472,40 @@ namespace {
     }
 
     /// 31/12 : une ligne par mesure dans /usb/OD3D_PA.CSV, la mesure automatique comprise : de vraies valeurs pour régler la
-    /// méthode. Buse levée et rétractée
-    void write_journal(const Request &rq, const Choice &c, std::span<const SweepPoint> points) {
-        if (!marlin_server::get_media_inserted()) {
-            return;
-        }
+    /// méthode. Écrite à part (AsyncJob) : une clé lente ne retient pas la buse chaude sur la dernière ligne
+    struct Journal {
+        Choice choice;
+        std::array<SweepPoint, LastRun::max_points> points;
+        uint8_t count = 0;
+        uint8_t slot = 0;
+        AsyncJob writer;
+    } journal; // hors de la pile ; lu par la tâche des travaux, réécrit seulement quand elle a fini
+
+    void write_journal() {
         FILE *const file = fopen("/usb/OD3D_PA.CSV", "a");
         if (!file) {
             return;
         }
         ScopeGuard close = [&] { fclose(file); };
-        force_probe::csv_printf(file, "slot %u,k %.4f,confidence %u,fit %u,error %.4f,delay %.4f,k_lag %.4f,k_cost %.4f,rise %.4f,fall %.4f,slope %.2f", unsigned(rq.slot + 1), double(c.k),
+        const Choice &c = journal.choice;
+        force_probe::csv_printf(file, "slot %u,k %.4f,confidence %u,fit %u,error %.4f,delay %.4f,k_lag %.4f,k_cost %.4f,rise %.4f,fall %.4f,slope %.2f", unsigned(journal.slot + 1), double(c.k),
             unsigned(c.confidence), unsigned(c.fit), double(c.error), double(c.delay), double(c.k_lag), double(c.k_cost), double(c.k_rise), double(c.k_fall), double(c.slope));
-        for (const SweepPoint &p : points) {
+        for (size_t i = 0; i < journal.count; ++i) {
+            const SweepPoint &p = journal.points[i];
             force_probe::csv_printf(file, ",%.4f:%.4f:%.0f:%.2f", double(p.k), double(p.r.lag_s), double(p.r.amplitude_g), double(p.r.noise));
         }
         force_probe::csv_printf(file, "\n");
+    }
+
+    void log_run(uint8_t slot, const Choice &choice, std::span<const SweepPoint> points) {
+        if (!marlin_server::get_media_inserted() || journal.writer.is_active()) {
+            return;
+        }
+        journal.choice = choice;
+        journal.slot = slot;
+        journal.count = uint8_t(std::min(points.size(), journal.points.size()));
+        std::copy_n(points.begin(), journal.count, journal.points.begin());
+        journal.writer.issue([](AsyncJobExecutionControl &) { write_journal(); });
     }
 
     Error error_of(session::Result r) {
@@ -719,7 +738,7 @@ namespace {
             }
         }
         last.choice = choice;
-        write_journal(rq, choice, std::span(points.data(), n));
+        log_run(rq.slot, choice, std::span<const SweepPoint>(points.data(), n));
         const uint32_t stack_free = stack_free_min();
         if (csv) {
             force_probe::csv_printf(csv, "C,%.4f,%u,%u,%.3f,%.4f,%.4f\n", double(choice.k), unsigned(choice.confidence), unsigned(choice.fit), double(choice.slope),
@@ -730,7 +749,8 @@ namespace {
         if (choice.fit != Fit::ok) {
             return error_of(choice.fit);
         }
-        if (choice.confidence < min_confidence) {
+        // 31/12 : une mesure « peu sûre » ne prend pas la place d'une bonne
+        if (choice.confidence < min_confidence || (choice.confidence < apply_confidence && record(rq.slot).applies())) {
             return Error::low_confidence;
         }
         set_record(rq.slot, { .k_e4 = k_to_e4(choice.k), .confidence = choice.confidence, .source = Record::measured });

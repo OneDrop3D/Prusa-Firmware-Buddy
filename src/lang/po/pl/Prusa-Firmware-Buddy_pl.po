@@ -18789,3 +18789,20 @@ msgstr ""
 #: src/gui/od3d/config_clone_menu_od3d.cpp
 msgid "Replace"
 msgstr "Zastąp"
+
+#: src/gui/od3d/screen_settings_od3d.cpp
+msgid ""
+"Calmer visible walls\n"
+"Skip the critical speeds"
+msgstr ""
+"Czystsze widoczne ściany\n"
+"Omija prędkości krytyczne"
+
+#: src/gui/od3d/screen_speed_map_od3d.cpp
+#, c-format
+msgid ""
+"Good: the speeds to avoid are in color.\n"
+"The visible walls now skip them. Above %d mm/s, the measurement is less sure."
+msgstr ""
+"Dobrze: prędkości do unikania są w kolorze.\n"
+"Widoczne ściany już je omijają. Powyżej %d mm/s pomiar jest mniej pewny."

@@ -119,7 +119,7 @@ namespace {
         const StartLoad load = start_load(slot->to_raw(), v.prusa_slot, v.changing_slot, v.finda, v.extruder == Sensor::has);
         return load == StartLoad::load ? StartLoad::keep : load;
     }
-}
+} // namespace
 
 void on_print_start(bool from_file_start) {
     print_start_tool_change = from_file_start;

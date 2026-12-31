@@ -33,8 +33,7 @@ StepState state(const Step &s) {
 
 bool must_stop(std::span<const Step> steps) {
     const size_t n = steps.size();
-    return n && (state(steps[n - 1]) == StepState::stalled
-                    || (n >= 2 && state(steps[n - 1]) == StepState::doubtful && state(steps[n - 2]) == StepState::doubtful));
+    return n && (state(steps[n - 1]) == StepState::stalled || (n >= 2 && state(steps[n - 1]) == StepState::doubtful && state(steps[n - 2]) == StepState::doubtful));
 }
 
 Verdict classify(std::span<const Step> steps, bool complete) {

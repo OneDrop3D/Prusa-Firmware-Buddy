@@ -978,7 +978,7 @@ namespace {
         if (const Zero c = zero_calme(); c != Zero::ok) {
             return c == Zero::muet ? Sonde::muet : Sonde::agite;
         }
-        const Palpage p = feuille ? palpage_feuille(d_connu, seuil_contact(), st_pression.load())
+        const Palpage p = feuille         ? palpage_feuille(d_connu, seuil_contact(), st_pression.load())
             : depassement_valide(d_connu) ? palpage_z(d_connu, seuil_contact(), st_pression.load())
                                           : palpage_premier(seuil_contact(), st_pression.load()); // T178 : premier calage
         if (current_position.z > p.z_fin) { // l'approche en un mouvement, arrêt net au contact (bêta .49)

@@ -369,7 +369,13 @@ Result Session::heat_bed(int16_t bed, int16_t nozzle_probe) {
             return Result::heating;
         }
         const bool inside = std::fabs(thermalManager.degBed() - float(target)) <= 2.f;
-        live::set(cooling ? N_("Bed cooling to %d\xC2\xB0""C: %d\xC2\xB0""C") : N_("Bed heating to %d\xC2\xB0""C: %d\xC2\xB0""C"), target, int(std::lround(thermalManager.degBed())));
+        live::set(cooling ? N_("Bed cooling to %d\xC2\xB0"
+                               "C: %d\xC2\xB0"
+                               "C")
+                          : N_("Bed heating to %d\xC2\xB0"
+                               "C: %d\xC2\xB0"
+                               "C"),
+            target, int(std::lround(thermalManager.degBed())));
         const uint32_t now = ticks_ms();
         if (!inside) {
             inside_since.reset();
@@ -497,9 +503,17 @@ Result Session::heat(int16_t temperature, float tolerance, uint32_t hold_ms, uin
             break;
         }
         if (inside && hold_ms >= 5000) { // attente de stabilité : le compte à rebours
-            live::set(N_("Nozzle at %d\xC2\xB0""C, steady in %d s"), target, int((hold_ms - (now - inside_since.value_or(now)) + 999) / 1000));
+            live::set(N_("Nozzle at %d\xC2\xB0"
+                         "C, steady in %d s"),
+                target, int((hold_ms - (now - inside_since.value_or(now)) + 999) / 1000));
         } else {
-            live::set(current > float(target) ? N_("Nozzle cooling to %d\xC2\xB0""C: %d\xC2\xB0""C") : N_("Nozzle heating to %d\xC2\xB0""C: %d\xC2\xB0""C"), target, int(std::lround(current)));
+            live::set(current > float(target) ? N_("Nozzle cooling to %d\xC2\xB0"
+                                                   "C: %d\xC2\xB0"
+                                                   "C")
+                                              : N_("Nozzle heating to %d\xC2\xB0"
+                                                   "C: %d\xC2\xB0"
+                                                   "C"),
+                target, int(std::lround(current)));
         }
         if (now - start > timeout_ms) {
             return Result::heating;

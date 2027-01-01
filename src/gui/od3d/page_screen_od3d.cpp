@@ -677,7 +677,10 @@ void Sheet::follow_finger() {
         if (contact_ == Contact::none) {
             contact_ms_ = now;
             const window_t *const child = touched(*this, from);
-            const bool on_top = layout::top(GetRect(), grab_h_).Contain(from) && !(child && child->IsEnabled());
+            constexpr int16_t above = style::pad_l; // la poignée est fine : un doigt se pose souvent juste au-dessus
+            const Rect16 r = GetRect();
+            const Rect16 grab = Rect16::fromLTRB(r.Left(), r.Top() - above, r.Right() + 1, r.Top() + grab_h_);
+            const bool on_top = grab.Contain(from) && !(child && child->IsEnabled());
             contact_ = on_top && !must_answer_ ? Contact::grab : Contact::other;
         }
         if (contact_ == Contact::grab) {

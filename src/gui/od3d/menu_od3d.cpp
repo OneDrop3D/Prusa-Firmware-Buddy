@@ -514,7 +514,7 @@ void MenuListBase::draw() {
 
 void MenuListBase::paint_top(ui::Canvas &c) {
     const MenuListBase *const top = top_list;
-    if (!top || !top->list || !top->IsVisible() || !c.touches(top->GetRect())) {
+    if (!top || !top->list || !top->HasVisibleFlag() || !c.touches(top->GetRect())) { // pas IsVisible : la feuille la couvre
         return;
     }
     IWindowMenu &menu = *top->list;

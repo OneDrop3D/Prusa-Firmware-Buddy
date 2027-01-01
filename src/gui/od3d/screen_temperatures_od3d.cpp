@@ -193,6 +193,7 @@ ScreenTemperatures::ScreenTemperatures()
     , zones(this, temps::body)
     , tabs(this, section_tab())
     , last_sample_ms(ticks_ms()) {
+    ClrMenuTimeoutClose(); // on y regarde chauffer (01/01)
     update(true);
     zones[TemperaturesModel::tag_nozzle].SetFocus();
 }

@@ -5,7 +5,6 @@
 #include "page_screen_od3d.hpp"
 #include "page_spool_sheet_od3d.hpp"
 #include "frost_od3d.hpp"
-#include "gesture_od3d.hpp"
 #include "op_status_gui_od3d.hpp"
 #include "screen_pa_od3d.hpp"
 #include "screen_spool_od3d.hpp"
@@ -18,7 +17,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <display.hpp>
 #if HAS_MMU2()
     #include <feature/od3d/filament_memory_od3d.hpp>
     #include <feature/od3d/spool_usage_od3d.hpp>
@@ -29,14 +27,8 @@
 #include <img_resources.hpp>
 #include <knob_event.hpp>
 #include <optional>
-#include <option/has_touch.h>
 #include <ScreenHandler.hpp>
 #include <utility>
-#if HAS_TOUCH()
-    #include <gui.hpp>
-    #include <hw/touchscreen/touchscreen.hpp>
-    #include <timing.h>
-#endif
 
 namespace od3d {
 
@@ -50,11 +42,6 @@ namespace {
     constexpr Rect16 band = ui::sheet_rect(spool_sheet::size);
     constexpr int16_t top = band.Top();
     static_assert(top == 114, "sous les bobines de l'accueil (jusqu'à y 111 avec leur marge)");
-    /// Où un doigt saisit la fiche pour la tirer vers le bas : la poignée et le haut, sauf « Fermer »
-    constexpr Rect16 grab_rect = layout::top(band, spool_sheet::head.Bottom() + 1 - top);
-    /// Tirée au plus jusque-là : son bord arrondi reste sur l'écran
-    constexpr int16_t max_pull = band.Height() - style::radius;
-
     enum class Choice : uint8_t {
         none,
         load,
@@ -89,28 +76,6 @@ namespace {
         const FilamentType type; ///< à l'ouverture, comme loaded : changées depuis, la fiche se ferme
         const bool loaded;
 
-#if HAS_TOUCH()
-        /// Fiche tirée vers le bas par sa poignée, toucher au-dessus : suivis à chaque tour de l'interface
-        void follow_finger();
-        /// Fiche peinte à offset sous sa place : voile au-dessus, bord arrondi et poignée ; ce que le bord a effacé
-        /// dans la fiche se recompose quand elle est revenue (restore)
-        void paint(int16_t offset);
-        void restore();
-
-        enum class Contact : uint8_t {
-            none,
-            veil, ///< posé au-dessus de la fiche (ou sur l'en-tête) : ferme la fiche au lever
-            grab, ///< posé sur la poignée ou le haut de la fiche
-            other,
-        };
-        Contact contact = Contact::none;
-        bool pulling = false; ///< la fiche suit le doigt : aucun toucher ni balayage n'agit dedans
-        bool springing = false; ///< lâchée avant le tiers : elle remonte
-        int16_t offset = 0; ///< décalage voulu
-        int16_t drawn = 0; ///< décalage peint
-        int16_t wiped = top; ///< bas de ce que le bord a effacé dans la fiche
-        uint32_t painted_ms = 0;
-#endif
         SpoolSheetModel model {};
         std::array<char, 32> pa_text {}; ///< « Avance PA 0.0350 » (F4), le libellé du bouton du PA
         std::array<char, 56> locked_text {}; ///< « Décharger · après l'impression »
@@ -127,6 +92,7 @@ namespace {
         , type(FilamentType::for_tool(VirtualToolIndex::from_raw(index)))
         , loaded(in_nozzle())
         , zones(this, spool_sheet::action) {
+        grab_h_ = spool_sheet::head.Bottom() + 1 - top; // la poignée et le haut, sauf « Fermer »
         fill_head();
         auto &a = model.actions;
         a[Tag::tag_calibrate] = { .label = ui::tr(N_("Calibrate PA")) };
@@ -307,92 +273,11 @@ namespace {
     }
 
     void SpoolSheet::draw() {
-#if HAS_TOUCH()
-        if (IsInvalid()) {
-            drawn = 0; // recomposée à sa place : si elle est tirée, le voile se repeint au-dessus d'elle
-        }
-#endif
         model.focus = focus();
         ui::Sheet::draw();
     }
 
-#if HAS_TOUCH()
-    void SpoolSheet::follow_finger() {
-        if (const auto at = touchscreen.held_point()) {
-            const point_ui16_t from = touchscreen.held_start();
-            if (contact == Contact::none) {
-                const Rect16 close = spool_sheet::action(Tag::tag_close);
-                contact = from.y < top ? Contact::veil : (grab_rect.Contain(from) && !style::with_ring(close).Contain(from) ? Contact::grab : Contact::other);
-            }
-            if (contact == Contact::grab) {
-                const int16_t dy = int16_t(at->y - from.y);
-                pulling = pulling || gesture::pull::grabs(int16_t(at->x - from.x), dy);
-                if (pulling) {
-                    offset = gesture::pull::offset(dy, max_pull);
-                    springing = false;
-                }
-                gui_reset_loop_timer(); // le doigt est suivi à chaque tour de l'interface, pas toutes les 100 ms
-            }
-        } else if (contact != Contact::none) {
-            // Doigt levé : au-dessus, ou la fiche tirée jusqu'au tiers, c'est « Fermer » ; sinon elle remonte
-            const bool closing = contact == Contact::veil || (pulling && gesture::pull::closes(offset, band.Height()));
-            springing = pulling && !closing;
-            contact = Contact::none;
-            pulling = false;
-            if (closing) {
-                close_dialog();
-                return;
-            }
-        }
-
-        if (drawn == offset && !springing) {
-            return;
-        }
-        if (const uint32_t now = ticks_ms(); ticks_diff(now, painted_ms) >= int32_t(gesture::pull::frame_ms)) {
-            painted_ms = now;
-            if (springing) {
-                offset = gesture::pull::spring(drawn);
-            }
-            paint(offset);
-            if (springing && drawn == 0) {
-                springing = false;
-                restore();
-                return;
-            }
-        }
-        gui_reset_loop_timer();
-    }
-
-    void SpoolSheet::paint(int16_t to) {
-        // style-debut: la fiche tirée au doigt, image par image (~60 ms pour la fiche entière) : rien que son bord. Le
-        // voile couvre ce que la fiche découvre ; en remontant, le fond de la fiche recouvre le voile
-        const int16_t was = top + drawn, now = top + to;
-        if (now > was) {
-            display::fill_rect(Rect16::fromLTRB(0, was, style::screen_w, now), style::veil);
-        }
-        display::draw_rounded_rect(Rect16(0, now, style::screen_w, style::radius), style::veil, style::surface, style::radius, MIC_TOP_LEFT | MIC_TOP_RIGHT);
-        if (now < was) {
-            display::fill_rect(Rect16::fromLTRB(0, now + style::radius, style::screen_w, was + style::radius), style::surface);
-        }
-        display::draw_rounded_rect(Rect16(222, now + 5, 36, 4), style::surface, style::handle, 2, MIC_ALL_CORNERS);
-        // style-fin
-        drawn = to;
-        wiped = std::max<int16_t>(wiped, now + style::radius);
-    }
-
-    void SpoolSheet::restore() {
-        // Revenue à sa place : ce que le bord a effacé, recomposé d'un flux
-        mark(Rect16::fromLTRB(0, top, style::screen_w, wiped));
-        wiped = top;
-    }
-#endif
-
     void SpoolSheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
-#if HAS_TOUCH()
-        if (pulling && GUI_event_is_touch_event(event)) {
-            return; // le geste qui lâche la fiche ne touche rien dedans : le lever décide (follow_finger)
-        }
-#endif
         switch (event) {
         case GUI_event_t::LOOP:
             if (in_nozzle() != loaded || FilamentType::for_tool(VirtualToolIndex::from_raw(index)) != type) {
@@ -400,9 +285,6 @@ namespace {
                 return;
             }
             enable_actions();
-#if HAS_TOUCH()
-            follow_finger();
-#endif
             break;
 
         case GUI_event_t::CHILD_CLICK:

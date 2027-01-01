@@ -452,6 +452,7 @@ void MenuListBase::draw() {
         icons_of = total;
         icons = own_icons >= 0;
     }
+    partial_ = partial;
     std::array<char, 96> text; // un titre et une raison
     std::array<int16_t, max_rows> widths {};
     for (int place = 0; place < std::min(count, max_rows); ++place) {
@@ -509,6 +510,22 @@ void MenuListBase::draw() {
 
     drawn_rows = rows;
     menu.Validate();
+}
+
+void MenuListBase::paint_top(ui::Canvas &c) {
+    const MenuListBase *const top = top_list;
+    if (!top || !top->list || !top->IsVisible() || !c.touches(top->GetRect())) {
+        return;
+    }
+    IWindowMenu &menu = *top->list;
+    const Rect16 rect = menu.GetRect();
+    const int first = menu.scroll_offset(), count = menu.current_items_on_screen_count();
+    const int16_t pitch = menu.item_height() + GuiDefaults::MenuItemDelimeterHeight;
+    std::array<char, 96> text;
+    const ListView view { &menu, rect, pitch, first, count, top->drawn_rows > count ? menu.item_at(first + count) : nullptr, top->selected, -1, top->icons, top->partial_, text, top->drawn_w.data() };
+    const ui::ListSpec spec { .rect = rect, .pitch = pitch, .places = top->drawn_rows, .count = menu.item_count(), .first = first, .shown = menu.max_items_on_screen_count(), .item = describe, .ctx = &view };
+    ui::Canvas inside = c.within(top->GetRect());
+    paint_list(inside, &spec);
 }
 
 void MenuListBase::press(int slot) {

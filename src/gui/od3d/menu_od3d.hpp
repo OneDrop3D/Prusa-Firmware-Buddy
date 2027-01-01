@@ -112,6 +112,8 @@ public:
     static bool owns(const window_t *w);
     /// Une de ses lignes est ciblée ; ouverte ou défilée au doigt : aucune, le 1er cran en cible une
     static bool aims();
+    /// La liste du dessus telle qu'elle est à l'écran, sous une feuille tirée au doigt (les valeurs peintes par Prusa, non)
+    static void paint_top(ui::Canvas &c);
 
 protected:
     MenuListBase(window_t *parent, Rect16 rect);
@@ -134,6 +136,7 @@ private:
     int8_t finger_slot = -1; ///< ligne sous le doigt au LOOP d'avant
     bool knob_hidden; ///< le repère de la molette au LOOP d'avant (knob_marker_od3d.hpp)
     bool icons = false; ///< la place des icônes est réservée
+    bool partial_ = false; ///< liste virtuelle : des lignes hors de l'écran sont inconnues
     int icons_of = -1; ///< pour une liste de tant de lignes
     static inline MenuListBase *top_list = nullptr;
     MenuListBase *below; ///< la liste d'avant, sous elle (un choix ouvert depuis une liste)

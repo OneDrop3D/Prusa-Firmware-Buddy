@@ -691,6 +691,14 @@ Canvas Canvas::within(Rect16 r) const {
     return c;
 }
 
+Canvas Canvas::lowered(int16_t dy) const {
+    const auto up = [dy](Rect16 r) { return Rect16(r.Left(), int16_t(r.Top() - dy), r.Width(), r.Height()); };
+    Canvas c = *this;
+    c.band_ = up(band_); // mêmes points en mémoire, d'autres coordonnées
+    c.clip_ = up(clip_);
+    return c;
+}
+
 template <class Dot>
 void Canvas::each_icon_point(Rect16 box, const img::Resource &res, Dot &&paint) {
     frame_.note_heavy();

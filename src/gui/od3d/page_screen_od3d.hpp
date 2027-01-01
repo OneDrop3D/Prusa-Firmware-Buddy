@@ -212,6 +212,9 @@ public:
     /// L'écran courant est un écran migré : une fenêtre fermée sur lui ne doit pas repeindre sa place elle-même
     /// (frost::close() ne connaît que les fenêtres), la page la recompose
     static bool is_current_page();
+    /// L'écran courant à sa place (page ou liste, onglets), sous une feuille tirée au doigt ; l'en-tête, qu'aucune feuille ne
+    /// couvre, n'y est pas. Une vignette : son icône d'attente
+    static void paint_current(Canvas &c);
 
     /// NAV-18 : une cible de la page est gardée par son tag (au retour, la même, même si une autre s'est allumée ou éteinte
     /// entre-temps) ; ailleurs (en-tête, onglet, fenêtre qui n'est pas une Zone), comme od3d::Screen
@@ -280,9 +283,29 @@ protected:
     Rect16 get_rect_for_touch() const override; ///< tout l'écran : un toucher au-dessus de la feuille arrive ici
     virtual void on_dismiss(); ///< par défaut : fermer
     bool must_answer_ = false;
+    int16_t grab_h_ = style::h_button; ///< hauteur du haut de la feuille par où un doigt la tire
 
 private:
     static void compose(Canvas &c, const void *sheet);
+    /// Tirée au doigt (01/01) : l'écran dessous, puis la feuille entière drop_ lignes plus bas
+    static void compose_pulled(Canvas &c, const void *sheet);
+    static void paint_stack(Canvas &c, const Sheet *sheet); ///< sheet et celles sous elle, à leur place
+    void follow_finger(); ///< à chaque tour de l'interface
+    void drop(int16_t to); ///< la descendre de to lignes au prochain dessin
+    void draw_pulled();
+
+    enum class Contact : uint8_t {
+        none,
+        grab, ///< posé sur la poignée ou le haut de la feuille, hors d'un bouton
+        other,
+    };
+    Contact contact_ = Contact::none;
+    bool pulling_ = false; ///< elle suit le doigt : aucun toucher ni balayage n'agit dedans
+    bool springing_ = false; ///< lâchée trop haut pour se fermer : elle remonte
+    int16_t drop_ = 0; ///< décalage voulu
+    int16_t dropped_ = 0; ///< décalage à l'écran
+    uint32_t contact_ms_ = 0;
+    uint32_t dropped_ms_ = 0;
     Paint paint_;
     const void *model_;
     Paint under_;

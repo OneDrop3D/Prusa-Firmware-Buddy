@@ -196,6 +196,8 @@ public:
     void icon(point_i16_t at, const img::Resource &icon, Color tint);
     /// Le même Canvas, coupé en plus à r : ce qui est peint par lui reste dans r (encoche, remplissage d'une barre)
     Canvas within(Rect16 r) const;
+    /// La même bande, où ce qui se peint à sa place arrive dy lignes plus bas : une feuille tirée au doigt
+    Canvas lowered(int16_t dy) const;
     /// Bobine de diamètre d (spool_draw.hpp) ; ring : anneau de 2 px autour (l'image déborde alors de 2 px)
     void spool(point_i16_t at, const spool::Look &look, uint8_t d, std::optional<Color> ring = std::nullopt);
     /// Anneau d'attente ou d'avancement dans le carré centré de box : track partout, arc de from_deg (0 : en haut) sur

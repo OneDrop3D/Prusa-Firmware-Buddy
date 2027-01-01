@@ -12,8 +12,14 @@
 #include <gui_invalidate.hpp>
 #include <i18n.h>
 #include <ili9488.hpp>
+#include <option/has_touch.h>
 #include <ScreenHandler.hpp>
 #include <timing.h>
+#include "gesture_od3d.hpp"
+#if HAS_TOUCH()
+    #include <gui.hpp>
+    #include <hw/touchscreen/touchscreen.hpp>
+#endif
 
 namespace od3d::ui {
 
@@ -404,6 +410,28 @@ bool PageScreen::is_current_page() {
     return current_page && Screens::Access()->Get() == current_page;
 }
 
+void PageScreen::paint_current(Canvas &c) {
+    const screen_t *const screen = Screens::Access()->Get();
+    const bool illustrated = screen && screen->GetBackColor() == style::canvas;
+    c.background(illustrated ? Ground::illustration : Ground::page);
+    bool tabs = true;
+    if (is_current_page()) {
+        tabs = current_page->bounds_.Bottom() < style::tab_line.Top(); // un guide plein écran n'a pas d'onglets
+        if (current_page->paint) {
+            Canvas page = c.within(current_page->bounds_);
+            current_page->paint(page, current_page->model);
+        }
+    } else {
+        MenuListBase::paint_top(c);
+    }
+    if (tabs) {
+        Chrome chrome;
+        chrome.tab = uint8_t(section_tab());
+        Canvas bar = c.within(Rect16::fromLTRB(0, style::tab_line.Top(), style::screen_w, style::screen_h));
+        tab_bar(bar, chrome);
+    }
+}
+
 bool PageScreen::below_covered(Rect16 dirty) const {
     if (dirty.Top() < bounds_.Top()) {
         return false; // l'en-tête : un dessin entier, de haut en bas
@@ -575,7 +603,50 @@ void Sheet::compose(Canvas &c, const void *sheet) {
     s.paint_(c, s.model_);
 }
 
+void Sheet::paint_stack(Canvas &c, const Sheet *sheet) {
+    if (sheet) {
+        paint_stack(c, sheet->below);
+        sheet->paint_(c, sheet->model_);
+    }
+}
+
+void Sheet::compose_pulled(Canvas &c, const void *sheet) {
+    const Sheet &s = *static_cast<const Sheet *>(sheet);
+    PageScreen::paint_current(c);
+    paint_stack(c, s.below);
+    Canvas low = c.lowered(s.drop_);
+    s.paint_(low, s.model_);
+}
+
+void Sheet::drop(int16_t to) {
+    drop_ = to;
+    mark(GetRect());
+}
+
+void Sheet::draw_pulled() {
+    // De la plus haute de ses deux places jusqu'en bas : au-dessus, l'écran dessous y est déjà
+    const Rect16 r = GetRect();
+    const int16_t from = IsInvalid() ? 0 : std::min(drop_, dropped_);
+    drawing_ = true;
+    {
+        const motion::Drawing moving(moves(), true);
+        last_frame_ = render(Rect16::fromLTRB(r.Left(), r.Top() + from, r.Right() + 1, r.Bottom() + 1), compose_pulled, this, screen_sink);
+    }
+    marked_ = 0;
+    dropped_ = drop_;
+    for (window_t *w = getFirstNormal(); w; w = w->GetNext()) {
+        w->Validate(); // des cibles : elles ne peignent rien
+    }
+    drawing_ = false;
+}
+
 void Sheet::draw() {
+    if (drop_ || dropped_) {
+        if (IsInvalid() || marked_) {
+            draw_pulled();
+        }
+        return;
+    }
     const bool whole = IsInvalid();
     if (whole) {
         drawing_ = true; // comme dans flush
@@ -597,8 +668,59 @@ void Sheet::on_dismiss() {
     close_dialog();
 }
 
+void Sheet::follow_finger() {
+#if HAS_TOUCH()
+    const uint32_t now = ticks_ms();
+    const int16_t height = GetRect().Height();
+    if (const auto at = touchscreen.held_point()) {
+        const point_ui16_t from = touchscreen.held_start();
+        if (contact_ == Contact::none) {
+            contact_ms_ = now;
+            const window_t *const child = touched(*this, from);
+            const bool on_top = layout::top(GetRect(), grab_h_).Contain(from) && !(child && child->IsEnabled());
+            contact_ = on_top && !must_answer_ ? Contact::grab : Contact::other;
+        }
+        if (contact_ == Contact::grab) {
+            const int16_t dy = int16_t(at->y - from.y);
+            pulling_ = pulling_ || gesture::pull::grabs(int16_t(at->x - from.x), dy);
+            if (pulling_) {
+                springing_ = false;
+                drop_ = gesture::pull::offset(dy, height - style::radius); // son bord arrondi reste à l'écran
+            }
+            gui_reset_loop_timer(); // le doigt est suivi à chaque tour de l'interface, pas toutes les 100 ms
+        }
+    } else if (contact_ != Contact::none) {
+        // Doigt levé : tirée jusqu'au tiers, ou d'un coup bref, elle se ferme ; sinon elle remonte
+        const bool closing = pulling_ && (gesture::pull::closes(drop_, height) || (drop_ > 0 && ticks_diff(now, contact_ms_) < int32_t(gesture::pull::flick_ms)));
+        springing_ = pulling_ && !closing;
+        drop_ = springing_ ? drop_ : dropped_;
+        contact_ = Contact::none;
+        pulling_ = false;
+        if (closing) {
+            on_dismiss();
+            return;
+        }
+    }
+    springing_ = springing_ && dropped_ > 0;
+    if (drop_ == dropped_ && !springing_) {
+        return;
+    }
+    if (ticks_diff(now, dropped_ms_) >= int32_t(gesture::pull::frame_ms)) {
+        dropped_ms_ = now;
+        drop(springing_ ? gesture::pull::spring(dropped_) : drop_);
+    }
+    gui_reset_loop_timer();
+#endif
+}
+
 void Sheet::windowEvent(window_t *sender, GUI_event_t event, void *param) {
+    if (pulling_ && GUI_event_is_touch_event(event)) {
+        return; // le geste qui lâche la feuille ne touche rien dedans : le lever décide (follow_finger)
+    }
     switch (event) {
+    case GUI_event_t::LOOP:
+        follow_finger();
+        break;
     case GUI_event_t::HELD_RELEASED:
     case GUI_event_t::TOUCH_SWIPE_LEFT:
     case GUI_event_t::TOUCH_SWIPE_RIGHT:

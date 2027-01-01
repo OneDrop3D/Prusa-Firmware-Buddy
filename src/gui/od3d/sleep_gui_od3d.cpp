@@ -6,6 +6,8 @@
 #include "screen_files_od3d.hpp"
 #include "screen_home_od3d.hpp"
 #include "screen_printing_od3d.hpp"
+#include "screen_temperatures_od3d.hpp"
+#include "screen_update_od3d.hpp"
 #include "widgets_od3d.hpp"
 
 #include <feature/activity_tracker/activity_tracker.hpp>
@@ -27,6 +29,7 @@
     #include <buddy/door_sensor.hpp>
 #endif
 #include <option/has_loadcell.h>
+#include <feature/od3d/update_od3d.hpp>
 #include <option/has_mmu2.h>
 #if HAS_LOADCELL() && HAS_MMU2()
     #include <feature/od3d/e_jump_od3d.hpp>
@@ -58,8 +61,13 @@ namespace {
         if (!screens || !screens->Get()) {
             return false;
         }
+        if (screens->IsScreenOpened<ScreenUpdate>()) { // 01/01 : elle reste ouverte ; la veille n'attend que le téléchargement
+            const update::State state = update::status().state;
+            return state == update::State::checking || state == update::State::downloading;
+        }
         return !screens->Get()->ClosedOnTimeout() && !screens->IsScreenOpened<ScreenHome>() && !screens->IsScreenOpened<ScreenFiles>()
-            && !screens->IsScreenOpened<ScreenPrinting>();
+            && !screens->IsScreenOpened<ScreenPrinting>()
+            && !screens->IsScreenOpened<ScreenTemperatures>(); // on y regarde chauffer : ouverte, mais la veille vient
     }
 
     /// Retour du 16/12 (« quand il fait le test de PA, je ne veux pas que l'écran s'éteigne ») : une mesure à la cellule de

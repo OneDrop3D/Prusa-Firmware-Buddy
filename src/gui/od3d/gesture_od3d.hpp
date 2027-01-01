@@ -61,8 +61,8 @@ private:
 };
 inline ScreenEpoch screen_epoch;
 
-/// Fiche de bobine tirée vers le bas par sa poignée ou son haut (retour du 22/11 : « prendre la petite tige et la
-/// baisser pour fermer le menu »)
+/// Feuille tirée vers le bas par sa poignée ou son haut (retour du 22/11 : « prendre la petite tige et la baisser pour fermer le
+/// menu » ; toutes les feuilles depuis le 01/01)
 namespace pull {
 
     /// Le doigt saisit la fiche dès 10 px vers le bas, surtout vertical ; avant, c'est encore un toucher ou un balayage
@@ -81,6 +81,8 @@ namespace pull {
     constexpr bool closes(int16_t offset, int16_t height) {
         return 3 * offset >= height;
     }
+    /// Un coup bref vers le bas ferme aussi, même court
+    inline constexpr uint32_t flick_ms = 250;
 
     /// Une image toutes les 40 ms au plus (25 images/s)
     inline constexpr uint32_t frame_ms = 40;

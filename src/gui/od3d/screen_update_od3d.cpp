@@ -130,6 +130,7 @@ ScreenUpdate::ScreenUpdate(std::index_sequence<I...>)
     , header(this, _("Update"), true)
     , zones { ui::Zone(this, I == Tag::tag_action ? update_page::action : update_page::row(I - Tag::tag_automatic), I)... }
     , tabs(this, section_tab()) {
+    ClrMenuTimeoutClose(); // on suit le téléchargement et l'installation, puis on quitte soi-même (01/01)
     model.automatic = update::automatic();
     model.beta = update::beta();
     show();

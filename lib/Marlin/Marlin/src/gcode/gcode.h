@@ -679,7 +679,7 @@ private:
   #endif
 
   static void M572();
-  static void M572_internal(float pressure_advance, float smooth_time);
+  static void M572_internal(float pressure_advance, float smooth_time, bool exact = false);
 
   #if ENABLED(BAUD_RATE_GCODE)
     // #error dead code found by automatic analyses (see BFW-5461)

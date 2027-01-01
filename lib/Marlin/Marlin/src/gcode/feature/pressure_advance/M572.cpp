@@ -46,6 +46,7 @@ static void dump_current_config() {
  * - `D` - Set the extruder number
  * - `S` - Set the pressure advance value. Range is 0. to 1.0 seconds. If zero the pressure advance is disabled
  * - `W` - Set a time range in seconds used for calculating the average extruder velocity for pressure advance. Range between 0. and 0.2 Default value is 0.04
+ * - `O` - OneDrop3D: use S as it is, even if the printer's measured PA wins (a PA tower changes it on purpose)
  *
  * Without parameters prints the current pressure advance settings.
  */
@@ -84,15 +85,15 @@ void GcodeSuite::M572() {
         return;
     }
 
-    M572_internal(pressure_advance, smooth_time);
+    M572_internal(pressure_advance, smooth_time, parser.seen('O')); // OneDrop3D: O, see above
 }
 
 /** @}*/
 
-void GcodeSuite::M572_internal(float pressure_advance, float smooth_time) {
+void GcodeSuite::M572_internal(float pressure_advance, float smooth_time, [[maybe_unused]] bool exact) {
 #if HAS_LOADCELL() && HAS_MMU2()
   // OneDrop3D (F4) : « le PA de l'imprimante prime » — K mesuré de l'emplacement à la place de la valeur du trancheur
-  if (const auto k = od3d::pa::override_slicer_pa(pressure_advance)) {
+  if (const auto k = exact ? std::nullopt : od3d::pa::override_slicer_pa(pressure_advance)) {
     pressure_advance = *k;
   }
 #endif

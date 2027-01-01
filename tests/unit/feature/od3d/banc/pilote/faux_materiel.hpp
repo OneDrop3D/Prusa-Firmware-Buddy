@@ -32,6 +32,7 @@ HAL_StatusTypeDef HAL_SPI_Transmit(SPI_HandleTypeDef *, uint8_t *data, uint16_t 
 HAL_StatusTypeDef HAL_SPI_Transmit_DMA(SPI_HandleTypeDef *, uint8_t *data, uint16_t size);
 HAL_StatusTypeDef HAL_SPI_Receive(SPI_HandleTypeDef *, uint8_t *data, uint16_t size, uint32_t);
 HAL_StatusTypeDef HAL_SPI_TransmitReceive(SPI_HandleTypeDef *, uint8_t *out, uint8_t *in, uint16_t size, uint32_t);
+HAL_StatusTypeDef HAL_SPI_Abort(SPI_HandleTypeDef *);
 inline bool can_be_used_by_dma(const void *) { return true; }
 
 // ---- Fils et temps ----

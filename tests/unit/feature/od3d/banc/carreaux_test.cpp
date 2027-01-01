@@ -140,6 +140,10 @@ HAL_StatusTypeDef HAL_SPI_Receive(SPI_HandleTypeDef *, uint8_t *data, uint16_t s
     }
     return HAL_OK;
 }
+HAL_StatusTypeDef HAL_SPI_Abort(SPI_HandleTypeDef *) {
+    return HAL_OK;
+}
+
 HAL_StatusTypeDef HAL_SPI_TransmitReceive(SPI_HandleTypeDef *, uint8_t *, uint8_t *in, uint16_t size, uint32_t) {
     memset(in, 0xE0, size);
     return HAL_OK;

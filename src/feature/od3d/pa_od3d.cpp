@@ -443,7 +443,7 @@ namespace {
             force_probe::stop();
             result = analyse_block(force_probe::trace(), force_probe::dt(), prof, wave);
             if (with_e && !force_probe::overflowed() && result.valid()) {
-                model->add(force_probe::trace(), force_probe::extrusion(), force_probe::dt(), prof, e_mm);
+                model->add(force_probe::trace(), force_probe::extrusion(), force_probe::dt(), prof);
             }
         }
 
@@ -488,8 +488,8 @@ namespace {
         }
         ScopeGuard close = [&] { fclose(file); };
         const Choice &c = journal.choice;
-        force_probe::csv_printf(file, "slot %u,k %.4f,confidence %u,fit %u,error %.4f,delay %.4f,k_lag %.4f,k_cost %.4f,rise %.4f,fall %.4f,slope %.2f", unsigned(journal.slot + 1), double(c.k),
-            unsigned(c.confidence), unsigned(c.fit), double(c.error), double(c.delay), double(c.k_lag), double(c.k_cost), double(c.k_rise), double(c.k_fall), double(c.slope));
+        force_probe::csv_printf(file, "slot %u,k %.4f,confidence %u,fit %u,error %.4f,modelled %u,k_lag %.4f,k_cost %.4f,rise %.4f,fall %.4f,slope %.2f", unsigned(journal.slot + 1), double(c.k),
+            unsigned(c.confidence), unsigned(c.fit), double(c.error), unsigned(c.modelled), double(c.k_lag), double(c.k_cost), double(c.k_rise), double(c.k_fall), double(c.slope));
         for (size_t i = 0; i < journal.count; ++i) {
             const SweepPoint &p = journal.points[i];
             force_probe::csv_printf(file, ",%.4f:%.4f:%.0f:%.2f", double(p.k), double(p.r.lag_s), double(p.r.amplitude_g), double(p.r.noise));
@@ -666,12 +666,8 @@ namespace {
         static Waveform wave;
         static std::array<float, 8> fine;
         const float smooth_time = session.smooth_time();
-        // 31/12 : modèle de la buse, au tas le temps des lignes ; pas la place : le K se lit comme avant (choose_k())
-        ModelFit *const model = xPortGetFreeHeapSize() >= sizeof(ModelFit) + 8 * 1024 ? static_cast<ModelFit *>(malloc_fallible(sizeof(ModelFit))) : nullptr;
-        if (model) {
-            std::construct_at(model);
-        }
-        ScopeGuard free_model = [&] { free(model); };
+        ModelFit fit;
+        ModelFit *const model = &fit;
         st_phase = Phase::measuring;
         st_steps = lines.count; // motif compact : au plus (la recherche s'arrête souvent avant)
         last = no_run;

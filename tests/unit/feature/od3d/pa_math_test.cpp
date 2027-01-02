@@ -7,6 +7,8 @@
 #include <feature/od3d/pa_math_od3d.hpp>
 #include <feature/od3d/pattern_math_od3d.hpp>
 
+#include "pa_real_od3d.hpp"
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <algorithm>
@@ -1420,53 +1422,83 @@ TEST_CASE("PA : ondulation du plateau sous les lignes, toutes comptent (30/12)")
     CHECK(std::sqrt(sum2 / kept) < 0.0035); // 0,0045 avec deux lignes
 }
 
-TEST_CASE("PA : modèle de la buse, K juste malgré le retard de la cellule (31/12)") {
-    // « Souvent peu sûr et des fois pas très correct » : le retard de la cellule s'ajoutait à K, et le bruit faisait le reste
+TEST_CASE("PA : vraies courbes, le K de la pièce imprimée (02/01)") {
     pa::Request rq;
     pa::make_compact(rq);
     const pa::Profile p = pa::profile(rq.params);
-    for (const float delay : { 0.f, 0.008f, 0.018f }) {
-        for (const float tau : { 0.02f, 0.035f, 0.05f }) {
-            int sure = 0, wrong = 0;
-            double sum = 0;
-            constexpr int runs = 12;
-            for (uint32_t run = 0; run < runs; ++run) {
-                Random random { run * 77 + 5 };
-                Nozzle nozzle;
-                nozzle.tau = tau;
-                nozzle.gain_g = 100.f;
-                nozzle.squish_g = 20.f;
-                nozzle.noise_g = 8.f;
-                nozzle.delay_s = delay;
-                std::vector<pa::SweepPoint> done;
-                pa::ModelFit model;
-                while (const auto k = pa::next_k(done, pa::Search {}, {}, &model)) {
-                    auto trace = simulate(rq.params, nozzle, *k, dt, run * 100 + uint32_t(done.size()), done.size() % 2 ? -1.f : 1.f);
-                    const float phase = random.uniform() * 6.28f, wave = 15.f + 30.f * random.uniform();
-                    for (auto &point : trace) {
-                        point = force::make_point(force::force_g(point) + 8.f * std::sin(6.28f * force::x_mm(point) / wave + phase), force::x_mm(point));
-                    }
-                    std::vector<int16_t> e;
-                    for (const float mm : motor_e) {
-                        e.push_back(int16_t(std::lround(std::floor(mm * 550.f) / 550.f / force::e_unit_mm))); // en pas du moteur
-                    }
-                    model.add(trace, e, dt, p, pattern::e_per_mm(rq.params.bead));
-                    done.push_back({ *k, pa::analyse_block(trace, dt, p) });
-                }
-                CHECK(done.size() <= pa::compact_cap);
-                const pa::Choice c = pa::choose_k(done, 0.f, 0.10f, 0.02f, {}, &model);
-                if (c.fit == pa::Fit::ok && c.confidence >= pa::apply_confidence) {
-                    ++sure;
-                    sum += double(c.k - tau);
-                    wrong += std::fabs(c.k - tau) > 0.006f;
-                    CHECK(std::isfinite(c.delay));
-                }
-            }
-            CAPTURE(delay, tau, sure, wrong);
-            CHECK(sure >= runs / 2);
-            CHECK(wrong <= 2);
-            CHECK(std::fabs(sum / std::max(sure, 1)) < 0.004);
+    pa::ModelFit model;
+    std::vector<pa::SweepPoint> done;
+    for (const RealLine &line : real_lines) {
+        std::vector<force::TracePoint> trace;
+        std::vector<int16_t> e;
+        for (const auto &[f, x, motor] : line.points) {
+            trace.push_back({ f, x });
+            e.push_back(motor);
         }
+        // Une ligne seule suffit presque : K trop faible ou trop fort, elle lit la même chose
+        pa::ModelFit alone;
+        alone.add(trace, e, line.dt, p);
+        CAPTURE(line.k, alone.result().tau);
+        CHECK(alone.lines() == 1);
+        CHECK_THAT(alone.result().tau, WithinAbs(0.030, 0.008));
+        model.add(trace, e, line.dt, p);
+        done.push_back({ line.k, pa::analyse_block(trace, line.dt, p) });
+    }
+    const pa::Choice before = pa::choose_k(done, 0.f, 0.10f, 0.02f);
+    const pa::Choice c = pa::choose_k(done, 0.f, 0.10f, 0.02f, {}, &model);
+    CAPTURE(before.k, before.confidence, c.k, c.error, c.confidence);
+    CHECK(c.modelled);
+    CHECK(c.fit == pa::Fit::ok);
+    CHECK(c.k > 0.025f);
+    CHECK(c.k < 0.035f);
+}
+
+TEST_CASE("PA : K lu sur chaque ligne, en simulation (02/01)") {
+    pa::Request rq;
+    pa::make_compact(rq);
+    const pa::Profile p = pa::profile(rq.params);
+    for (const float tau : { 0.02f, 0.035f, 0.05f }) {
+        int sure = 0, wrong = 0;
+        double sum = 0;
+        constexpr int runs = 20;
+        for (uint32_t run = 0; run < runs; ++run) {
+            Random random { run * 77 + 5 };
+            Nozzle nozzle;
+            nozzle.tau = tau;
+            nozzle.gain_g = -100.f; // l'extrudeur pousse la cellule vers le bas, comme sur la machine
+            nozzle.squish_g = 0.f;
+            nozzle.exponent = 1.f;
+            nozzle.noise_g = 5.f;
+            nozzle.delay_s = pa::ModelFit::delay_s;
+            std::vector<pa::SweepPoint> done;
+            pa::ModelFit model;
+            while (const auto k = pa::next_k(done, pa::Search {}, {}, &model)) {
+                auto trace = simulate(rq.params, nozzle, *k, dt, run * 100 + uint32_t(done.size()), done.size() % 2 ? -1.f : 1.f);
+                const float phase = random.uniform() * 6.28f, wave = 15.f + 30.f * random.uniform();
+                for (auto &point : trace) {
+                    point = force::make_point(force::force_g(point) + 5.f * std::sin(6.28f * force::x_mm(point) / wave + phase), force::x_mm(point));
+                }
+                std::vector<int16_t> e;
+                for (const float mm : motor_e) {
+                    e.push_back(int16_t(std::lround(std::floor(mm * 550.f) / 550.f / force::e_unit_mm))); // en pas du moteur
+                }
+                model.add(trace, e, dt, p);
+                done.push_back({ *k, pa::analyse_block(trace, dt, p) });
+            }
+            CHECK(done.size() >= 5);
+            CHECK(done.size() <= pa::compact_cap);
+            CHECK(std::ranges::count_if(done, [&](const pa::SweepPoint &d) { return d.k < tau; }) >= 2); // des lignes sous le bon K, toujours
+            const pa::Choice c = pa::choose_k(done, 0.f, 0.10f, 0.02f, {}, &model);
+            if (c.fit == pa::Fit::ok && c.confidence >= pa::apply_confidence) {
+                ++sure;
+                sum += double(c.k - tau);
+                wrong += std::fabs(c.k - tau) > 0.006f;
+            }
+        }
+        CAPTURE(tau, sure, wrong, sum / std::max(sure, 1));
+        CHECK(sure >= runs * 3 / 4);
+        CHECK(wrong <= 2);
+        CHECK(std::fabs(sum / std::max(sure, 1)) < 0.004);
     }
 }
 
@@ -1475,20 +1507,12 @@ TEST_CASE("PA : modèle de la buse, rien d'inventé sans signal (31/12)") {
     CHECK_FALSE(model.result().ok);
     const pa::Params params = [] { pa::Request rq; pa::make_compact(rq); return rq.params; }();
     const pa::Profile p = pa::profile(params);
-    model.add({}, {}, dt, p, 0.04f);
-    CHECK_FALSE(model.result().ok);
-    // Signal trop faible : choose_k() refuse avant de lire le modèle
+    model.add({}, {}, dt, p);
+    CHECK(model.lines() == 0);
+    // Extrudeur immobile : aucune ligne comptée
     Nozzle nozzle;
-    nozzle.gain_g = 0.5f;
-    nozzle.squish_g = 0.1f;
-    nozzle.noise_g = 3.f;
-    std::vector<pa::SweepPoint> done;
-    for (int i = 0; i < 6; ++i) {
-        const auto trace = simulate(params, nozzle, 0.02f * float(i), dt, uint32_t(i + 1));
-        const std::vector<int16_t> e(trace.size());
-        model.add(trace, e, dt, p, pattern::e_per_mm(params.bead));
-        done.push_back({ 0.02f * float(i), pa::analyse_block(trace, dt, p) });
-    }
-    const pa::Choice c = pa::choose_k(done, 0.f, 0.10f, 0.02f, {}, &model);
-    CHECK((c.fit != pa::Fit::ok || c.confidence < pa::apply_confidence));
+    const auto trace = simulate(params, nozzle, 0.04f, dt, 1);
+    const std::vector<int16_t> still(trace.size());
+    model.add(trace, still, dt, p);
+    CHECK_FALSE(model.result().ok);
 }

@@ -111,41 +111,38 @@ struct Thresholds {
     float max_slope = -0.2f; ///< [min_slope, max_slope], refus
 };
 
-/// 31/12 (« souvent peu sûr et des fois pas très correct ») : modèle de la buse ajusté directement sur les traces, à la place
-/// du zéro de retard(K). Deux raisons :
-/// - le retard de la cellule de charge (son filtre, la mécanique ; Prusa corrige 20 ms au palpage) s'ajoutait tel quel à K :
-///   retard lu = τ + délai − K. Ici τ (la forme) et le délai (le décalage) sont cherchés ensemble ;
-/// - chaque ligne donne τ à elle seule, quel que soit son K : toutes comptent, pas seulement celles proches du zéro.
-/// Débit entrant : position du moteur d'extrusion au même instant (elle contient le PA). Autour de chaque front :
-/// force(t) = a + b·t + c·p(t − délai) + g·(dépôt − 1), p : débit filtré par τ, dépôt : p rapporté à la vitesse de la tête.
-/// Moindres carrés pour chaque couple (τ, délai) d'une grille ; les erreurs s'additionnent d'une ligne à l'autre.
-/// 3,2 Ko, au tas pendant la mesure.
+/// Temps de réponse de la buse (τ = K idéal) lu sur chaque ligne seule, au ralentissement (02/01, premières vraies courbes) :
+/// - la montée n'est pas fiable : la poussée continue de grimper pendant tout le tronçon rapide (le plastique chauffe moins
+///   vite qu'il n'arrive), ce que le PA ne corrige pas ; elle donnait 0,045 à 0,060 et des angles creux. La descente donne
+///   la même valeur sur chaque ligne, quel que soit son K, et celle de la pièce imprimée ;
+/// - débit entrant : position du moteur d'extrusion au même instant (elle contient le PA). Autour de chaque ralentissement :
+///   force(t) = a + b·t + c·p(t − retard), p : débit filtré par τ ; moindres carrés pour chaque τ d'une grille.
+/// Le K retenu est la médiane des lignes.
 class ModelFit {
 public:
-    static constexpr size_t taus = 20; ///< 5 à 100 ms
-    static constexpr size_t delays = 8; ///< 0 à 28 ms
-    static constexpr float tau_step = 0.005f;
-    static constexpr float delay_step = 0.004f;
-    static constexpr size_t groups = 5; ///< lignes réparties en groupes : l'accord entre eux donne l'erreur probable
-    static constexpr uint8_t min_lines = 4;
+    static constexpr float tau_min = 0.006f, tau_step = 0.002f;
+    static constexpr size_t taus = 57; ///< 6 à 118 ms
+    /// Retard de la cellule de charge. shortcut: réglé sur une seule bobine (Sunlu HS, mini-tour du 02/01 : bon K entre 0,025 et
+    /// 0,035) ; 1 ms de trop, K baisse de 2 ms environ ; à revoir avec d'autres pièces
+    static constexpr float delay_s = 0.0025f;
+    static constexpr uint8_t min_lines = 3;
+    static constexpr size_t max_lines = 15;
 
     /// Une ligne imprimée ; e : position du moteur d'extrusion [force::e_unit_mm], un point par point de t. Rien si la trace
-    /// ne montre pas les fronts attendus
-    void add(force::Trace t, std::span<const int16_t> e, float dt, const Profile &p, float e_per_mm);
+    /// ne montre pas les ralentissements attendus
+    void add(force::Trace t, std::span<const int16_t> e, float dt, const Profile &p);
 
     struct Result {
         bool ok = false;
         float tau = 0; ///< K idéal [s]
-        float delay = 0; ///< retard de la cellule [s]
-        float error = 0; ///< erreur probable de tau [s]
+        float error = 0; ///< erreur probable de tau, d'après l'accord des lignes [s]
     };
     Result result() const;
-
-    void clear() { *this = {}; }
+    uint8_t lines() const { return count; }
 
 private:
-    std::array<std::array<float, taus * delays>, groups> sse {};
-    uint8_t lines = 0;
+    std::array<float, max_lines> tau {};
+    uint8_t count = 0;
 };
 
 struct SweepPoint {
@@ -172,7 +169,7 @@ struct Choice {
     float k_rise = NAN, k_fall = NAN; ///< K qu'il faudrait au départ seul et à l'arrêt seul (montrés, jamais appliqués : un K
                                       ///< différent à l'arrêt ne rendrait pas le filament avancé au départ) ; NAN : inconnus
     uint8_t used = 0; ///< blocs retenus
-    float delay = NAN; ///< retard de la cellule trouvé par ModelFit [s] ; NAN : K lu sur le zéro du retard (méthode d'avant)
+    bool modelled = false; ///< K lu par ModelFit ; faux : sur le zéro du retard (méthode d'avant)
 };
 
 inline constexpr size_t air_lines = 2; ///< lignes sans force avant de conclure que la buse imprime en l'air
@@ -183,7 +180,7 @@ inline constexpr size_t air_lines = 2; ///< lignes sans force avant de conclure 
 bool in_air(std::span<const SweepPoint> done, const Thresholds &th = {});
 
 /// Choix de K d'après les blocs d'un balayage (dans n'importe quel ordre)
-/// model : ModelFit nourri des mêmes lignes ; son K passe devant celui du retard, qui sert de contrôle
+/// model : ModelFit nourri des mêmes lignes ; son K passe devant celui du retard
 Choice choose_k(std::span<const SweepPoint> sweep, float k_min, float k_max, float k_step, const Thresholds &th = {}, const ModelFit *model = nullptr);
 
 /// Valeurs de K de lo à hi par pas step (hi compris à 1e-6 près) ; rend le nombre écrit
@@ -387,6 +384,8 @@ constexpr bool needs_more_lines(const Choice &c) {
 /// - 30/12 : les lignes ne sont pas d'accord entre elles (needs_more_lines()) : d'autres de part et d'autre du K trouvé,
 ///   jusqu'à cap.
 /// Typiquement 4 à 6 lignes au lieu de 11.
+/// - 02/01 : avec model, chaque ligne donne K à elle seule : les suivantes se posent autour de lui, surtout en dessous (au-dessus,
+///   le filament recule et la courbe se lit moins bien), jusqu'à ce qu'elles soient d'accord. Cinq au moins
 std::optional<float> next_k(std::span<const SweepPoint> done, const Search &s, const Thresholds &th = {}, const ModelFit *model = nullptr);
 
 // ---- Chargement par le MMU : jamais depuis la pile de M1994 ----
